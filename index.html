@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" data-skin="flat" class="boot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#eef0f3">
+<meta name="description" content="Pega piezas de pipos en el tablero y despega filas y columnas. Sin anuncios.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stick’n Peel">
+<meta name="application-name" content="Stick’n Peel">
+<title>Stick’n Peel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div class="loader" id="loader" role="progressbar" aria-label="Cargando"><i></i></div>
+<div id="app">
+  <div class="drift" id="drift" aria-hidden="true"></div>
+  <section class="screen" id="home">
+    <div class="hero" id="logo" role="img" aria-label="Stick’n Peel"></div>
+    <div class="best" aria-label="Récord del infinito"><span class="crown" data-icon="crown" data-size="52"></span><small>Récord</small><b id="home-best">0</b></div>
+    <nav class="menu">
+      <button class="btn main green" id="next"><span class="bi" data-icon="play" data-size="40"></span><span class="mt"><b>Jugar</b><small id="next-label">Nivel 1</small></span></button>
+      <div class="modes">
+        <button class="btn tile blue" id="play"><span class="bi" data-icon="loop" data-size="40"></span><b>Infinito</b></button>
+        <button class="btn tile orange" id="daily-btn"><span class="bi" id="daily-ic"></span><b>Reto del día</b><i class="badge-ok hide" id="daily-ok"></i></button>
+        <button class="btn tile pink" id="figs-btn"><span class="bi" data-icon="heart" data-size="38"></span><b>Figuras</b></button>
+      </div>
+    </nav>
+    <button class="gear" id="gear"><span class="gear-ic" data-icon="gear" data-size="30"></span><small>Ajustes</small></button>
+  </section>
+
+  <section class="screen hide" id="daily">
+    <div class="topbar"><button class="ib" id="daily-back" aria-label="Volver" data-icon="back" data-size="26"></button><h2 class="title">Reto del día</h2><span class="spacer"></span></div>
+    <div class="week" id="week"></div>
+    <div class="today" id="today"></div>
+    <p class="month" id="month"></p>
+  </section>
+
+  <section class="screen hide" id="figs">
+    <div class="topbar"><button class="ib" id="figs-back" aria-label="Volver" data-icon="back" data-size="26"></button><h2 class="title">Figuras</h2><span class="spacer"></span></div>
+    <div class="fig-grid" id="fig-grid"></div>
+  </section>
+
+  <section class="screen hide" id="game">
+    <div class="topbar">
+      <button class="ib" id="to-home" aria-label="Volver" data-icon="back" data-size="26"></button>
+      <h2 class="title" id="title"></h2>
+      <span class="spacer"><button class="ib hide" id="restart" aria-label="Empezar el nivel otra vez" data-icon="restart" data-size="26"></button><button class="ib hide" id="skip" aria-label="Saltar el tutorial" data-icon="skip" data-size="26"></button></span>
+    </div>
+    <div class="hud" id="hud">
+      <div class="side l" id="hud-l"></div>
+      <div class="peek" id="peek"></div>
+      <span class="held hide" id="held" aria-hidden="true"></span>
+      <div class="side r" id="hud-r"></div>
+    </div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div class="sheet" id="sheet"><p class="left hide" id="pieces-left"><b id="moves">0</b> <span id="moves-w">piezas</span></p><div class="tray" id="tray"></div></div>
+  </section>
+
+  <div class="overlay hide" id="overlay"><div class="card" id="card"></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

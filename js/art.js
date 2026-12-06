@@ -1,0 +1,153 @@
+// Drawn art for the interface, flat pastel: Mochi (any color), Mochi holding the sign, the crown, the pointing hand,
+// the stars and the white icons. No outlines; depth comes from a flat darker shape, no shine.
+
+// Mix a hex color toward white (k > 0) or black (k < 0).
+export function tint(hex, k) {
+  const n = parseInt(hex.slice(1), 16), to = k > 0 ? 255 : 0, a = Math.abs(k);
+  const ch = s => Math.round(((n >> s) & 255) * (1 - a) + to * a);
+  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+const INK = '#2b3140';
+let uid = 0;
+
+// ---------- Mochi: a soft block, flat, in any color, with an optional costume ----------
+// mood: 'idle' | 'happy' | 'cheer' | 'wave' | 'worried' | 'sleepy'
+const MOODS = {
+  idle: { eyes: 'open', mouth: 'smile', arms: 'down' },
+  happy: { eyes: 'happy', mouth: 'open', arms: 'down' },
+  cheer: { eyes: 'happy', mouth: 'open', arms: 'up' },
+  wave: { eyes: 'open', mouth: 'open', arms: 'wave' },
+  worried: { eyes: 'open', mouth: 'worry', arms: 'down', sweat: true },
+  sleepy: { eyes: 'sleepy', mouth: 'smile', arms: 'down' },
+};
+function face(eyes, mouth) {
+  const eye = x => eyes === 'happy' ? `<path d="M${x - 6} 60 Q${x} 52 ${x + 6} 60" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`
+    : eyes === 'sleepy' ? `<path d="M${x - 6} 58 Q${x} 63 ${x + 6} 58" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`
+    : `<g class="eye"><ellipse cx="${x}" cy="57" rx="6" ry="7" fill="${INK}"/><circle cx="${x - 2}" cy="54.5" r="2.2" fill="#fff"/></g>`;
+  const m = mouth === 'open' ? `<path d="M52 69 Q60 82 68 69 Z" fill="${INK}"/><path d="M55.5 75.5 Q60 79 64.5 75.5 Q60 73 55.5 75.5 Z" fill="#f28fa6"/>`
+    : mouth === 'smile' ? `<path d="M53 69 Q60 75 67 69" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
+    : `<path d="M54 74 Q60 68 66 74" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+  return eye(48) + eye(72) + `<ellipse cx="35" cy="67" rx="5.5" ry="3.2" fill="#f28fa6" opacity=".7"/><ellipse cx="85" cy="67" rx="5.5" ry="3.2" fill="#f28fa6" opacity=".7"/>` + m;
+}
+const BLOCK = 'M44 28 H76 Q100 28 100 52 V82 Q100 106 76 106 H44 Q20 106 20 82 V52 Q20 28 44 28 Z';
+// Costumes: what goes behind him, what goes over him, and whether a hat hides the horns. Each notebook and the boss bring one (levels.js).
+const COSTUMES = {
+  wizard: { noHorns: true, front: `<path d="M22 34 Q60 22 98 34 Q98 41 60 41 Q22 41 22 34 Z" fill="#5b5fb0"/><path d="M36 34 L58 -4 Q61 -8 64 -3 L84 34 Z" fill="#6c70c8"/><path d="M61 -6 L84 34 H61 Z" fill="#5b5fb0"/><path d="M53 14 A7 7 0 1 0 61 22 A5 5 0 1 1 53 14 Z" fill="#f6c445"/>` },
+  cowboy: { noHorns: true, front: `<ellipse cx="60" cy="33" rx="50" ry="8" fill="#a8693d"/><path d="M36 33 Q36 11 60 11 Q84 11 84 33 Z" fill="#b97a48"/><path d="M60 11 Q84 11 84 33 H60 Z" fill="#a8693d"/><rect x="36" y="25" width="48" height="5" fill="#7a4a28"/>` },
+  hero: { back: `<path d="M24 46 Q6 90 18 112 L60 100 L102 112 Q114 90 96 46 Z" fill="#ee6b7d"/>`,
+    mask: `<rect x="26" y="48" width="68" height="17" rx="8.5" fill="#5aaee8"/><rect x="60" y="48" width="34" height="17" rx="8.5" fill="#4592cc"/>`,
+    front: `<path d="M55 86 L67 86 L59 95 L67 95 L53 106 L57 97 L51 97 Z" fill="#f6c445"/>` },
+};
+const ARMS = {
+  down: ['<rect x="9" y="64" width="16" height="24" rx="8"/>', '<rect x="95" y="64" width="16" height="24" rx="8"/>'],
+  up: ['<rect x="12" y="36" width="16" height="30" rx="8" transform="rotate(-20 20 64)"/>', '<rect x="92" y="36" width="16" height="30" rx="8" transform="rotate(20 100 64)"/>'],
+  wave: ['<rect x="9" y="64" width="16" height="24" rx="8"/>', '<rect x="92" y="36" width="16" height="30" rx="8" transform="rotate(20 100 64)"/>'],
+};
+// The drawing itself (no <svg>): used by mascotSvg and, with a waving arm, by logoSvg.
+function mochi(mood, color, costume, id, waveCls = '') {
+  const { eyes, mouth, arms, sweat } = MOODS[mood] || MOODS.idle, k = COSTUMES[costume] || {}, d = tint(color, -0.14), arm = tint(color, -0.08);
+  const [al, ar] = ARMS[arms];
+  return (k.back || '') + (k.noHorns ? '' : `<path d="M38 34 L32 14 L50 30 Z" fill="#f4c95d"/><path d="M82 34 L88 14 L70 30 Z" fill="#e3a52f"/>`)
+    + `<circle cx="43" cy="106" r="8" fill="${d}"/><circle cx="77" cy="106" r="8" fill="${d}"/>`
+    + `<g class="arm" fill="${arm}">${al}</g><g class="arm${waveCls ? ' ' + waveCls : ''}" fill="${d}">${ar}</g>`
+    + `<clipPath id="${id}"><path d="${BLOCK}"/></clipPath><path d="${BLOCK}" fill="${color}"/>`
+    + `<g clip-path="url(#${id})"><rect x="60" y="20" width="50" height="96" fill="${d}"/><rect x="36" y="84" width="48" height="30" rx="14" fill="${tint(color, 0.5)}"/></g>`
+    + (k.mask || '') + face(eyes, mouth) + (k.front || '')
+    + (sweat ? `<path d="M95 30 Q102 41 95 47 Q88 41 95 30 Z" fill="#8fd3f5"/>` : '');
+}
+export function mascotSvg(mood = 'idle', size = 120, color = '#3fb5a5', costume = '') {
+  return `<svg class="art mochi" width="${size}" height="${size}" viewBox="2 -8 116 124" aria-hidden="true">${mochi(mood, color, costume, 'mo' + uid++)}</svg>`;
+}
+
+// ---------- Home: the «Stick’n Peel» logo, Mochi peeking from behind it and waving ----------
+// Chunky letters: a soft navy outline around both words (holes and gaps filled into one blob) with a darker edge under it, like the buttons; each word
+// in one flat color with a quiet shade inside along the bottom of every letter.
+const LOGO_INK = '#4a5794', LOGO_EDGE = '#37427a';
+// Two strips of clear tape as wide as the sign and hidden behind it: they only show while the sign is being stuck on.
+const tape = h => `M${-h} -11 H${h} L${h - 3} -6 L${h} -1 L${h - 3} 4 L${h} 11 H${-h} L${3 - h} 6 L${-h} 1 L${3 - h} -4 Z`;
+const TAPES = [[150, 140, -3, 100], [150, 208, 2, 58]];
+const WORDS = [['STICK’N', 162, 66, '#ffd23f', '#f4a92a', '-5 3 -3 4 -3 2 4'], ['PEEL', 228, 72, '#ffffff', '#d9dff2', '3 -3 4 -2']];
+export function logoSvg(color = '#3fb5a5') {
+  const n = uid++, text = ([w, y, size, , , tilt], extra = '') => `<text x="150" y="${y}" font-size="${size}" text-anchor="middle" rotate="${tilt}" ${extra}>${w}</text>`;
+  return `<svg class="hero-art" viewBox="0 -14 300 262" aria-hidden="true">`
+    + `<filter id="rim${n}" x="-30%" y="-50%" width="160%" height="200%"><feMorphology in="SourceAlpha" operator="dilate" radius="10" result="a"/>`
+    + `<feMorphology in="a" operator="erode" radius="10" result="closed"/><feOffset in="closed" dy="5" result="low"/>`
+    + `<feFlood flood-color="${LOGO_EDGE}"/><feComposite operator="in" in2="low" result="rim"/><feFlood flood-color="${LOGO_INK}"/><feComposite operator="in" in2="closed" result="ink"/>`
+    + `<feMerge><feMergeNode in="rim"/><feMergeNode in="ink"/></feMerge></filter>`
+    + TAPES.map(([x, y, r, h]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path class="tape" d="${tape(h)}" fill="#c9dcef" fill-opacity=".9"/></g>`).join('')
+    + `<g class="rise"><g class="who"><g transform="translate(84 2) scale(1.1)">${mochi('wave', color, '', 'hb' + n, 'wave-arm')}</g></g></g>`
+    + `<g class="sign"><g fill="${LOGO_INK}" stroke="${LOGO_INK}" stroke-linejoin="round" filter="url(#rim${n})">${WORDS.map(w => text(w, `stroke-width="${w[2] * 0.3}"`)).join('')}</g>`
+    + WORDS.map((w, i) => `<filter id="shade${n}${i}"><feOffset in="SourceAlpha" dx="-2.5" dy="-4.5" result="up"/><feComposite in="SourceAlpha" in2="up" operator="out" result="band"/>`
+      + `<feFlood flood-color="${w[4]}"/><feComposite operator="in" in2="band" result="sh"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge></filter>`
+      + `<g fill="${w[3]}" filter="url(#shade${n}${i})">${text(w)}</g>`).join('') + `</g></svg>`;
+}
+
+// ---------- Colored drawings: crown, star, the boss mark ----------
+export const crownSvg = (size = 56) => `<svg class="art" width="${size}" height="${size * 0.8}" viewBox="0 0 60 48" aria-hidden="true">`
+  + `<path d="M6 40 L4 12 L18 24 L30 6 L42 24 L56 12 L54 40 Z" fill="#f6c445"/><path d="M30 6 L42 24 L56 12 L54 40 L30 40 Z" fill="#e3a52f"/>`
+  + `<rect x="6" y="38" width="48" height="8" rx="3" fill="#e3a52f"/><rect x="30" y="38" width="24" height="8" rx="3" fill="#c98d22"/>`
+  + `<circle cx="30" cy="28" r="5" fill="#ee6b7d"/><circle cx="17" cy="31" r="3.4" fill="#5aaee8"/><circle cx="43" cy="31" r="3.4" fill="#58b56a"/><circle cx="28.5" cy="26.5" r="1.6" fill="#fff" opacity=".7"/></svg>`;
+const STAR = 'M24 3 L30 17 L45 18 L34 28 L37.5 43 L24 35 L10.5 43 L14 28 L3 18 L18 17 Z';
+export const starSvg = (size = 40, on = true) => `<svg class="art" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">`
+  + (on ? `<path d="${STAR}" fill="#f6c445"/><path d="M24 3 L30 17 L45 18 L34 28 L37.5 43 L24 35 Z" fill="#e8ae35"/>` : `<path d="${STAR}" fill="#0000001f"/>`) + '</svg>';
+
+// ---------- White icons: one flat shape each, in currentColor ----------
+const P = {
+  play: '<path d="M15 9 Q15 5 19 7 L39 20 Q43 24 39 28 L19 41 Q15 43 15 39 Z"/>',
+  loop: '<path d="M24 24 C19 14 7 14 7 24 C7 34 19 34 24 24 C29 14 41 14 41 24 C41 34 29 34 24 24 Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>',
+  heart: '<path d="M24 42 C11 33 5 26 5 18 C5 11 10 7 16 7 C20 7 23 9.5 24 13 C25 9.5 28 7 32 7 C38 7 43 11 43 18 C43 26 37 33 24 42 Z"/>',
+  gear: '<path fill-rule="evenodd" d="M21 4 H27 L28 9 L32.5 11 L37 8 L41 12 L38 16.5 L40 21 L45 22 V28 L40 29 L38 33.5 L41 38 L37 42 L32.5 39 L28 41 L27 46 H21 L20 41 L15.5 39 L11 42 L7 38 L10 33.5 L8 29 L3 28 V22 L8 21 L10 16.5 L7 12 L11 8 L15.5 11 L20 9 Z M24 18 A7 7 0 1 0 24.01 18 Z"/>',
+  back: '<path d="M20 9 L7 22 Q5 24 7 26 L20 39 Q23 42 25 39 Q27 36 24 33 L17 27 H39 Q43 27 43 24 Q43 21 39 21 H17 L24 15 Q27 12 25 9 Q23 6 20 9 Z"/>',
+  restart: '<path d="M24 6 Q33 6 38 13 L41 10 Q43 8 43.5 11 L44 21 Q44 23 42 23 L32 22.5 Q29 22 31 20 L34 17 Q30.5 12 24 12 Q15 12 13 21 Q12 30 19 34.5 Q26 38 32 33 Q34.5 31 36.5 33 Q38.5 35 36 37.5 Q27 45 16 40 Q5 34 7 21 Q10 6 24 6 Z"/>',
+  home: '<path d="M22 6 Q24 4.5 26 6 L42 19 Q44 21 42 23 Q40.5 24 39 23 V39 Q39 42 36 42 H29 V31 H19 V42 H12 Q9 42 9 39 V23 Q7.5 24 6 23 Q4 21 6 19 Z"/>',
+  x: '<path d="M12 8 L24 20 L36 8 Q38.5 5.5 41 8 Q43.5 10.5 41 13 L29 25 L41 37 Q43.5 39.5 41 42 Q38.5 44.5 36 42 L24 30 L12 42 Q9.5 44.5 7 42 Q4.5 39.5 7 37 L19 25 L7 13 Q4.5 10.5 7 8 Q9.5 5.5 12 8 Z"/>',
+  lock: '<path fill-rule="evenodd" d="M14 20 V15 Q14 5 24 5 Q34 5 34 15 V20 H37 Q41 20 41 24 V40 Q41 44 37 44 H11 Q7 44 7 40 V24 Q7 20 11 20 Z M20 20 H28 V15 Q28 11 24 11 Q20 11 20 15 Z M24 27 A4 4 0 0 0 22 34.5 V38 H26 V34.5 A4 4 0 0 0 24 27 Z"/>',
+  help: '<path fill-rule="evenodd" d="M24 4 A20 20 0 1 1 23.99 4 Z M24 10 Q16 10 15 17 Q15 20 18 20 Q20.5 20 21 17.5 Q21.5 15.5 24 15.5 Q27 15.5 27 18 Q27 20 24.5 21.5 Q21 23.5 21 28 Q21 31 24 31 Q27 31 27 28 Q27 26 29.5 24.5 Q33 22 33 18 Q33 10 24 10 Z M24 33 A3.5 3.5 0 1 0 24.01 33 Z"/>',
+  skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
+  trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',
+};
+// Calendar: the day is cut out of the page.
+function calInner(id) {
+  return `<g mask="url(#${id})"><path d="M6 13 Q6 8 11 8 H37 Q42 8 42 13 V39 Q42 44 37 44 H11 Q6 44 6 39 Z" fill="currentColor"/></g>`
+    + `<rect x="13" y="4" width="5" height="9" rx="2.5" fill="currentColor"/><rect x="30" y="4" width="5" height="9" rx="2.5" fill="currentColor"/>`;
+}
+// White icons with depth: a darker copy a little lower (the side), the white shape on top, its lower-right half a touch bluer.
+export function iconSvg(name, size = 40, arg) {
+  if (name === 'crown') return crownSvg(size);
+  if (name === 'star') return starSvg(size);
+  let defs = '', inner = P[name] || '';
+  if (name === 'cal') {
+    const id = 'ic' + uid++;
+    defs = `<defs><mask id="${id}m"><rect width="48" height="48" fill="#fff"/><text x="24" y="39" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="19" fill="#000">${arg ?? new Date().getDate()}</text><rect x="6" y="15" width="36" height="3" fill="#000"/></mask></defs>`;
+    inner = calInner(id + 'm');
+  }
+  // Flat, one color (currentColor), like the rest of the game.
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${defs}${inner}</svg>`;
+}
+
+// ---------- Tutorial guide: a white hand pointing diagonally, thumb out, like a tap ----------
+export const handSvg = (size = 64) => `<svg class="hand" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">`
+  + `<g transform="rotate(-28 32 32)"><path d="M26 6 Q30 4 32 8 L33 26 L36 25 Q40 24 41 28 L44 27 Q48 27 48.5 31 L51 31 Q55 31.5 55 36 L54 46 Q53 56 43 59 L33 60 Q25 60 21 53 L13 40 Q11 36 14 34.5 Q17 33 19.5 36 L23 40 L22 9 Q22.5 6 26 6 Z"`
+  + ` fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M33 26 L33.5 37 M41 28 L41 37 M48.5 31 L48 38" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`
+  + `<path d="M24 52 Q32 57 44 55" fill="none" stroke="#0000001a" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+
+// ---------- Medals: bronze, silver, gold. Two-tone like the rest: a light half and a darker half, a ribbon below ----------
+const MEDALS = [
+  { c: '#e59a62', d: '#c97a45', r: '#ee6b7d', rd: '#d4566a' },
+  { c: '#cfd6e2', d: '#aab4c4', r: '#5aaee8', rd: '#4592cc' },
+  { c: '#f6c445', d: '#e3a52f', r: '#6cc46a', rd: '#55a854' },
+];
+const SYMBOL = [
+  'M21 31 L27 37 L39 24', // bronze: a tick
+  'M30 19 L33.5 27 L42 27.5 L35.5 33 L37.5 41 L30 36.5 L22.5 41 L24.5 33 L18 27.5 L26.5 27 Z', // silver: a star
+  'M19 39 L18 23 L25 29 L30 20 L35 29 L42 23 L41 39 Z', // gold: a crown
+];
+export function medalSvg(rank = 3, on = true, size = 64) {
+  const m = on ? MEDALS[rank - 1] : { c: '#e3e7ee', d: '#cfd5df', r: '#d5dae3', rd: '#c3c9d3' }, sym = on ? '#ffffffe6' : '#ffffff';
+  const s = SYMBOL[rank - 1], line = rank === 1 ? `fill="none" stroke="${sym}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"` : `fill="${sym}"`;
+  return `<svg class="art medal" width="${size}" height="${size * 1.25}" viewBox="0 0 60 75" aria-hidden="true">`
+    + `<path d="M17 44 L11 70 L19 66 L24 73 L29 48 Z" fill="${m.r}"/><path d="M43 44 L49 70 L41 66 L36 73 L31 48 Z" fill="${m.rd}"/>`
+    + `<circle cx="30" cy="30" r="25" fill="${m.c}"/><path d="M30 5 A25 25 0 0 1 30 55 Z" fill="${m.d}"/>`
+    + `<circle cx="30" cy="30" r="18" fill="${m.d}"/><path d="M30 12 A18 18 0 0 0 30 48 Z" fill="${m.c}"/>`
+    + `<path d="${s}" ${line}/></svg>`;
+}

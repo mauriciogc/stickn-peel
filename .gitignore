@@ -1,0 +1,9 @@
+# Only the game goes up (GitHub Pages): ideas, notes, tests and tools stay on this Mac.
+node_modules/
+.DS_Store
+dev/
+tools/
+tests/
+package.json
+package-lock.json
+*.md
