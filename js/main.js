@@ -138,14 +138,14 @@ function nope(el, text) {
 // Every time home shows it builds itself, short and quick: two strips of tape, the sign stuck on from the front, Mochi
 // rising from behind it and waving while the buttons grow in from behind, and last the colored dots. Home never just appears.
 function homeIntro(delay = 0) {
-  const svg = $('#logo svg');
+  const svg = $('#logo svg'), sign = $('#logo .sign');
   const at = (el, frames, ms, t, easing = 'cubic-bezier(0.23, 1, 0.32, 1)') => el.animate(frames, { fill: 'both', duration: ms, delay: delay + t, easing });
   const items = menuItems().filter(el => !el.closest('.hide'));
   const anims = calm()
-    ? [svg, ...items, $('#drift')].map((el, k) => at(el, { opacity: [0, 1] }, 260, k * 30, 'ease'))
+    ? [$('#logo'), ...items, $('#drift')].map((el, k) => at(el, { opacity: [0, 1] }, 260, k * 30, 'ease'))
     : [
       ...[...svg.querySelectorAll('.tape')].map((el, k) => at(el, { transform: ['scaleX(0)', 'scaleX(1.06)', 'none'], opacity: [0, 1, 1] }, 240, k * 100)),
-      at(svg.querySelector('.sign'), { transform: ['scale(1.9)', 'scale(0.93)', 'scale(1.02)', 'none'], opacity: [0, 1, 1, 1], offset: [0, 0.55, 0.8, 1] }, 460, 280),
+      at(sign, { transform: ['scale(1.9)', 'scale(0.93)', 'scale(1.02)', 'none'], opacity: [0, 1, 1, 1], offset: [0, 0.55, 0.8, 1] }, 460, 280),
       at(svg.querySelector('.rise'), { transform: ['translateY(92px)', 'translateY(92px)', 'translateY(-8px)', 'none'], opacity: [0, 1, 1, 1], offset: [0, 0.01, 0.7, 1] }, 500, 640),
       ...items.map((el, k) => at(el, { transform: ['scale(0.4)', 'none'], opacity: [0, 1] }, 380, 720 + k * 50, 'cubic-bezier(0.34, 1.56, 0.64, 1)')),
       at($('#drift'), { opacity: [0, 1] }, 700, 1050, 'ease'),
@@ -189,8 +189,8 @@ const isLevel = () => G?.mode === 'level';
 function fit() {
   // The board fills the width; the height leaves room for the top bar, the HUD and the tray of pieces under it.
   const w = Math.min(innerWidth, 500), cs = getComputedStyle($('#game')), safe = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  // Potions hang off the sides of the board: they need a little more room.
-  const side = G?.goals?.some(g => g.kind === 'potion') ? 92 : 74;
+  // Potions hang off the sides of the board: they need room enough to sit clear of the screen's edges.
+  const side = G?.goals?.some(g => g.kind === 'potion') ? 110 : 74;
   const byW = (w - side) / N, byH = (innerHeight - safe - 280) / (N + 3.3);
   CELL = Math.max(24, Math.floor(Math.min(byW, byH, 50)));
   // The tray is exactly as wide as the board: three areas of 5×5 squares (smaller, so every piece fits on its squares).
@@ -875,6 +875,9 @@ async function swapTo(start) {
   await wait(560);
   outs.forEach(a => a.cancel());
   card.getAnimations().forEach(a => a.cancel());
+  // The new level's colors fade in rather than switch at once.
+  document.documentElement.classList.add('recolor');
+  setTimeout(() => document.documentElement.classList.remove('recolor'), 600);
   start();
   const ins = { duration: 460, delay: 180, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' };
   $('#hud-l').animate([{ transform: 'translateX(-70px)', opacity: 0 }, { transform: 'none', opacity: 1 }], ins);
@@ -1066,9 +1069,9 @@ function showFigs() {
 }
 
 paint(SCREENS.home, HOME_BG); homeUI();
-// Home builds itself on load, once the fonts are in (or after a moment): the loading bar fills up and fades, then the
+// Home builds itself on load, once the fonts and the logo's picture are in (or after a moment): the loading bar fills up and fades, then the
 // intro. A new player gets only «Jugar», which leads into the tutorial and then level 1.
-Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px "Baloo 2"')]), wait(1500)]).catch(() => {}).then(async () => {
+Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px "Baloo 2"'), $('#logo .sign').decode()]), wait(1500)]).catch(() => {}).then(async () => {
   const loader = $('#loader'), bar = loader.firstElementChild, from = getComputedStyle(bar).width;
   bar.style.animation = 'none';
   await bar.animate({ width: [from, '100%'] }, { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished;

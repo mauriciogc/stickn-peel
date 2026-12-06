@@ -67,19 +67,26 @@ const LOGO_INK = '#4a5794', LOGO_EDGE = '#37427a';
 const tape = h => `M${-h} -11 H${h} L${h - 3} -6 L${h} -1 L${h - 3} 4 L${h} 11 H${-h} L${3 - h} 6 L${-h} 1 L${3 - h} -4 Z`;
 const TAPES = [[150, 140, -3, 100], [150, 208, 2, 58]];
 const WORDS = [['STICK’N', 162, 66, '#ffd23f', '#f4a92a', '-5 3 -3 4 -3 2 4'], ['PEEL', 228, 72, '#ffffff', '#d9dff2', '3 -3 4 -2']];
-export function logoSvg(color = '#3fb5a5') {
-  const n = uid++, text = ([w, y, size, , , tilt], extra = '') => `<text x="150" y="${y}" font-size="${size}" text-anchor="middle" rotate="${tilt}" ${extra}>${w}</text>`;
-  return `<svg class="hero-art" viewBox="0 -14 300 262" aria-hidden="true">`
-    + `<filter id="rim${n}" x="-30%" y="-50%" width="160%" height="200%"><feMorphology in="SourceAlpha" operator="dilate" radius="10" result="a"/>`
+// The sign itself, drawn once into img/logo-sign.png by npm run icons: its outline filter is so heavy that Safari, redoing
+// it on every frame while Mochi moves behind it, stalls every animation on the page. The game shows the picture.
+export function signSvg(size = 900) {
+  const text = ([w, y, fs, , , tilt], extra = '') => `<text x="150" y="${y}" font-size="${fs}" text-anchor="middle" rotate="${tilt}" ${extra}>${w}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size * 262 / 300}" viewBox="0 -14 300 262" font-family="Lilita One" letter-spacing="-1">`
+    + `<filter id="rim" x="-30%" y="-50%" width="160%" height="200%"><feMorphology in="SourceAlpha" operator="dilate" radius="10" result="a"/>`
     + `<feMorphology in="a" operator="erode" radius="10" result="closed"/><feOffset in="closed" dy="5" result="low"/>`
     + `<feFlood flood-color="${LOGO_EDGE}"/><feComposite operator="in" in2="low" result="rim"/><feFlood flood-color="${LOGO_INK}"/><feComposite operator="in" in2="closed" result="ink"/>`
     + `<feMerge><feMergeNode in="rim"/><feMergeNode in="ink"/></feMerge></filter>`
-    + TAPES.map(([x, y, r, h]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path class="tape" d="${tape(h)}" fill="#c9dcef" fill-opacity=".9"/></g>`).join('')
-    + `<g class="rise"><g class="who"><g transform="translate(84 2) scale(1.1)">${mochi('wave', color, '', 'hb' + n, 'wave-arm')}</g></g></g>`
-    + `<g class="sign"><g fill="${LOGO_INK}" stroke="${LOGO_INK}" stroke-linejoin="round" filter="url(#rim${n})">${WORDS.map(w => text(w, `stroke-width="${w[2] * 0.3}"`)).join('')}</g>`
-    + WORDS.map((w, i) => `<filter id="shade${n}${i}"><feOffset in="SourceAlpha" dx="-2.5" dy="-4.5" result="up"/><feComposite in="SourceAlpha" in2="up" operator="out" result="band"/>`
+    + `<g fill="${LOGO_INK}" stroke="${LOGO_INK}" stroke-linejoin="round" filter="url(#rim)">${WORDS.map(w => text(w, `stroke-width="${w[2] * 0.3}"`)).join('')}</g>`
+    + WORDS.map((w, i) => `<filter id="shade${i}"><feOffset in="SourceAlpha" dx="-2.5" dy="-4.5" result="up"/><feComposite in="SourceAlpha" in2="up" operator="out" result="band"/>`
       + `<feFlood flood-color="${w[4]}"/><feComposite operator="in" in2="band" result="sh"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge></filter>`
-      + `<g fill="${w[3]}" filter="url(#shade${n}${i})">${text(w)}</g>`).join('') + `</g></svg>`;
+      + `<g fill="${w[3]}" filter="url(#shade${i})">${text(w)}</g>`).join('') + `</svg>`;
+}
+export function logoSvg(color = '#3fb5a5') {
+  const n = uid++;
+  return `<svg class="hero-art" viewBox="0 -14 300 262" aria-hidden="true">`
+    + TAPES.map(([x, y, r, h]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path class="tape" d="${tape(h)}" fill="#c9dcef" fill-opacity=".9"/></g>`).join('')
+    + `<g class="rise"><g class="who"><g transform="translate(84 2) scale(1.1)">${mochi('wave', color, '', 'hb' + n, 'wave-arm')}</g></g></g></svg>`
+    + `<img class="hero-art sign" src="img/logo-sign.png" alt="">`;
 }
 
 // ---------- Colored drawings: crown, star, the boss mark ----------

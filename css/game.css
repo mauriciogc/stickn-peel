@@ -28,6 +28,12 @@
 }
 
 * { box-sizing: border-box; }
+/* Registered so a level change can fade the screen's colors instead of switching them at once (html.recolor). */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #eef0f3; }
+@property --bar { syntax: '<color>'; inherits: true; initial-value: #5fb3a7; }
+@property --deep { syntax: '<color>'; inherits: true; initial-value: #2f6f67; }
+@property --mo { syntax: '<color>'; inherits: true; initial-value: #3fb5a5; }
+html.recolor { transition: --bg 500ms ease, --bar 500ms ease, --deep 500ms ease, --mo 500ms ease; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; background: var(--bg); }
 html, body { margin: 0; height: 100%; overflow: hidden; color: var(--fg); }
 body { position: fixed; inset: 0; background: var(--bg); transition: background 400ms ease; }
@@ -101,12 +107,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* ---------- Home: the logo with Mochi peeking, the record, the buttons, settings at the bottom ---------- */
 #home { gap: 12px; }
 .hero { position: relative; width: min(290px, 78vw, 34vh); margin-top: auto; }
-.hero-art text { font-family: 'Lilita One', 'Baloo 2', ui-rounded, sans-serif; letter-spacing: -1px; }
 
 .hero-art { display: block; width: 100%; height: auto; overflow: visible; }
 .hero-art .who { animation: bob 2.6s ease-in-out infinite; }
 .hero-art .tape { transform-box: fill-box; transform-origin: 0 50%; }
-.hero-art .sign { transform-box: fill-box; transform-origin: 50% 45%; }
+.hero-art.sign { position: absolute; inset: 0; height: 100%; transform-origin: 50% 68%; pointer-events: none; }
 .hero-art .wave-arm { animation: armWave 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 30% 100%; }
 @keyframes armWave { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
 .hero-art .eye { animation: blinkY 4.4s infinite; transform-box: fill-box; transform-origin: center; }
