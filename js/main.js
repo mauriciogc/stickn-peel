@@ -801,7 +801,7 @@ async function winLevel() {
   const left = G.movesLeft, box = G.src === 'daily' ? '<p>Mañana hay otra figura</p>'
     : `<div class="score-box"><small>Te ${left === 1 ? 'sobró' : 'sobraron'}</small><b id="win-left">0</b><span>${left === 1 ? 'pieza' : 'piezas'}</span></div>`;
   modal({
-    title: where, cls: 'win peel flip', medals: stars,
+    title: where, cls: 'win flip', medals: stars,
     body: `<div class="headline">${letters(title)}</div>${box}`,
     buttons: [HOME, { icon: 'restart', cls: 'yellow', label: 'Otra vez', fn: again, swap: 'same' },
       go ? { icon: 'play', cls: 'green', label: 'Siguiente', fn: go, swap: true } : { icon: 'home', cls: 'green', label: 'Listo', fn: goHome }],
@@ -845,7 +845,8 @@ function modal({ title, close = false, icon = '', medals = null, body = '', butt
   closing?.cancel(); closing = null;
   closable = close;
   card.getAnimations().forEach(a => a.cancel());
-  card.className = 'card ' + cls;
+  // Every card is the same sticker with two corners peeled (only its color and content change).
+  card.className = 'card peel ' + cls;
   card.innerHTML = `<div class="bar"><span>${title}</span>${close ? `<button class="x" aria-label="Cerrar">${iconSvg('x', 22)}</button>` : ''}</div><div class="body">`
     + (icon ? `<div class="icon-big">${icon}</div>` : '')
     // Only the medal that was won, big, over a cloud of colored squares.
@@ -1048,7 +1049,7 @@ function introCard(keys, at = 0) {
   const [title, text] = INTROS[keys[at]], more = at < keys.length - 1;
   let cells = INTROS[keys[at]][2];
   // No close cross: «Entendido» is the way out. A sticker with its bottom right corner peeled over.
-  modal({ title, cls: 'peel', body: `<div class="intro-art"></div><p class="intro-txt">${text}</p>`,
+  modal({ title, body: `<div class="intro-art"></div><p class="intro-txt">${text}</p>`,
     buttons: [more ? { text: 'Siguiente', cls: 'go', fn: () => introCard(keys, at + 1) } : { text: 'Entendido', cls: 'go', fn: () => {} }] });
   const art = $('.intro-art');
   // Two tabs side by side, one a little over the other, each a little crooked.
