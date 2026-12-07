@@ -135,8 +135,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* A new player sees only the logo and «Jugar»: with settings hidden, they sit in the middle. */
 #home:has(#gear.hide) .menu { margin-top: 28px; margin-bottom: auto; }
 /* One main action, big: play the next level. Under it Endless gets a whole row (its record needs room), then the daily challenge, the same way. */
-.btn.main { width: 100%; min-height: 78px; justify-content: flex-start; gap: 14px; padding: 4px 22px 10px 14px; border-radius: 22px; }
-.btn.main .bi { width: 54px; height: 54px; border-radius: 50%; background: #0000001a; }
+/* Jugar, Infinito and Reto del día: one size (same height and corners), icons straight on the color, no disc. */
+.btn.main { width: 100%; min-height: 72px; justify-content: flex-start; gap: 10px; padding: 6px 22px 10px 12px; border-radius: 20px; }
+.btn.main .bi { width: 46px; height: 46px; }
 .btn.main .mt { display: grid; justify-items: start; gap: 2px; }
 .btn.main .mt b { font-size: 30px; line-height: 1; }
 .btn.main .mt small { font-weight: 800; font-size: 16px; line-height: 1; opacity: 0.9; }
@@ -144,8 +145,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn.tile { flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 96px; padding: 17px 4px 13px; border-radius: 20px; font-size: 15px; white-space: nowrap; }
 .btn.tile .bi { width: 44px; height: 44px; }
 /* Endless: a wide row, icon and name on the left, its record (crown and number on a darker pill) on the right. */
-.btn.tile.wide { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 66px; padding: 6px 10px 10px 12px; font-size: clamp(16px, 6cqi, 20px); }
-.btn.tile.wide .bi { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #0000001a; }
+.btn.tile.wide { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 72px; padding: 6px 10px 10px 12px; font-size: clamp(16px, 6cqi, 20px); }
+.btn.tile.wide .bi { flex: none; width: 46px; height: 46px; }
 .btn.tile .rec { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 13px 6px 9px; border-radius: 99px; background: #0000001f; font-size: clamp(15px, 6cqi, 20px); line-height: 1; }
 .btn.tile .rec i { font-style: normal; font-variant-numeric: tabular-nums; }
 /* Short phones: everything a little tighter so settings stays on screen. */
@@ -153,9 +154,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #home { gap: 8px; }
   .hero { width: min(250px, 70vw, 30vh); }
   .menu { gap: 10px; margin-top: 16px; }
-  .btn.main { min-height: 70px; }
+  .btn.main { min-height: 64px; }
   .btn.tile { min-height: 86px; padding-top: 12px; }
-  .btn.tile.wide { min-height: 60px; padding-top: 5px; }
+  .btn.tile.wide { min-height: 64px; padding-top: 5px; }
 }
 .gear { display: grid; justify-items: center; gap: 2px; margin-top: auto; color: var(--muted); font-weight: 800; font-size: 14px; }
 .gear-ic { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--grey); color: #fff; box-shadow: inset 0 -4px 0 var(--grey-d); transition: transform 160ms var(--ease-out); }
@@ -548,9 +549,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #home:not(:has(#gear.hide)) { padding-right: calc(env(safe-area-inset-right, 0px) + 84px); }
   #home .hero { width: min(300px, 30vw, 70vh); }
   #home .menu { gap: 10px; }
-  .btn.main { min-height: 66px; }
+  .btn.main { min-height: 60px; }
   .btn.tile { min-height: 80px; padding-top: 10px; }
-  .btn.tile.wide { min-height: 58px; padding-top: 4px; }
+  .btn.tile.wide { min-height: 60px; padding-top: 4px; }
 
   #game { display: grid; grid-template-columns: var(--bw) var(--bw); grid-template-rows: auto auto 1fr; grid-template-areas: "board top" "board hud" "board sheet";
     justify-content: center; align-content: center; column-gap: 28px; }
