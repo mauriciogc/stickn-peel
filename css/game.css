@@ -412,21 +412,16 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .bar .x { position: absolute; right: 8px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; }
 .bar .x:active { background: #ffffff33; }
 .card .body { padding: 18px 20px 22px; }
-/* Mechanic cards: a sticker with two corners peeled over (bottom right, top left). The corner is cut off the white (the shade shows
-   through) and its back, pale grey, folds over it; the shadow follows the cut. */
+/* Every card: the same sticker, its top left corner peeled over (the win card, its top right); the shadow follows the cut. */
 .card.peel { --fold: 32px; background: none; box-shadow: none; filter: drop-shadow(0 3px 0 #00000014) drop-shadow(0 14px 18px #00000029); }
-/* Cut with polygons (crisp on the diagonal); the folded back is a rounded square like the other folds of the game (the
-   title's, the sticker's): its cut half clear, its tip rounded, a soft shadow falling on the card. The white's back is
-   grey, like the summary sticker's; the bar's, its color mixed light. */
-.card.peel .body { position: relative; padding-bottom: 34px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, 0 100%); }
-.card.peel .body::after { --back: #dde2ea; content: ''; position: absolute; right: 0; bottom: 0; width: var(--fold); height: var(--fold);
-  border-radius: 12px 0 22px 0; background: linear-gradient(315deg, transparent 50%, var(--back) 50%); box-shadow: -2px -3px 5px -1px #00000033; }
+/* Only the title bar's top corner is peeled. Cut with a polygon (crisp on the diagonal); the folded back is a rounded
+   square like the other folds of the game (the title's, the sticker's): its cut half clear, its tip rounded, a soft
+   shadow falling on the bar, its color mixed light. The card itself has no background, so the cut shows through. */
+.card.peel .body { background: #fff; }
 .card.peel .bar { clip-path: polygon(var(--fold) 0, 100% 0, 100% 100%, 0 100%, 0 var(--fold)); }
 .card.peel .bar::before { content: ''; position: absolute; left: 0; top: 0; width: var(--fold); height: var(--fold); border-radius: 22px 0 12px 0;
   background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: 2px 3px 5px -1px #00000038; }
-/* The win card: the other two corners (top right, bottom left). */
-.card.peel.flip .body { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--fold) 100%, 0 calc(100% - var(--fold))); }
-.card.peel.flip .body::after { right: auto; left: 0; border-radius: 0 12px 0 22px; background: linear-gradient(45deg, transparent 50%, var(--back) 50%); box-shadow: 2px -3px 5px -1px #00000033; }
+/* The win card: the other top corner (top right). */
 .card.peel.flip .bar { clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%); }
 .card.peel.flip .bar::before { left: auto; right: 0; border-radius: 0 22px 0 12px;
   background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: -2px 3px 5px -1px #00000038; }
