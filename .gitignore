@@ -7,3 +7,6 @@ tests/
 package.json
 package-lock.json
 *.md
+.impeccable/
+.claude/
+skills-lock.json

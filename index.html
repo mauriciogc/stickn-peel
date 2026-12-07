@@ -20,16 +20,13 @@
 <body>
 <div class="loader" id="loader" role="progressbar" aria-label="Cargando"><i></i></div>
 <div id="app">
-  <div class="drift" id="drift" aria-hidden="true"></div>
   <section class="screen" id="home">
     <div class="hero" id="logo" role="img" aria-label="Stick’n Peel"></div>
-    <div class="best" aria-label="Récord del infinito"><span class="crown" data-icon="crown" data-size="52"></span><small>Récord</small><b id="home-best">0</b></div>
     <nav class="menu">
       <button class="btn main green" id="next"><span class="bi" data-icon="play" data-size="40"></span><span class="mt"><b>Jugar</b><small id="next-label">Nivel 1</small></span></button>
       <div class="modes">
-        <button class="btn tile blue" id="play"><span class="bi" data-icon="loop" data-size="40"></span><b>Infinito</b></button>
-        <button class="btn tile orange" id="daily-btn"><span class="bi" id="daily-ic"></span><b>Reto del día</b><i class="badge-ok hide" id="daily-ok"></i></button>
-        <button class="btn tile pink" id="figs-btn"><span class="bi" data-icon="heart" data-size="38"></span><b>Figuras</b></button>
+        <button class="btn tile wide blue" id="play"><span class="bi" data-icon="loop" data-size="34"></span><b>Infinito</b><small class="rec" id="home-rec" aria-label="Récord"><span data-icon="crown" data-size="24"></span><i id="home-best">0</i></small></button>
+        <button class="btn tile wide orange" id="daily-btn"><span class="bi" id="daily-ic"></span><b>Reto del día</b><i class="badge-ok hide" id="daily-ok"></i></button>
       </div>
     </nav>
     <button class="gear" id="gear"><span class="gear-ic" data-icon="gear" data-size="30"></span><small>Ajustes</small></button>
@@ -42,25 +39,21 @@
     <p class="month" id="month"></p>
   </section>
 
-  <section class="screen hide" id="figs">
-    <div class="topbar"><button class="ib" id="figs-back" aria-label="Volver" data-icon="back" data-size="26"></button><h2 class="title">Figuras</h2><span class="spacer"></span></div>
-    <div class="fig-grid" id="fig-grid"></div>
-  </section>
-
   <section class="screen hide" id="game">
     <div class="topbar">
-      <button class="ib" id="to-home" aria-label="Volver" data-icon="back" data-size="26"></button>
-      <h2 class="title" id="title"></h2>
+      <button class="ib" id="to-home" aria-label="Inicio" data-icon="home" data-size="26"></button>
+      <h2 class="name-tag" id="title"><span class="t"></span><button class="ask hide" id="help" aria-label="Qué hay en este nivel" data-icon="ask" data-size="18"></button></h2>
       <span class="spacer"><button class="ib hide" id="restart" aria-label="Empezar el nivel otra vez" data-icon="restart" data-size="26"></button><button class="ib hide" id="skip" aria-label="Saltar el tutorial" data-icon="skip" data-size="26"></button></span>
     </div>
     <div class="hud" id="hud">
       <div class="side l" id="hud-l"></div>
-      <div class="peek" id="peek"></div>
-      <span class="held hide" id="held" aria-hidden="true"></span>
+      <div class="mid" id="hud-m"></div>
       <div class="side r" id="hud-r"></div>
+      <span class="dev-tag hide" id="dev-tag">Prueba</span>
     </div>
     <div class="board-wrap"><div class="board" id="board"></div></div>
-    <div class="sheet" id="sheet"><p class="left hide" id="pieces-left"><b id="moves">0</b> <span id="moves-w">piezas</span></p><div class="tray" id="tray"></div></div>
+    <div class="sheet" id="sheet"><div class="tray" id="tray"></div></div>
+    <canvas class="stage" id="stage" aria-hidden="true"></canvas>
   </section>
 
   <div class="overlay hide" id="overlay"><div class="card" id="card"></div></div>

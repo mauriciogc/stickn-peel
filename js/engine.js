@@ -63,7 +63,10 @@ export const lineCells = (kind, i, grid) => [...Array(N)].map((_, k) => kind ===
 //  gum: when it peels it takes its same-color neighbors along (and keeps going through other gum).
 //  star: goal sticker (gold star badge); levels count how many you peel.
 //  arrow: 'h' or 'v'. When it peels it takes its whole row ('h') or column ('v') along.
-//  old: gray old sticker held by N tapes; each clear tears one tape. crate: same, with a pipo inside.
+//  old: a pipo held down by N strips of tape, in a faded color of its own (shade); each clear tears one strip and with
+//    the last one it is free: it stays on the board as a plain pipo of its color.
+//  crate: a closed box held by one strip; a clear opens it and leaves what was inside in its place (inside: a cell, or
+//    null for an empty box). Its color, or whether it holds anything, is a surprise until then.
 //  blob: junk the boss spits; no color, one clear removes it.
 const HOLO_CHANCE = 0.05;
 const NEIGH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -83,11 +86,14 @@ export function play(state, piece, gx, gy) {
   const lines = [...rows.map(i => ['row', i]), ...cols.map(i => ['col', i])];
   let points = piece.shape.length, pure = 0, holo = 0, boardClear = false;
   let stars = 0;
-  const removed = [], peeled = [], torn = [], freed = [], gumExtra = [], arrowExtra = [], arrowLines = [], colors = {}, rowCount = {};
+  const removed = [], peeled = [], torn = [], unstuck = [], freed = [], gumExtra = [], arrowExtra = [], arrowLines = [], colors = {}, rowCount = {}, colCount = {};
   if (lines.length) {
     state.combo++; state.sinceClear = 0;
     for (const [k, i] of lines) if (isPure(g, lineCells(k, i, g))) pure++;
-    for (const r of rows) { rowCount[r] = {}; for (const cell of g[r]) if (cell.c) rowCount[r][cell.c] = (rowCount[r][cell.c] || 0) + 1; }
+    // What each full line holds, by color (tabs count it), before anything moves. (Taped pipos and crates have no color yet.)
+    const tally = cells => cells.reduce((t, cell) => (cell.c ? { ...t, [cell.c]: (t[cell.c] || 0) + 1 } : t), {});
+    for (const r of rows) rowCount[r] = tally(g[r]);
+    for (const c of cols) colCount[c] = tally(g.map(row => row[c]));
     const set = new Map();
     for (const [k, i] of lines) for (const [x, y] of lineCells(k, i, g)) set.set(y * N + x, [x, y]);
     // Gum and arrows take more cells along, and those can set off more gum and arrows.
@@ -107,10 +113,16 @@ export function play(state, piece, gx, gy) {
     for (const [x, y] of set.values()) {
       const cell = g[y][x];
       if (cell.holo) holo++;
-      const hold = cell.old ? 'old' : cell.crate ? 'crate' : null;
-      if (hold) {
-        if (--cell[hold] > 0) { torn.push([x, y, cell]); continue; }
-        (hold === 'crate' ? freed : removed).push([x, y, cell]); g[y][x] = null; continue;
+      if (cell.old) {
+        if (--cell.old > 0) { torn.push([x, y, cell]); continue; }
+        // Free: it stays, a plain pipo of its own color now.
+        g[y][x] = { c: cell.shade, ...(cell.face ? { face: cell.face } : {}) };
+        unstuck.push([x, y, g[y][x]]); continue;
+      }
+      if (cell.crate) {
+        // Opened: whatever was inside stays in its place.
+        g[y][x] = cell.inside ? structuredClone(cell.inside) : null;
+        freed.push([x, y, cell, g[y][x]]); continue;
       }
       if (cell.c) colors[cell.c] = (colors[cell.c] || 0) + 1;
       if (cell.star) stars++;
@@ -128,8 +140,8 @@ export function play(state, piece, gx, gy) {
     if (state.sinceClear >= 3) { state.combo = 0; state.sinceClear = 0; }
   }
   state.score += points;
-  const cleared = removed.length + peeled.length + torn.length + freed.length;
-  return { points, lines: lines.length, rows, cols, pure, removed, peeled, torn, freed, gumExtra, arrowExtra, arrowLines, colors, rowCount, cleared, holo, stars, boardClear, combo: state.combo };
+  const cleared = removed.length + peeled.length + torn.length + unstuck.length + freed.length;
+  return { points, lines: lines.length, rows, cols, pure, removed, peeled, torn, unstuck, freed, gumExtra, arrowExtra, arrowLines, colors, rowCount, colCount, cleared, holo, stars, boardClear, combo: state.combo };
 }
 
 // Gives a piece its cells: the piece color and, sometimes, one special sticker.
@@ -148,14 +160,16 @@ export function dressPiece(p, rng = Math.random, opts = {}) {
 }
 
 // ---------- Levels ----------
-// Goal kinds: color {c}, old, rescue, potion {row, side, c}, star, boss, lines. All have { need, have }.
+// Goal kinds: color {c}, old (taped pipos freed), rescue (crates opened), tab {row or col, side, c}, star, boss, lines.
+// All have { need, have }. A tab is a sticky arrow flag at the end of a row (side 'L' / 'R') or a column ('T' / 'B'); it
+// fills with the pipos of its color peeled in that line.
 export function scoreGoals(state, res) {
   for (const goal of state.goals) {
     if (goal.kind === 'color') goal.have += res.colors[goal.c] || 0;
-    if (goal.kind === 'old') goal.have += res.removed.filter(([, , c]) => c.old === 0).length;
+    if (goal.kind === 'old') goal.have += res.unstuck.length;
     if (goal.kind === 'rescue') goal.have += res.freed.length;
     if (goal.kind === 'star') goal.have += res.stars;
-    if (goal.kind === 'potion' && res.rowCount[goal.row]) goal.have += res.rowCount[goal.row][goal.c] || 0;
+    if (goal.kind === 'tab') goal.have += (goal.col != null ? res.colCount[goal.col] : res.rowCount[goal.row])?.[goal.c] || 0;
     if (goal.kind === 'boss') goal.have += res.cleared;
     if (goal.kind === 'lines') goal.have += res.lines;
     goal.have = Math.min(goal.have, goal.need);
@@ -163,21 +177,24 @@ export function scoreGoals(state, res) {
 }
 export const goalsDone = state => state.goals.every(g => g.have >= g.need);
 
-// Board tokens: '.' empty · '_' hole (outside the shape) · r o y g b color · 'O' old sticker (2 tapes) · 'X' crate (2 tapes)
+// Board tokens: '.' empty · '_' hole (outside the shape) · r o y g b color · 'O' taped pipo (2 strips) · 'X' crate (1 strip)
 // · 'D' layered sticker · 'S' star (goal sticker) · 'H' / 'V' arrow that takes its row / column.
 // Missing rows and columns (boards smaller than 9×9) are holes.
 // def.roll: stickers on the roll; one drops on the board after every piece.
+// def.crates: what each crate holds, in reading order, as board tokens ('.' nothing); without it, a pipo of any color.
 export function levelState(def, rng = Math.random) {
-  const grid = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => def.board[y]?.[x] ?? '_').map(t => {
+  const contents = [...(def.crates || [])];
+  const token = t => {
     if (t === '.') return null;
     if (t === '_') return { hole: true };
-    if (t === 'O') return { old: 2 };
-    if (t === 'X') return { crate: 2 };
+    if (t === 'O') return { old: 2, shade: PAL[Math.floor(rng() * 5)] };
+    if (t === 'X') { const k = contents.length ? contents.shift() : PAL[Math.floor(rng() * 5)]; return { crate: 1, inside: token(k) }; }
     if (t === 'S') return { c: PAL[Math.floor(rng() * 5)], star: true };
     if (t === 'H' || t === 'V') return { c: PAL[Math.floor(rng() * 5)], arrow: t === 'H' ? 'h' : 'v' };
     if (t === 'D') { const [c, u] = [PAL[Math.floor(rng() * 5)], PAL[Math.floor(rng() * 5)]]; return { c, layers: [u === c ? PAL[(PAL.indexOf(c) + 1) % 5] : u] }; }
     return { c: t };
-  }));
+  };
+  const grid = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => token(def.board[y]?.[x] ?? '_')));
   return {
     grid, tray: [], score: 0, combo: 0, sinceClear: 0, movesLeft: def.moves,
     goals: def.goals.map(g => ({ ...g, have: 0 })),
@@ -215,6 +232,8 @@ export function bossTurn(state, rng = Math.random) {
 }
 // Stars from the pieces left over.
 export const starsFor = (state, def) => state.movesLeft >= def.moves * 0.3 ? 3 : state.movesLeft >= def.moves * 0.12 ? 2 : 1;
+// How many more pieces until the medal drops to the next one down (it drops on that piece); none for bronze.
+export const medalLeft = (state, def) => { const s = starsFor(state, def); return s === 1 ? 0 : state.movesLeft - Math.ceil(def.moves * (s === 3 ? 0.3 : 0.12)) + 1; };
 
 // ---------- New pieces ----------
 // rng: function returning [0,1). The three pieces can always all be placed, in some order.

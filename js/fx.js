@@ -47,6 +47,8 @@ export const sfx = {
   over: () => [7, 4, 2, 0].forEach((n, i) => tone(note(n) / 2, 0.32, 'triangle', 0.12, i * 0.16)),
   tray: () => [0, 1, 2].forEach(i => tone(note(i * 2 + 4), 0.06, 'sine', 0.05, i * 0.07)),
   button: () => tone(660, 0.05, 'sine', 0.06, 0, 1.2),
+  // A strip of tape yanked off: two quick hisses.
+  rip: () => { noise(0.12, 0.16, 0, 2600, 'highpass'); noise(0.08, 0.1, 0.07, 4200, 'highpass'); },
   count: i => tone(note(Math.min(i, 9)) * 2, 0.04, 'sine', 0.035),
 };
 
@@ -102,7 +104,6 @@ export function stamp(el, text) {
     { transform: 'translate(-50%,-50%) scale(1) rotate(-12deg)', opacity: 1, offset: 0.85 },
     { transform: 'translate(-50%,-50%) scale(1) rotate(-12deg)', opacity: 0 },
   ], { duration: 1800, easing: 'cubic-bezier(.3,.9,.3,1)' }).onfinish = () => d.remove();
-  el.animate([{ transform: 'none' }, { transform: 'scale(0.97)', offset: 0.12 }, { transform: 'none' }], { duration: 600 });
 }
 // Little squares in the given colors scattered in a wide ring (radius r0 to r1, squashed by sx, sy; sy2 below the middle).
 // They pop out from the middle outwards, then float. Used behind the won medal and the won words.
@@ -120,7 +121,7 @@ export function squareField(pal, n, r0, r1, sx, sy, sy2, [s0, s1]) {
 export function victory(el, text) {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.45;
   const v = document.createElement('div'); v.className = 'victory'; v.style.left = x + 'px'; v.style.top = y + 'px';
-  v.innerHTML = `${squareField(BURST_COLORS, 40, 70, r.width * 0.55, 1.15, 0.8, 0.8, [10, 22])}<div class="vword">${[...text].map((ch, k) => `<span>${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</div>`;
+  v.innerHTML = `${squareField(BURST_COLORS, 20, 70, r.width * 0.55, 1.15, 0.8, 0.8, [10, 22])}<div class="vword">${[...text].map((ch, k) => `<span>${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</div>`;
   layer.append(v);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   v.querySelector('.field').animate([{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.85 }, { opacity: 0, transform: 'scale(1.2)' }], { duration: 2300, easing: 'ease-out', fill: 'both' });
@@ -132,31 +133,15 @@ export function victory(el, text) {
   ], { duration: 520, delay: 120 + k * 55, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' }));
   const word = v.querySelector('.vword'), n = text.length;
   word.animate([{ transform: 'none' }, { transform: 'scale(1.08) rotate(-3deg)', offset: 0.5 }, { transform: 'none' }], { duration: 420, delay: 160 + n * 55 + 420, easing: 'ease-in-out' });
-  setTimeout(() => { stickerBurst(r.left + 10, y + 30, 26, 1.2); stickerBurst(r.right - 10, y + 30, 26, 1.2); }, 200 + n * 55);
-  setTimeout(() => stickerBurst(x, y, 30, 1.4), 520 + n * 55);
+  setTimeout(() => { stickerBurst(r.left + 10, y + 30, 18, 1.2); stickerBurst(r.right - 10, y + 30, 18, 1.2); }, 200 + n * 55);
+  setTimeout(() => stickerBurst(x, y, 22, 1.4), 520 + n * 55);
   word.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.4)', opacity: 0 }], { duration: 280, delay: 2050, easing: 'ease-in', fill: 'forwards' }).onfinish = () => v.remove();
 }
-// Sticker confetti: little stickers burst out of a point, then flutter down like paper and fade.
+// Sticker confetti bursting out of a point: the game draws it on its canvas (stage.js), since dozens of flying page
+// elements are too many layers for the phone.
 const BURST_COLORS = ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8', '#ef8fb0'];
-const SHAPES = ['sq', 'sq', 'dot', 'star', 'face'];
-export function stickerBurst(x, y, n = 28, spread = 1) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (let k = 0; k < n; k++) {
-    const d = document.createElement('i');
-    d.className = 'conf ' + SHAPES[k % SHAPES.length];
-    d.style.setProperty('--c', BURST_COLORS[k % BURST_COLORS.length]);
-    d.style.left = x + 'px'; d.style.top = y + 'px';
-    layer.append(d);
-    const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(110, 240) * spread;
-    const bx = Math.cos(a) * v, by = Math.sin(a) * v, fall = rnd(140, 260), sway = rnd(-40, 40), spin = rnd(-540, 540), s = rnd(0.7, 1.25);
-    d.animate([
-      { transform: `translate(-50%,-50%) scale(${s * 0.6}) rotate(0deg)`, opacity: 1 },
-      { transform: `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) scale(${s}) rotate(${spin * 0.4}deg)`, opacity: 1, offset: 0.3 },
-      { transform: `translate(calc(-50% + ${bx + sway}px), calc(-50% + ${by + fall * 0.6}px)) scale(${s}) rotate(${spin * 0.7}deg) rotateX(60deg)`, opacity: 1, offset: 0.7 },
-      { transform: `translate(calc(-50% + ${bx - sway}px), calc(-50% + ${by + fall}px)) scale(${s * 0.9}) rotate(${spin}deg) rotateX(0deg)`, opacity: 0 },
-    ], { duration: rnd(1300, 1800), delay: k * 8, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' }).onfinish = () => d.remove();
-  }
-}
+let stickerBurst = () => {};
+export const burstWith = f => { stickerBurst = f; };
 // A cleared block turns into confetti of its own color: a few flat bits burst out of its square, spin and fall away.
 export function bits(r, color, n = 7) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -185,10 +170,4 @@ export function puff(el) {
       { transform: `translate(calc(-50% + ${Math.cos(a) * v * 1.3}px), calc(-50% + ${Math.sin(a) * v * 0.9 - 10}px)) scale(0.6)`, opacity: 0 }], { duration: rnd(560, 760), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }).onfinish = () => d.remove();
   }
   sticker(x + r.width * 0.42, y - r.height * 0.3, '¡Puf!', { tone: 'plain', hold: 420 });
-}
-// A short thump: the element jolts a few pixels, like a hand slapping a sticker on the table.
-export function thump(el, power = 1) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const p = 4 * power;
-  el.animate([{ transform: 'none' }, { transform: `translate(${p}px, ${p * 0.6}px) rotate(${power * 0.6}deg)` }, { transform: `translate(${-p * 0.8}px, ${-p * 0.4}px) rotate(${-power * 0.5}deg)` }, { transform: `translate(${p * 0.4}px, 0)` }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
 }

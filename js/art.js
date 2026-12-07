@@ -102,14 +102,13 @@ export const starSvg = (size = 40, on = true) => `<svg class="art" width="${size
 const P = {
   play: '<path d="M15 9 Q15 5 19 7 L39 20 Q43 24 39 28 L19 41 Q15 43 15 39 Z"/>',
   loop: '<path d="M24 24 C19 14 7 14 7 24 C7 34 19 34 24 24 C29 14 41 14 41 24 C41 34 29 34 24 24 Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>',
-  heart: '<path d="M24 42 C11 33 5 26 5 18 C5 11 10 7 16 7 C20 7 23 9.5 24 13 C25 9.5 28 7 32 7 C38 7 43 11 43 18 C43 26 37 33 24 42 Z"/>',
   gear: '<path fill-rule="evenodd" d="M21 4 H27 L28 9 L32.5 11 L37 8 L41 12 L38 16.5 L40 21 L45 22 V28 L40 29 L38 33.5 L41 38 L37 42 L32.5 39 L28 41 L27 46 H21 L20 41 L15.5 39 L11 42 L7 38 L10 33.5 L8 29 L3 28 V22 L8 21 L10 16.5 L7 12 L11 8 L15.5 11 L20 9 Z M24 18 A7 7 0 1 0 24.01 18 Z"/>',
   back: '<path d="M20 9 L7 22 Q5 24 7 26 L20 39 Q23 42 25 39 Q27 36 24 33 L17 27 H39 Q43 27 43 24 Q43 21 39 21 H17 L24 15 Q27 12 25 9 Q23 6 20 9 Z"/>',
   restart: '<path d="M24 6 Q33 6 38 13 L41 10 Q43 8 43.5 11 L44 21 Q44 23 42 23 L32 22.5 Q29 22 31 20 L34 17 Q30.5 12 24 12 Q15 12 13 21 Q12 30 19 34.5 Q26 38 32 33 Q34.5 31 36.5 33 Q38.5 35 36 37.5 Q27 45 16 40 Q5 34 7 21 Q10 6 24 6 Z"/>',
   home: '<path d="M22 6 Q24 4.5 26 6 L42 19 Q44 21 42 23 Q40.5 24 39 23 V39 Q39 42 36 42 H29 V31 H19 V42 H12 Q9 42 9 39 V23 Q7.5 24 6 23 Q4 21 6 19 Z"/>',
   x: '<path d="M12 8 L24 20 L36 8 Q38.5 5.5 41 8 Q43.5 10.5 41 13 L29 25 L41 37 Q43.5 39.5 41 42 Q38.5 44.5 36 42 L24 30 L12 42 Q9.5 44.5 7 42 Q4.5 39.5 7 37 L19 25 L7 13 Q4.5 10.5 7 8 Q9.5 5.5 12 8 Z"/>',
-  lock: '<path fill-rule="evenodd" d="M14 20 V15 Q14 5 24 5 Q34 5 34 15 V20 H37 Q41 20 41 24 V40 Q41 44 37 44 H11 Q7 44 7 40 V24 Q7 20 11 20 Z M20 20 H28 V15 Q28 11 24 11 Q20 11 20 15 Z M24 27 A4 4 0 0 0 22 34.5 V38 H26 V34.5 A4 4 0 0 0 24 27 Z"/>',
   help: '<path fill-rule="evenodd" d="M24 4 A20 20 0 1 1 23.99 4 Z M24 10 Q16 10 15 17 Q15 20 18 20 Q20.5 20 21 17.5 Q21.5 15.5 24 15.5 Q27 15.5 27 18 Q27 20 24.5 21.5 Q21 23.5 21 28 Q21 31 24 31 Q27 31 27 28 Q27 26 29.5 24.5 Q33 22 33 18 Q33 10 24 10 Z M24 33 A3.5 3.5 0 1 0 24.01 33 Z"/>',
+  ask: '<path d="M15.5 17 Q15.5 8 24 8 Q32.5 8 32.5 16 Q32.5 21 27.5 23.5 Q24 25.5 24 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5"/>',
   skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
   trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',
 };
@@ -149,6 +148,12 @@ const SYMBOL = [
   'M30 19 L33.5 27 L42 27.5 L35.5 33 L37.5 41 L30 36.5 L22.5 41 L24.5 33 L18 27.5 L26.5 27 Z', // silver: a star
   'M19 39 L18 23 L25 29 L30 20 L35 29 L42 23 L41 39 Z', // gold: a crown
 ];
+// A small sticky tab for the goal box: an arrow flag striped in the given colors (the game always gives it the rainbow).
+export function tabSvg(colors, size = 26) {
+  const id = 'tb' + uid++, w = 28 / colors.length;
+  return `<svg class="art" width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true"><defs><clipPath id="${id}"><path d="M4 6 Q1 6 1 9 V19 Q1 22 4 22 H18 L27 14 L18 6 Z"/></clipPath></defs>`
+    + `<g clip-path="url(#${id})">${colors.map((c, k) => `<rect x="${k * w}" width="${w + 0.5}" height="28" fill="${c}"/>`).join('')}<rect y="19" width="28" height="3" fill="#0000001f"/></g></svg>`;
+}
 export function medalSvg(rank = 3, on = true, size = 64) {
   const m = on ? MEDALS[rank - 1] : { c: '#e3e7ee', d: '#cfd5df', r: '#d5dae3', rd: '#c3c9d3' }, sym = on ? '#ffffffe6' : '#ffffff';
   const s = SYMBOL[rank - 1], line = rank === 1 ? `fill="none" stroke="${sym}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"` : `fill="${sym}"`;
