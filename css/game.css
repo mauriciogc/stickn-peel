@@ -169,8 +169,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    its face, the pieces. */
 .hud { position: relative; z-index: 3; width: var(--bw); height: 60px; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   margin-top: clamp(6px, 1.6vh, 14px); padding: 0 12px; border-radius: 18px; background: #fff; box-shadow: 0 3px 8px -3px #00000033; color: var(--fg); }
-/* It is a sticker too: its top left corner peels up (the title's peels on the other side), a grey flap so it shows on white. */
-.hud::before { content: ''; position: absolute; z-index: 3; left: 0; top: 0; width: 24px; height: 24px; border-radius: 18px 0 10px 0;
+/* It is a sticker too: its top left corner peels up (the title's peels on the other side), a grey flap so it shows on white.
+   The flap lies over everything on the sticker (a mom's bow in the goals tucks under it). */
+.hud::before { content: ''; position: absolute; z-index: 9; left: 0; top: 0; width: 24px; height: 24px; border-radius: 18px 0 10px 0;
   background: linear-gradient(135deg, var(--bg) 50%, #dde2ea 50%); box-shadow: 2px 3px 4px -1px #00000038; }
 .hud.talk::before { display: none; }
 #game .topbar { width: var(--bw); max-width: none; container-type: inline-size; }
@@ -220,9 +221,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   background: #fff; color: var(--fg); font-weight: 800; font-size: 13px; line-height: 1; font-style: normal; font-variant-numeric: tabular-nums; rotate: 10deg; box-shadow: 0 1.5px 0 #0000001c, 0 0 0 1px #0000000d; }
 /* Pieces left: three colored squares and the number; at five or fewer the number turns into a red pill. */
 .gi.pcs { display: grid; grid-template-columns: 12px 12px; grid-template-rows: 12px 12px; gap: 2px; width: 26px; height: 26px; place-content: center; }
-.gi.pcs > i { width: 12px; height: 12px; border-radius: 3px; background: var(--rib); }
+.gi.pcs > i { width: 12px; height: 12px; border-radius: 3px; }
 .gi.pcs > i:nth-child(3) { grid-column: 1; }
-.pieces.low b { padding: 1px 8px 3px; border-radius: 12px; background: var(--hot); color: #fff; }
+.pieces.low b { color: var(--hot); }
 .gv.tick { animation: tick 420ms var(--ease-out); }
 @keyframes tick { 30% { transform: scale(1.2) rotate(-6deg); } 60% { transform: rotate(4deg); } }
 .gulp { animation: gulp 260ms var(--spring); }
@@ -234,14 +235,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gi.pp .pipo { inset: 0; }
 .gi.crate { overflow: hidden; width: 24px; height: 24px; }
 .gi.pp .pipo.taped { overflow: hidden; border-radius: 20%; }
-.gi.lines { display: flex; align-items: center; justify-content: center; gap: 2px; }
-.gi.lines i { width: 8px; height: 8px; border-radius: 2px; background: var(--grey); }
+.gi.lines { display: grid; grid-template-columns: repeat(5, 4.6px); gap: 1.3px; width: 28px; place-content: center; }
+.gi.lines i { width: 4.6px; height: 4.6px; border-radius: 1.4px; background: #e1e5eb; }
 .gi.blob { width: 18px; height: 18px; background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; }
 /* Sticker roll: drops a star after every piece; the small number is what is left on it. */
-.gi.roll { border-radius: 50%; background: radial-gradient(circle, #f6efe2 0 20%, #c98a4b 21% 30%, #fff 31% 46%, #f0e6d6 47% 52%, #fff 53%); box-shadow: 0 0 0 2px #eceff3; }
-.gi.roll.spin { animation: rollspin 500ms var(--ease-out); }
-@keyframes rollspin { to { rotate: 360deg; } }
-.gi.roll em { position: absolute; right: -9px; bottom: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--gold); font-style: normal; font-size: 12px; line-height: 18px; text-align: center; color: var(--fg); }
+/* The tape roll seen from above: tape wound round a cardboard core (the same drawing that comes down to the board). */
+.gi.roll { border-radius: 50%; background: radial-gradient(circle closest-side, #fff 0 30%, #c49565 31% 46%, #fff 47% 60%, #d6dae1 61% 80%, #f5f6f8 81% 86%, #e4e7ec 87% 99%, #0000 100%); }
+.gi.roll.away { visibility: hidden; }
 /* Boss: its name, its life bar and the turns until it spits (a grumo and the number); its face in the middle. */
 .stat.boss { flex: 1; display: grid; gap: 3px; }
 .stat.boss small { font-weight: 800; font-size: 14px; line-height: 1; color: var(--fg); }
@@ -275,6 +275,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .tutor.hop .art { animation: peekHop 520ms var(--ease-out); }
 @keyframes peekHop { 40% { transform: translateY(-10px) scale(1.04, 0.97); } 70% { transform: translateY(2px); } }
 /* A game opened from test mode: a dark tag on the sticker says it does not count. */
+/* Test tools: small dark round buttons stacked in the bottom left corner, out of the way of the board, the tray and the helps. */
+.dev-bar { position: fixed; z-index: 7; left: calc(6px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+.dev-bar button { width: 36px; height: 36px; border-radius: 50%; background: #2b3140b3; color: #fff; font-weight: 800; font-size: 13px; line-height: 1; }
+.dev-bar button[data-k="prev"], .dev-bar button[data-k="next"] { font-size: 22px; padding-bottom: 3px; }
+.dev-bar button.on { background: var(--green); }
+.dev-n { width: 120px; margin: 4px auto 18px; display: block; padding: 8px 12px; border-radius: 12px; border: 2px solid #e1e5eb; font: 800 26px 'Baloo 2', sans-serif; text-align: center; color: var(--fg); }
 .dev-tag { position: absolute; z-index: 4; left: 50%; top: -12px; translate: -50% 0; font-weight: 800; font-size: 13px; line-height: 1; color: #fff; padding: 3px 9px 5px; border-radius: 10px; background: var(--fg); rotate: -4deg; pointer-events: none; }
 
 /* ---------- The board and the tray are drawn on the canvas (stage.js); the page keeps their empty boxes for the layout and the touches. ---------- */
@@ -300,17 +306,112 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    layout properties on each mouth, 150+ at a time, recalculating the page every frame.) */
 .pipo .bl { display: none; }
 
-/* Badges: star (goal) and arrows (takes its row or column). */
-.pipo .badge { position: absolute; z-index: 3; right: -10%; top: -12%; width: 46%; height: 46%; }
-/* Arrows read on a phone: a bigger white disc with bigger heads (they were too small next to the idea pages). */
-.pipo .badge.arrow { right: -14%; top: -16%; width: 60%; height: 60%; }
-.pipo .badge.star { background: var(--gold); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
-.pipo .badge.arrow { border-radius: 50%; background: #fff; box-shadow: 0 0.03em 0 #0000001f; }
+/* Badges (arrows, rush): a round white badge on the top right corner over a hard shadow in the pipo's deep tone (the same
+   as on the canvas); a red one keeps a white ring. */
+.pipo .badge { position: absolute; z-index: 3; left: 64%; top: -10%; width: 44%; height: 44%; border-radius: 50%; background: #fff;
+  box-shadow: 0 0.06em 0 color-mix(in srgb, var(--c) 45%, #2b3140); display: grid; place-items: center; }
+.pipo .badge b { font-weight: 800; font-size: 0.31em; line-height: 1; color: var(--fg); }
+.pipo .badge.low b { color: var(--hot); }
 .pipo .badge.arrow::before, .pipo .badge.arrow::after { content: ''; position: absolute; background: var(--fg); }
-.pipo .badge.arrow.h::before { left: 12%; top: 30%; width: 28%; height: 40%; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-.pipo .badge.arrow.h::after { right: 12%; top: 30%; width: 28%; height: 40%; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.pipo .badge.arrow.v::before { top: 12%; left: 30%; width: 40%; height: 28%; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
-.pipo .badge.arrow.v::after { bottom: 12%; left: 30%; width: 40%; height: 28%; clip-path: polygon(0 0, 50% 100%, 100% 0); }
+.pipo .badge.arrow.h::before { left: 16%; top: 30%; width: 28%; height: 40%; clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.pipo .badge.arrow.h::after { right: 16%; top: 30%; width: 28%; height: 40%; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.pipo .badge.arrow.v::before { top: 16%; left: 30%; width: 40%; height: 28%; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.pipo .badge.arrow.v::after { bottom: 16%; left: 30%; width: 40%; height: 28%; clip-path: polygon(0 0, 50% 100%, 100% 0); }
+/* Star pipo: a flat gold star in place of its face, split light and dark like the medals (deeper on yellow), over a hard
+   shadow of its own a little below. */
+.pipo.starry :is(.eye, .mo) { display: none; }
+.pipo .st { position: absolute; left: 17%; top: 12%; width: 66%; height: 66%; background: linear-gradient(90deg, var(--lt, var(--gold)) 50%, var(--dk, #e3a52f) 50%);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.pipo .st.sh { top: 18%; background: color-mix(in srgb, var(--c) 70%, #000); }
+.pipo.starry::before, .pipo.starry::after { display: none; }
+.pipo.tapey::before, .pipo.tapey::after { background: color-mix(in srgb, var(--c) 55%, #f6f2e8); }
+/* Tape pipo (dropped by the roll): a square of tinted clear tape, its top and bottom edges torn. */
+.pipo.tapey .bd { background: color-mix(in srgb, var(--c) 55%, #f6f2e8); opacity: 0.92; box-shadow: none; border-radius: 0;
+  clip-path: polygon(0 5%, 8% 0, 17% 5%, 25% 0, 33% 5%, 42% 0, 50% 5%, 58% 0, 67% 5%, 75% 0, 83% 5%, 92% 0, 100% 5%, 100% 95%, 92% 100%, 83% 95%, 75% 100%, 67% 95%, 58% 100%, 50% 95%, 42% 100%, 33% 95%, 25% 100%, 17% 95%, 8% 100%, 0 95%); }
+/* Painter: a dark beret, a little crooked. */
+.pipo .beret { position: absolute; z-index: 3; left: 8%; top: -13%; width: 76%; height: 30%; border-radius: 50%; background: var(--pupil); rotate: -9deg; }
+.pipo .beret::before { content: ''; position: absolute; left: 50%; top: -30%; width: 14%; height: 40%; border-radius: 50%; background: var(--pupil); }
+/* Mom: a bow on her top right in her deep tone, its knot lighter. Babies: lighter, a pacifier for a mouth. */
+.pipo .bow { position: absolute; z-index: 3; left: 40%; top: -16%; width: 64%; height: 32%; rotate: 8deg;
+  background: radial-gradient(ellipse 32% 44% at 26% 50%, color-mix(in srgb, var(--c) 62%, #3a2030) 98%, #0000), radial-gradient(ellipse 32% 44% at 74% 50%, color-mix(in srgb, var(--c) 62%, #3a2030) 98%, #0000); }
+.pipo .bow i { position: absolute; left: 37%; top: 12%; width: 26%; height: 76%; border-radius: 30%; background: color-mix(in srgb, var(--c) 75%, #7a4060); }
+.pipo.baby .bd { background: color-mix(in srgb, var(--c) 45%, #fff); }
+.pipo.baby .mo { display: none; }
+.pipo .paci { position: absolute; left: 34%; top: 65%; width: 32%; height: 18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 70%, #3a2030) 0 22%, #fff 23% 42%, #0000 43%), color-mix(in srgb, var(--c) 70%, #3a2030); }
+/* Gift: a ribbon across it and down it, a bow on top (yellow; coral on a yellow pipo). Eyes and mouth go over the ribbon. */
+.pipo .rib { position: absolute; inset: 0; border-radius: 20%; overflow: hidden; }
+.pipo .rib::before, .pipo .rib::after { content: ''; position: absolute; background: var(--rb, #f6d365); }
+.pipo .rib::before { left: 0; right: 0; top: 40%; height: 20%; }
+.pipo .rib::after { top: 0; bottom: 7%; left: 40%; width: 20%; }
+.pipo.gift :is(.eye, .mo) { z-index: 1; }
+.pipo .gbow { position: absolute; z-index: 2; left: 20%; top: -12%; width: 60%; height: 26%;
+  background: radial-gradient(ellipse 32% 46% at 25% 50%, var(--rb, #f6d365) 97%, #0000), radial-gradient(ellipse 32% 46% at 75% 50%, var(--rb, #f6d365) 97%, #0000); }
+.pipo .gbow::after { content: ''; position: absolute; left: 39%; top: 18%; width: 22%; height: 64%; border-radius: 30%; background: var(--rb, #f6d365); filter: brightness(0.92); }
+/* Rainbow: flat diagonal stripes of every color, red in the bottom left corner. */
+.pipo.rainbow .bd { background: linear-gradient(45deg, #ee6b7d 0 17%, #f5a04e 17% 33%, #f2cf4a 33% 50%, #6cc46a 50% 67%, #5aaee8 67% 83%, #a98be6 83%); }
+/* Helps as tiles (the helps bar, their cards, the gift's surprise): Deshacer, a purple tile with a white arrow going
+   back; Arcoíris, the rainbow tile; Multipipo, a green pipo with two copies behind it and a «+2». */
+.help { position: relative; display: block; width: 1em; height: 1em; font-size: 44px; flex: none; }
+.help.undo, .help.rainbow { border-radius: 22%; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.undo { display: grid; place-items: center; background: #ad97d9; color: #fff; }
+.help.undo .icon { width: 72%; height: 72%; }
+.help.rainbow { background: linear-gradient(45deg, #ee6b7d 0 17%, #f5a04e 17% 33%, #f2cf4a 33% 50%, #6cc46a 50% 67%, #5aaee8 67% 83%, #a98be6 83%); }
+.help.more .pipo { --c: #6fb5a8; }
+.help.more > i:not(.plus) { position: absolute; inset: 0; border-radius: 22%; background: #a9d6cd; box-shadow: 0 0 0 0.05em #fff; }
+.help.more > i:nth-child(1) { translate: 18% -14%; rotate: 12deg; background: #8fc8bd; }
+.help.more > i:nth-child(2) { translate: 6% -8%; rotate: 5deg; }
+.help.more .plus { position: absolute; z-index: 4; right: -14%; bottom: -10%; padding: 0.04em 0.12em 0.06em; border-radius: 0.14em; background: #fff; color: #4f9488;
+  font-style: normal; font-weight: 800; font-size: 0.34em; line-height: 1; box-shadow: 0 0.06em 0 #0000001c; }
+/* The helps bar: a white sticker under the tray, as wide as it, with the helps the player has (each with its count). Its
+   bottom right corner peels up; the «?» sticks on its top right corner. It is not there until there is a help. */
+.helps { position: relative; z-index: 3; flex: none; width: var(--bw); height: calc(var(--cell) + 16px); margin: 10px 0 auto; padding: 0 40px 0 14px; display: flex; align-items: center;
+  border-radius: 18px; background: #fff; box-shadow: 0 3px 8px -3px #00000033; }
+.helps.hide { display: flex; visibility: hidden; }
+.helps::before { content: ''; position: absolute; z-index: 5; right: 0; bottom: 0; width: 20px; height: 20px; border-radius: 8px 0 18px 0;
+  background: linear-gradient(315deg, var(--bg) 50%, #dde2ea 50%); box-shadow: -2px -3px 4px -1px #00000030; }
+.hslots { display: flex; align-items: center; gap: 16px; height: 100%; }
+.hslot { position: relative; display: grid; place-items: center; touch-action: none; transition: transform 120ms var(--ease-out); }
+.hslot:active { transform: scale(0.9); }
+.hslot .help { font-size: var(--cell); }
+.hslot > b { position: absolute; z-index: 5; right: -9px; top: -7px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px 1px; border-radius: 9px;
+  background: #fff; color: var(--fg); font-weight: 800; font-size: 12px; line-height: 1; rotate: 10deg; box-shadow: 0 1.5px 0 #0000001c, 0 0 0 1px #0000000d; }
+.hslot.no { animation: hno 360ms var(--ease-out); }
+@keyframes hno { 25% { transform: translateX(-4px) rotate(-6deg); } 50% { transform: translateX(3px) rotate(4deg); } 75% { transform: translateX(-2px); } }
+.ask.hask { z-index: 6; left: auto; right: -13px; top: -11px; background: var(--rib); color: #fff; rotate: 12deg; }
+/* With no helps left it goes in a puff (fx.js) and waits hidden. */
+.ask.hask.gone { visibility: hidden; }
+/* A gift opens: the whole screen dims like behind a card, the box comes out, its lid flies off and the help jumps out
+   of the light. */
+.gift-fx { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.gift-dim { position: absolute; inset: 0; background: #2b314066; }
+.gift-flash { position: absolute; inset: 0; background: #fffbe8; opacity: 0; }
+.gbox { position: absolute; width: 120px; height: 110px; translate: -50% -50%; }
+.gbox > * { position: absolute; left: 0; }
+.gpack { top: 0; width: 120px; height: 110px; transform-origin: 50% 100%; }
+.gpack > * { position: absolute; left: 0; }
+.gbox .gbody { top: 36px; }
+.gbox .glid { left: -6px; top: 0; transform-origin: 30% 100%; }
+.gbox .glow { left: 50%; top: 40px; width: 240px; height: 240px; translate: -50% -50%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle closest-side, #fff7d6 0 30%, #ffe08ab0 45%, #ffe08a00 100%); }
+.gbox .ring { left: 50%; top: 40px; width: 120px; height: 120px; translate: -50% -50%; border-radius: 50%; opacity: 0; box-shadow: inset 0 0 0 6px #fff3c4; }
+.gbox .rays { left: 50%; top: 40px; width: 0; height: 0; opacity: 0; }
+.gbox .rays i { position: absolute; left: -5px; top: -110px; width: 10px; height: 30px; border-radius: 5px; background: #f6d365; transform-origin: 5px 110px; rotate: var(--a); }
+.gbox .rays i:nth-child(even) { top: -96px; height: 18px; transform-origin: 5px 96px; background: #fff3c4; }
+.gbox .help { left: 50%; top: 40px; translate: -50% -50%; font-size: 64px; }
+/* Sparkles round the help as it comes out: small four-pointed stars, once. */
+.gbox .spark { left: 50%; top: -44px; width: 16px; height: 16px; margin: -8px; opacity: 0; background: #fff3c4;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  translate: calc(cos(var(--a)) * var(--r)) calc(sin(var(--a)) * var(--r)); }
+.peeler.up { z-index: 9; }
+/* Grandote: in the cards and the goal box it is one big pipo, so its face sits smaller in its body. */
+.intro-cell:has(.grand) { width: 124px; height: 124px; font-size: 124px; }
+/* Masking tape: pale yellow paper tape with fine lines across it and a soft shadow (the look of the idea pages), its ends
+   torn in a zigzag. */
+.intro-strip { margin: 8px 0; rotate: -4deg; filter: drop-shadow(0 2px 2px #3a2a1a22); }
+.intro-strip i { display: block; width: 190px; height: 40px; background: repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); clip-path: polygon(3% 0, 97% 0, 100% 17%, 97% 33%, 100% 50%, 97% 67%, 100% 83%, 97% 100%, 3% 100%, 0 83%, 3% 67%, 0 50%, 3% 33%, 0 17%); }
+.obj.strip { border-radius: 0; inset: 16% -4%; background: repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); box-shadow: 0 1px 2px #3a2a1a22; }
+.obj.strip.a { left: 3%; clip-path: polygon(7% 0, 100% 0, 100% 100%, 7% 100%, 0 83%, 7% 67%, 0 50%, 7% 33%, 0 17%); } .obj.strip.b { right: 3%; clip-path: polygon(0 0, 93% 0, 100% 17%, 93% 33%, 100% 50%, 93% 67%, 100% 83%, 93% 100%, 0 100%); }
+.obj.strip.a.b { clip-path: polygon(3% 0, 97% 0, 100% 17%, 97% 33%, 100% 50%, 97% 67%, 100% 83%, 97% 100%, 3% 100%, 0 83%, 3% 67%, 0 50%, 3% 33%, 0 17%); }
 
 .pipo.in { animation: drop 340ms ease-out; }
 @keyframes drop { 0% { transform: translateY(-14%) scale(1.12); } 55% { transform: scale(1.06, 0.92); } 80% { transform: scale(0.98, 1.02); } 100% { transform: none; } }
@@ -327,7 +428,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pipo.f-tongue .mo::after { content: ''; position: absolute; left: 25%; top: 40%; width: 50%; height: 120%; border-radius: 0 0 50% 50%; background: #f28fa6; }
 
 /* ---------- The tray: a second, smaller board under the first. Three areas of 5×5 squares; each piece sits on its squares. ---------- */
-.sheet { position: relative; z-index: 3; flex: none; width: var(--bw); margin: var(--tabgap) 0 auto; display: grid; justify-items: center; }
+.sheet { position: relative; z-index: 3; flex: none; width: var(--bw); margin: var(--tabgap) 0 0; display: grid; justify-items: center; }
 .tray { position: relative; z-index: 1; width: var(--bw); display: flex; justify-content: space-between; gap: 6px; padding: 8px; }
 .zone { width: calc(5 * var(--pc) + 8px); height: calc(5 * var(--pc) + 8px); touch-action: none; cursor: grab; }
 
@@ -364,6 +465,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .tab.xl { --cell: 60px; --gap: 0px; --i: 0; position: relative; inset: auto; margin-top: 6px; }
 /* In its card: two tabs side by side, the second a little over the first, each a little crooked. */
 .intro-art.tabs { gap: 0; }
+/* The lines card: the goal's little board, big. Help cards: the help's tile, big. */
+.intro-art .gi.lines { transform: scale(3.2); margin: 30px 0 34px; }
+.intro-art .help { font-size: 84px; margin-top: 6px; }
 .intro-art.tabs .tab + .tab { margin-left: -10px; translate: 0 8px; }
 /* Level blocks. */
 .pipo .under { position: absolute; inset: 0; border-radius: 20%; background: var(--uc); box-shadow: inset 0 -0.07em 0 #0000001c; transform: translate(14%, 11%) rotate(10deg); }
@@ -431,6 +535,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card .big { font-weight: 800; font-size: min(56px, calc(100cqi / (var(--n, 1) * 0.62))); white-space: nowrap; line-height: 1; margin: 0 0 4px; color: var(--fg); font-variant-numeric: tabular-nums; }
 .card p { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 18px; font-weight: 700; font-size: 18px; line-height: 1.3; color: var(--muted); }
 .card p .art { width: 26px; height: 22px; }
+.card p.small { margin-top: -10px; font-size: 15px; }
 .card .btns { display: flex; gap: 12px; justify-content: center; align-items: center; }
 .card .btns .btn:not(.sq) { flex: 1; max-width: 230px; padding-left: 14px; padding-right: 14px; gap: 8px; }
 /* Square icon button (home, again, next). */
@@ -450,8 +555,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   translate: var(--x) var(--y); transform: rotate(var(--r)); animation: fieldIn 520ms var(--spring) var(--d) backwards, fieldOut 600ms ease-in calc(var(--d) + 1500ms) forwards; }
 @keyframes fieldIn { from { transform: scale(0) rotate(0); opacity: 0; } }
 @keyframes fieldOut { to { transform: scale(0.3) rotate(calc(var(--r) + 40deg)); opacity: 0; } }
-.headline { position: relative; margin: 6px 0 12px; font-weight: 800; font-size: 34px; line-height: 1; white-space: nowrap; }
-.headline span { display: inline-block; color: var(--deep); animation: letterIn 460ms var(--spring) backwards; animation-delay: calc(1300ms + var(--k) * 40ms); }
+.headline { position: relative; z-index: 1; color: var(--deep); margin: 6px 0 12px; font-weight: 800; font-size: 34px; line-height: 1; white-space: nowrap; }
+.headline span { position: relative; display: inline-block; animation: letterIn 460ms var(--spring) backwards; animation-delay: calc(1300ms + var(--k) * 40ms); }
 @keyframes letterIn { from { transform: translateY(-24px) scale(1.6); opacity: 0; } }
 .score-box { display: grid; justify-items: center; margin: 0 auto 18px; padding: 8px 18px 10px; max-width: 230px; border-radius: 16px; background: #f1f3f6; }
 .score-box small, .score-box span { font-weight: 800; font-size: 15px; color: var(--muted); }
@@ -481,6 +586,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .dev-mech { grid-template-columns: 1fr 1fr; }
 .dev-lv { grid-template-columns: repeat(6, 1fr); }
 .card.dev .btn { min-height: 46px; padding: 2px 6px 7px; border-radius: 14px; font-size: 16px; box-shadow: inset 0 -5px 0 var(--bd); }
+/* A mechanic that also comes up in Infinito says so in a small tag on its button. */
+.card.dev .btn small.inf { position: absolute; right: -4px; top: -7px; padding: 2px 6px 3px; border-radius: 8px; background: var(--fg); color: #fff; font-size: 11px; rotate: 6deg; }
 .dev-lv .btn.grey { --b: var(--grey); --bd: var(--grey-d); }
 .dev-log { margin: 0 0 10px; padding: 0; list-style: none; text-align: left; font-size: 14px; line-height: 1.35; color: var(--fg); }
 .dev-log li { padding: 5px 0; border-bottom: 1px solid #eef0f3; overflow-wrap: anywhere; }
@@ -548,7 +655,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .btn.tile { min-height: 80px; padding-top: 10px; }
   .btn.tile.wide { min-height: 60px; padding-top: 4px; }
 
-  #game { display: grid; grid-template-columns: var(--bw) var(--bw); grid-template-rows: auto auto 1fr; grid-template-areas: "board top" "board hud" "board sheet";
+  #game { display: grid; grid-template-columns: var(--bw) var(--bw); grid-template-rows: auto auto auto 1fr; grid-template-areas: "board top" "board hud" "board sheet" "board helps";
     justify-content: center; align-content: center; column-gap: 28px; }
   #game .topbar { grid-area: top; align-self: center; }
   #game .hud { grid-area: hud; margin-top: 10px; }
@@ -556,6 +663,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #game .topbar .key { width: 44px; height: 44px; }
   #game .board-wrap { grid-area: board; align-self: center; margin: var(--tabroom) 0; }
   #game .sheet { grid-area: sheet; align-self: start; margin: 14px 0 0; }
+  #game .helps { grid-area: helps; align-self: start; }
   /* Cards: the drawing (or the medals) on the left, the words and the buttons on the right. */
   .overlay { padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 12px calc(env(safe-area-inset-left, 0px) + 12px); }
   .card { max-height: 100%; overflow-y: auto; }

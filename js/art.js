@@ -34,6 +34,7 @@ const BLOCK = 'M44 28 H76 Q100 28 100 52 V82 Q100 106 76 106 H44 Q20 106 20 82 V
 const COSTUMES = {
   wizard: { noHorns: true, front: `<path d="M22 34 Q60 22 98 34 Q98 41 60 41 Q22 41 22 34 Z" fill="#5b5fb0"/><path d="M36 34 L58 -4 Q61 -8 64 -3 L84 34 Z" fill="#6c70c8"/><path d="M61 -6 L84 34 H61 Z" fill="#5b5fb0"/><path d="M53 14 A7 7 0 1 0 61 22 A5 5 0 1 1 53 14 Z" fill="#f6c445"/>` },
   cowboy: { noHorns: true, front: `<ellipse cx="60" cy="33" rx="50" ry="8" fill="#a8693d"/><path d="M36 33 Q36 11 60 11 Q84 11 84 33 Z" fill="#b97a48"/><path d="M60 11 Q84 11 84 33 H60 Z" fill="#a8693d"/><rect x="36" y="25" width="48" height="5" fill="#7a4a28"/>` },
+  artist: { noHorns: true, front: `<g transform="rotate(-8 58 30)"><ellipse cx="56" cy="30" rx="38" ry="12" fill="#3a4150"/><circle cx="60" cy="16" r="4.5" fill="#3a4150"/><ellipse cx="44" cy="26" rx="12" ry="3" fill="#ffffff" opacity=".14"/></g>` },
   hero: { back: `<path d="M24 46 Q6 90 18 112 L60 100 L102 112 Q114 90 96 46 Z" fill="#ee6b7d"/>`,
     mask: `<rect x="26" y="48" width="68" height="17" rx="8.5" fill="#5aaee8"/><rect x="60" y="48" width="34" height="17" rx="8.5" fill="#4592cc"/>`,
     front: `<path d="M55 86 L67 86 L59 95 L67 95 L53 106 L57 97 L51 97 Z" fill="#f6c445"/>` },
@@ -108,6 +109,7 @@ const P = {
   home: '<path d="M22 6 Q24 4.5 26 6 L42 19 Q44 21 42 23 Q40.5 24 39 23 V39 Q39 42 36 42 H29 V31 H19 V42 H12 Q9 42 9 39 V23 Q7.5 24 6 23 Q4 21 6 19 Z"/>',
   x: '<path d="M12 8 L24 20 L36 8 Q38.5 5.5 41 8 Q43.5 10.5 41 13 L29 25 L41 37 Q43.5 39.5 41 42 Q38.5 44.5 36 42 L24 30 L12 42 Q9.5 44.5 7 42 Q4.5 39.5 7 37 L19 25 L7 13 Q4.5 10.5 7 8 Q9.5 5.5 12 8 Z"/>',
   help: '<path fill-rule="evenodd" d="M24 4 A20 20 0 1 1 23.99 4 Z M24 10 Q16 10 15 17 Q15 20 18 20 Q20.5 20 21 17.5 Q21.5 15.5 24 15.5 Q27 15.5 27 18 Q27 20 24.5 21.5 Q21 23.5 21 28 Q21 31 24 31 Q27 31 27 28 Q27 26 29.5 24.5 Q33 22 33 18 Q33 10 24 10 Z M24 33 A3.5 3.5 0 1 0 24.01 33 Z"/>',
+  undo: '<path d="M17 11 L7 20 L17 29" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20 H29 Q40 20 40 30.5 Q40 41 29 41 H22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
   ask: '<path d="M15.5 17 Q15.5 8 24 8 Q32.5 8 32.5 16 Q32.5 21 27.5 23.5 Q24 25.5 24 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5"/>',
   skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
   trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',
@@ -163,3 +165,14 @@ export function medalSvg(rank = 3, on = true, size = 64) {
     + `<circle cx="30" cy="30" r="18" fill="${m.d}"/><path d="M30 12 A18 18 0 0 0 30 48 Z" fill="${m.c}"/>`
     + `<path d="${s}" ${line}/></svg>`;
 }
+
+// ---------- The gift box a gift pipo turns into when its line goes: the box and its lid with the bow, apart, so the lid
+// can fly off. Coral with a cream ribbon and a yellow bow. ----------
+export const giftBody = (w = 120) => `<svg class="art gbody" width="${w}" height="${w * 0.62}" viewBox="0 0 120 74" aria-hidden="true">`
+  + '<rect x="8" y="0" width="104" height="74" rx="10" fill="#ec7f7a"/><rect x="8" y="62" width="104" height="12" rx="8" fill="#d7666a"/>'
+  + '<rect x="51" y="0" width="18" height="74" fill="#fbe3bf"/><rect x="51" y="62" width="18" height="12" fill="#e9c9a0"/></svg>';
+export const giftLid = (w = 132) => `<svg class="art glid" width="${w}" height="${w * 0.48}" viewBox="0 0 132 64" aria-hidden="true">`
+  + '<ellipse cx="44" cy="20" rx="22" ry="14" fill="#f6c445" transform="rotate(-16 44 20)"/><ellipse cx="88" cy="20" rx="22" ry="14" fill="#f6c445" transform="rotate(16 88 20)"/>'
+  + '<ellipse cx="48" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(-16 48 23)"/><ellipse cx="84" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(16 84 23)"/>'
+  + '<rect x="0" y="32" width="132" height="30" rx="9" fill="#f08e88"/><rect x="57" y="32" width="18" height="30" fill="#fbe3bf"/>'
+  + '<rect x="56" y="16" width="20" height="20" rx="7" fill="#f2b937"/></svg>';
