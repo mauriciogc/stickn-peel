@@ -923,18 +923,12 @@ async function winLevel() {
     : `<div class="score-box"><small>Te ${left === 1 ? 'sobró' : 'sobraron'}</small><b id="win-left">0</b><span>${left === 1 ? 'pieza' : 'piezas'}</span></div>`;
   modal({
     title: where, cls: 'win flip', medals: stars,
-    body: `<div class="headline">${letters(title)}</div>${box}`,
+    body: `<div class="headline">${title}</div>${box}`,
     buttons: [HOME, { icon: 'restart', cls: 'yellow', label: 'Otra vez', fn: again, swap: 'same' },
       go ? { icon: 'play', cls: 'green', label: 'Siguiente', fn: go, swap: true } : { icon: 'home', cls: 'green', label: 'Listo', fn: goHome }],
   });
   countUp($('#win-left'), left, 1500);
-  // Safari sometimes loses the dropped letters once they land (they vanish, or never show): when the last one is down,
-  // the headline becomes plain text, painted fresh.
-  const head = $('.card .headline');
-  setTimeout(() => { if (head?.isConnected) head.textContent = title; }, 1300 + [...title].length * 40 + 520);
 }
-// The win card's headline, one letter each so they drop in one after another.
-const letters = t => [...t].map((ch, k) => `<span style="--k:${k}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
 function countUp(el, to, delay = 0, f = String) {
   if (!el) return;
   setTimeout(() => {

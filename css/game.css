@@ -556,7 +556,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @keyframes fieldIn { from { transform: scale(0) rotate(0); opacity: 0; } }
 @keyframes fieldOut { to { transform: scale(0.3) rotate(calc(var(--r) + 40deg)); opacity: 0; } }
 .headline { position: relative; z-index: 1; color: var(--deep); margin: 6px 0 12px; font-weight: 800; font-size: 34px; line-height: 1; white-space: nowrap; }
-.headline span { position: relative; display: inline-block; animation: letterIn 460ms var(--spring) backwards; animation-delay: calc(1300ms + var(--k) * 40ms); }
+/* The whole headline drops in at once (one letter each got lost in Safari: only the «¡» showed). */
+.headline { animation: letterIn 460ms var(--spring) 1300ms backwards; }
 @keyframes letterIn { from { transform: translateY(-24px) scale(1.6); opacity: 0; } }
 .score-box { display: grid; justify-items: center; margin: 0 auto 18px; padding: 8px 18px 10px; max-width: 230px; border-radius: 16px; background: #f1f3f6; }
 .score-box small, .score-box span { font-weight: 800; font-size: 15px; color: var(--muted); }
@@ -681,7 +682,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* Reduced motion: no loops, no shakes, no flights; things still appear with a soft fade. */
 @media (prefers-reduced-motion: reduce) {
-  .hop-in, .card.in, .bubble.pop, .medals i.on, .headline span, .tab.enter { animation: fade 200ms ease backwards; }
+  .hop-in, .card.in, .bubble.pop, .medals i.on, .headline, .tab.enter { animation: fade 200ms ease backwards; }
   .pipo .bub, .pipo.in, .ask.enter, .ask.nudge,
   .hero-art *, .tutor.hop .art, .bface.hurt, .bface.acts, .gv.tick, .gulp, .stat b.bump, .combo.pop,
   .trail, .field b, .card.win.in { animation: none; }
