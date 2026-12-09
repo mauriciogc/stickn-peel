@@ -98,6 +98,12 @@ export const CATALOG = {
     text: 'Toca Tijeras y luego la pieza justo donde quieras cortarla: se corta en línea recta por ahí. Las dos mitades cuentan como una sola pieza. Se gasta al poner la primera mitad.', art: 'help' },
   eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 42,
     text: 'Toca Borrador y luego un pipo normal del tablero: se borra y su casilla queda vacía. No gasta pieza ni da puntos. Los pipos especiales y lo que tiene protección no se borran.', art: 'help' },
+  peeler: { name: 'Despegador', type: 'helps', modes: ['levels'], can: [], from: 54,
+    text: 'Toca Despegador y luego algo protegido del tablero: pierde una protección, como si una línea lo tocara. Diurex, doble capa, cajas, cinta y pipos de diurex. Lo que queda libre se queda en su casilla.', art: 'help' },
+  repaper: { name: 'Repapel', type: 'helps', modes: ['levels'], can: [], from: 64,
+    text: 'Cambia las piezas que te quedan por otras nuevas. No gasta pieza.', art: 'help' },
+  brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 72,
+    text: 'Toca Pincel, luego un pipo del tablero y elige su nuevo color. Conserva lo que es: estrella, Prisa, flecha... Un grandote se pinta entero y una mamá con sus bebés.', art: 'help' },
 
   // ---------- Jefes de papelería ----------
   boss: { name: 'Jefe', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],

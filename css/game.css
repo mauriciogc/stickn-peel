@@ -76,8 +76,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The tag Mochi pulls off: a copy of the old one, lifted over everything while it goes. */
 .name-tag.old { position: absolute; z-index: 6; margin: 0; pointer-events: none; }
 /* Mochi, who comes down from the top of the screen to swap the tag. */
-.peeler { position: absolute; z-index: 7; left: 0; top: 0; pointer-events: none; }
-.peeler .art { display: block; }
+.mochi-peel { position: absolute; z-index: 7; left: 0; top: 0; pointer-events: none; }
+.mochi-peel .art { display: block; }
 /* The smallest phones: a smaller tag so it keeps clear of the buttons. */
 @media (max-width: 340px) and (orientation: portrait) { .name-tag { --fs: 21px; --curl: 16px; padding: 7px 22px; } }
 /* «?»: a small round sticker stuck over the tag's left end, slightly crooked. It shows the level's cards again. */
@@ -420,6 +420,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .help.scissors .icon { width: 74%; height: 74%; }
 .help.eraser { display: grid; place-items: center; border-radius: 22%; background: #6fa8dc; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
 .help.eraser .icon { width: 76%; height: 76%; }
+.help.peeler, .help.repaper, .help.brush { display: grid; place-items: center; border-radius: 22%; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.peeler { background: #d49a1f; } .help.repaper { background: #8cbf4f; } .help.brush { background: #e2736f; }
+.help.peeler .icon, .help.repaper .icon, .help.brush .icon { width: 72%; height: 72%; }
 .help.rainbow { background: linear-gradient(45deg, #ee6b7d 0 17%, #f5a04e 17% 33%, #f2cf4a 33% 50%, #6cc46a 50% 67%, #5aaee8 67% 83%, #a98be6 83%); }
 .help.more .pipo { --c: #6fb5a8; }
 .help.more > i:not(.plus) { position: absolute; inset: 0; border-radius: 22%; background: #a9d6cd; box-shadow: 0 0 0 0.05em #fff; }
@@ -433,14 +436,37 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .helps { --coin: 60px; --cgap: 20px; position: relative; z-index: 3; flex: none; width: var(--bw); margin: auto 0 calc(16px + env(safe-area-inset-bottom));
   display: flex; align-items: center; justify-content: center; gap: var(--cgap); }
 @media (max-width: 360px) { .helps { --coin: 54px; --cgap: 16px; } }
+/* With the envelope: a little smaller and closer. */
+#game .helps.full { --coin: 54px; --cgap: 10px; } /* (#game: over the landscape sizes too) */
 .helps.hide { display: flex; visibility: hidden; }
-.hslots { display: flex; align-items: center; gap: var(--cgap); }
+.hslots { position: relative; display: flex; align-items: center; gap: var(--cgap); }
 .hslot { position: relative; display: grid; place-items: center; width: var(--coin); height: var(--coin); border-radius: 50%; background: #fff;
   box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent); touch-action: none; transition: transform 120ms var(--ease-out); }
-.hslot:nth-child(3n + 1) { rotate: -4deg; }
-.hslot:nth-child(3n + 2) { rotate: 3deg; }
-.hslot:nth-child(3n) { rotate: -2deg; }
+.hslot { rotate: var(--t, 0deg); } /* (each kind its own tilt, wherever it sits) */
 .hslot:active { transform: scale(0.9); }
+/* The envelope: its tile in the screen's dark tone, its pill turned over (white, «+N» in the dark tone). */
+.help.pack { display: grid; place-items: center; border-radius: 22%; background: var(--rib); color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.pack .icon { width: 74%; height: 74%; }
+.hslot.pack > b { background: #fff; color: var(--rib); box-shadow: 0 0 0 2px var(--rib); }
+/* Its coins jump out into an arc over the row, one after the other, and back in when it closes. */
+/* Open: the whole screen above the coins darkens like behind a card, and a sheet in the tone of the coins' shadow comes
+   up out of the envelope, a tip pointing down at it; its coins in even rows. It sits over the tray, never over the board. */
+.hfan { position: absolute; z-index: 8; bottom: calc(100% + 18px); display: grid; grid-template-columns: repeat(var(--cols, 3), var(--coin)); justify-content: center; gap: 16px var(--fg, 14px);
+  padding: 16px 16px 18px; border-radius: 20px; background: color-mix(in srgb, var(--rib) 45%, var(--bg)); box-shadow: 0 5px 0 color-mix(in srgb, var(--rib) 80%, var(--bg));
+  transform-origin: var(--ox) 100%; animation: sheetIn 300ms var(--spring) backwards; }
+.hfan.flat { gap: 12px var(--fg); padding: 12px 12px 13px; bottom: calc(100% + 14px); }
+.hfan .hslot .help { font-size: calc(var(--coin) * 0.56); }
+.hfan.out { animation: sheetOut 150ms var(--ease-out) forwards; }
+.hfan::after { content: ''; position: absolute; left: calc(var(--ox) - 9px); bottom: -8px; width: 18px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--rib) 45%, var(--bg)); rotate: 45deg; box-shadow: 4px 4px 0 color-mix(in srgb, var(--rib) 80%, var(--bg)); }
+.hfan .hslot { box-shadow: 0 4px 0 var(--rib); animation: coinIn 260ms var(--spring) calc(80ms + var(--i) * 30ms) backwards; }
+.hfan .hslot > b { box-shadow: 0 0 0 2px #fff; }
+@keyframes sheetIn { from { scale: 0.2; opacity: 0; } }
+@keyframes sheetOut { to { scale: 0.2; opacity: 0; } }
+@keyframes coinIn { from { scale: 0.4; translate: 0 10px; opacity: 0; } }
+/* (Open: a veil like the cards' darkens everything; the row of coins and the sheet stay over it.) */
+.hveil { position: fixed; inset: 0; z-index: 30; background: #2b314066; animation: fade 160ms ease; }
+.hveil.out { opacity: 0; transition: opacity 150ms ease; }
+#game:has(.hveil) .helps { z-index: 31; }
 .hslot .help { font-size: calc(var(--coin) * 0.56); }
 .hslot > b { position: absolute; z-index: 5; right: -6px; top: -6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px 1px; border-radius: 12px;
   background: var(--rib); color: #fff; font-weight: 800; font-size: 13px; line-height: 1; rotate: 10deg; box-shadow: 0 0 0 2px #fff; }
@@ -463,12 +489,17 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #game.tool.on-board .sheet { z-index: 3; }
 #game.on-board .toolcue .pill { translate: -50% 4px; } /* (on the faded tray, so the board's bottom row stays free to tap) */
 #game.dragging .toolcue { visibility: hidden; }
+/* Pincel: the other four colors in a white strip over the pipo tapped. */
+.brushpick { position: absolute; z-index: 12; display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent);
+  animation: cueIn 260ms var(--spring) backwards; }
+.brushpick button { width: 34px; height: 34px; border-radius: 9px; background: var(--c); box-shadow: inset 0 -4px 0 #00000022; }
+.brushpick button:active { transform: scale(0.9); }
 .toolcue .pill { position: absolute; left: 50%; top: 0; translate: -50% calc(-100% + 6px); display: flex; align-items: center; gap: 7px; padding: 5px 16px 6px 6px; border-radius: 999px;
   /* (The help coins' hard shadow, in the screen's dark tone: it lifts it off the white paper it sits on.) */
   background: #fff; color: var(--rib); font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent);
   animation: cueIn 380ms var(--spring) backwards; }
 .toolcue .ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
-.toolcue .ic.rotate { background: #e98fb3; } .toolcue .ic.scissors { background: #f0a96a; } .toolcue .ic.eraser { background: #6fa8dc; }
+.toolcue .ic.rotate { background: #e98fb3; } .toolcue .ic.scissors { background: #f0a96a; } .toolcue .ic.eraser { background: #6fa8dc; } .toolcue .ic.peeler { background: #d49a1f; } .toolcue .ic.brush { background: #e2736f; }
 .toolcue .ic .icon { width: 18px; height: 18px; }
 @keyframes cueIn { from { scale: 0.4; opacity: 0; } }
 .toolcue .pill.swap { animation: cueSwap 320ms var(--spring); }
@@ -793,5 +824,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .pipo .bub, .pipo.in, .ask.enter, .ask.nudge, .hslot.enter,
   .hero-art *, .tutor.hop .art, .bface.hurt, .bface.acts, .gv.tick, .gulp, .stat b.bump, .combo.pop,
   .trail, .field b, .card.win.in, .toolcue .pill, .toolcue .pill.swap { animation: none; }
+  .hfan, .hfan.out, .hfan .hslot { animation: none; }
   .trail { opacity: 0.9; }
 }

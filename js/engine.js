@@ -560,7 +560,7 @@ export const isOver = (grid, tray) => !tray.some(p => p && fitsAnywhere(grid, p.
 // Two seeds: seed.level makes the board (the same every time for the same level design) and seed.attempt everything
 // random after that (new for every attempt; the daily challenge takes it from the date). state.rng: the streams of
 // rng.js; state.moves: every move made, in order; state.log: the event log.
-export const HELP_KINDS = ['undo', 'rainbow', 'more', 'rotate', 'scissors', 'eraser'];
+export const HELP_KINDS = ['undo', 'rainbow', 'more', 'rotate', 'scissors', 'eraser', 'peeler', 'repaper', 'brush'];
 // The helps a gift can bring in a level: each from the level its catalog entry says (from), the rest from the start.
 export const helpsAt = n => HELP_KINDS.filter(k => (C[k].from || 0) <= n);
 // Girar: the piece a quarter turn clockwise, k times. Its pipos go along, and an arrow turns with it (it sweeps the other line).
@@ -615,8 +615,59 @@ const fitsErased = (grid, p) => grid.some((row, y) => row.some((c, x) => {
   const g = grid.map(r => r.slice()); g[y][x] = null;
   return fitsAnywhere(g, p.shape);
 }));
+// Despegador: one protection less, as if a line had touched it, but what is left free stays on its square. Tape: one
+// strip less (with the last one it is a plain pipo of its color); a layer: the top one peels; a crate: it opens and
+// leaves what it held; masking tape (a strip or Cucú's row): that square goes; a roll's tape pipo goes. Not blobs.
+// No points, goals or line, no piece and no turn of the board. Returns { kind, cell: as it was, now }.
+export const peelable = c => !!c && !c.blob && !!(c.old || c.layers?.length || c.crate || c.strip || c.tape);
+export function peelOne(state, x, y) {
+  const cell = state.grid[y]?.[x];
+  if (!peelable(cell)) return null;
+  state.moves?.push({ help: 'peeler', x, y });
+  let kind, now;
+  if (cell.old) {
+    kind = cell.old > 1 ? 'tear' : 'unstick';
+    now = cell.old > 1 ? { ...cell, old: cell.old - 1 } : { c: cell.shade, ...(cell.face ? { face: cell.face } : {}) };
+  } else if (cell.layers?.length) { const [c, ...rest] = cell.layers; kind = 'layer'; now = rest.length ? { c, layers: rest } : { c }; }
+  else if (cell.crate) { kind = 'crate'; now = cell.inside ? structuredClone(cell.inside) : null; }
+  else { kind = 'gone'; now = null; }
+  state.grid[y][x] = now;
+  emit(state, 'help', { kind: 'peeler', x, y, what: kind });
+  return { kind, cell, now };
+}
+const fitsPeeled = (grid, p) => grid.some((row, y) => row.some((c, x) => {
+  if (!peelable(c) || !(c.strip || c.tape || (c.crate && !c.inside))) return false;
+  const g = grid.map(r => r.slice()); g[y][x] = null;
+  return fitsAnywhere(g, p.shape);
+}));
+// Repapel: the pieces left in the tray (1, 2 or 3; a half Tijeras left counts) change for new ones, made as always.
+// No piece and no turn of the board.
+export function repaper(state) {
+  const keep = state.tray.map(Boolean);
+  if (!keep.some(Boolean)) return false;
+  state.moves?.push({ help: 'repaper' });
+  emit(state, 'help', { kind: 'repaper' });
+  refill(state, keep);
+  return true;
+}
+// Pincel: a pipo of the board takes another color and keeps whatever it is (star, rush, arrow, layers underneath...).
+// A grandote is painted whole, a mom with her babies; a baby on its own, taped pipos, masking tape, crates, blobs, the
+// roll's tape pipos and the rainbow are not. Painting does nothing by itself (no line, no painter's paint).
+// Returns the cells painted: [[x, y, cell]].
+export const paintable = c => !!c?.c && !c.baby && !c.old && !c.strip && !c.crate && !c.blob && !c.tape && !c.rainbow;
+export function brush(state, x, y, c) {
+  const g = state.grid, cell = g[y]?.[x];
+  if (!paintable(cell) || !PAL.includes(c) || cell.c === c) return null;
+  state.moves?.push({ help: 'brush', x, y, c });
+  let at = [[x, y]];
+  if (cell.big) { const [ox, oy] = [x - cell.big[0], y - cell.big[1]]; at = [[ox, oy], [ox + 1, oy], [ox, oy + 1], [ox + 1, oy + 1]]; }
+  if (cell.mom != null) at.push(...babiesOf(g, x, y));
+  const cells = at.map(([X, Y]) => { g[Y][X].c = c; return [X, Y, structuredClone(g[Y][X])]; });
+  emit(state, 'help', { kind: 'brush', x, y, c });
+  return cells;
+}
 // Of the helps given (Girar, Tijeras, Borrador), the ones that would make one of the tray's pieces fit.
-const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased };
+const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased, peeler: fitsPeeled, repaper: grid => grid.some(r => r.some(c => !c)) };
 export const rescues = (grid, tray, kinds) => kinds.filter(k => RESCUE[k] && tray.some(t => t && RESCUE[k](grid, t)));
 // Endless: arrows now and then, and a strip of masking tape every 15 to 20 pieces.
 export const ENDLESS_STICKERS = { arrow: P.arrow.endless };
@@ -639,12 +690,14 @@ export function endlessGame(attempt) {
   return s;
 }
 // Three new pieces. A level leans a little to the color its goals still want; a gift comes in one piece at most.
-export function refill(state) {
+// keep: only those places of the tray get a piece (Repapel changes only the pieces that were left).
+export function refill(state, keep) {
   const favor = state.goals?.find(g => g.c && g.have < g.need)?.c;
   const opts = { ...state.stickers, favor, bigOwed: state.bigOwed };
   delete state.bigOwed;
   if (state.gifts && opts.gift == null && !state.gave) opts.gift = state.gifts;
   state.tray = newTray(state.grid, rngOf(state, 'shapes'), opts, rngOf(state, 'colors'));
+  if (keep) state.tray = state.tray.map((p, i) => keep[i] ? p : null);
   for (const c of state.tray.flatMap(p => p?.cells || [])) if (c.gift) { if (state.gave) delete c.gift; state.gave = true; }
   emit(state, 'tray', { pieces: state.tray.map(p => p && { shape: p.shape, c: p.c }) });
 }
@@ -727,6 +780,9 @@ export function replay(start, moves) {
     back.push(snapshot(s));
     if (a.help === 'more') addMore(s);
     else if (a.help === 'eraser') erase(s, a.x, a.y);
+    else if (a.help === 'peeler') peelOne(s, a.x, a.y);
+    else if (a.help === 'repaper') repaper(s);
+    else if (a.help === 'brush') brush(s, a.x, a.y, a.c);
     else for (const step of move(s, a)) if (step.step === 'win' || step.step === 'lose') return s;
   }
   return s;

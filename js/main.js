@@ -1,5 +1,5 @@
 // Screens: home, daily challenge, shapes, game (endless, level, tutorial), end cards. Rules live in engine.js.
-import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues } from './engine.js';
+import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues, peelable, peelOne, repaper, paintable, brush, PAL } from './engine.js';
 import { hashSeed, newSeed } from './rng.js';
 import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
@@ -114,7 +114,7 @@ function helpEl(kind) {
   if (kind === 'rainbow') return '<span class="help rainbow"></span>';
   if (kind === 'rotate') return `<span class="help rotate">${iconSvg('turn', 32)}</span>`;
   if (kind === 'scissors') return `<span class="help scissors">${iconSvg('scissors', 32)}</span>`;
-  if (kind === 'eraser') return `<span class="help eraser">${iconSvg('eraser', 32)}</span>`;
+  if (['eraser', 'peeler', 'repaper', 'brush'].includes(kind)) return `<span class="help ${kind}">${iconSvg(kind, 32)}</span>`;
   return `<span class="help more"><i></i><i></i>${pipoEl({ c: '#6fb5a8', face: '' }).outerHTML}<i class="plus">+2</i></span>`;
 }
 function animOnce(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
@@ -437,7 +437,7 @@ async function place(i, p, gx, gy) {
   if (tool) toolOff(false);
   // The engine resolves the move one step at a time; each step is animated before the next one happens.
   const a = help ? { help: 'rainbow', x: gx, y: gy } : { i, x: gx, y: gy, ...(turn && { turn }), ...(cut && { cut }) };
-  const hold = ['rotate', 'scissors', 'eraser'].filter(k => bag()[k] > 0);
+  const hold = RESCUERS.filter(k => bag()[k] > 0);
   if (level && hold.length) a.hold = hold;
   const steps = move(G, a);
   const { res } = steps.next().value;
@@ -754,7 +754,7 @@ async function titleOut() {
   const old = el.cloneNode(true);
   old.removeAttribute('id'); old.querySelector('#help')?.removeAttribute('id'); old.classList.add('old');
   Object.assign(old.style, { left: r.left - scr.left + 'px', top: r.top - scr.top + 'px', width: r.width + 'px', height: r.height + 'px', fontSize: cs.fontSize, background: cs.backgroundColor });
-  const mo = document.createElement('div'); mo.className = 'peeler'; mo.innerHTML = mascotSvg('cheer', 60, MO, wear());
+  const mo = document.createElement('div'); mo.className = 'mochi-peel'; mo.innerHTML = mascotSvg('cheer', 60, MO, wear());
   const up = hang(mo, r);
   $('#game').append(old, mo); el.classList.add('away');
   await go(mo.animate([{ transform: `translateY(${up}px)` }, { transform: 'none' }], { duration: 300, easing: EASE_OUT })).finished;
@@ -1349,11 +1349,40 @@ const GIFTS = P.gift.chance, GIFT_FROM = BOOKS.flatMap(bk => bookLevels(bk)).fin
 // The «?» goes away in a puff when the last help is used (the bar stays until the level changes) and pops back with the
 // next one.
 // A help that runs out goes in a puff; the «?» goes with it, quietly, after the last one.
+// Too many kinds for the row (there are nine): as many coins as fit go loose, and the last one is an envelope with the
+// rest («+N»); tapping it opens them in an arc over the row. Deshacer always shows; the others shown are the ones won or
+// used most recently (recent), in their usual order. Each kind keeps its own tilt wherever it sits.
+const TILT = { undo: -4, rainbow: 3, more: -2, rotate: 4, scissors: -3, eraser: 2, peeler: -4, repaper: 3, brush: -2, pack: 5 };
+let recent = [];
+const touch = k => { recent = [k, ...recent.filter(h => h !== k)]; };
+const coinEl = (k, extra = '') => `<button class="hslot" data-k="${k}" aria-label="${CATALOG[k].name}" style="--t:${TILT[k]}deg${extra}">${helpEl(k)}<b>${bag()[k]}</b></button>`;
+// Where the coins may go, left and right in client coordinates: always the board's width (their row is as wide as the
+// board, upright or lying on its side), so the coins and the envelope's arc line up with it.
+function coinSpan() { const r = $('#helps').getBoundingClientRect(); return [r.left, r.right]; }
+// How many coins fit there, the «?» at the end.
+function coinRoom() {
+  const cs = getComputedStyle($('#helps')), coin = parseFloat(cs.getPropertyValue('--coin')) || 60, gap = parseFloat(cs.getPropertyValue('--cgap')) || 20;
+  const [a, b] = coinSpan();
+  return Math.max(2, Math.floor((b - a - 34) / (coin + gap)));
+}
 function helpsUI() {
   $('#helps').classList.toggle('hide', !G?.helpsOn);
-  const puffed = G?.helpsOn && !calm() ? [...document.querySelectorAll('.hslot')].filter(e => !(bag()[e.dataset.k] > 0)) : [];
+  fanClose(true);
+  const puffed = G?.helpsOn && !calm() ? [...document.querySelectorAll('#hslots > .hslot')].filter(e => e.dataset.k !== 'pack' && !(bag()[e.dataset.k] > 0)) : [];
   puffed.forEach(e => puff(e));
-  $('#hslots').innerHTML = held().map(k => `<button class="hslot" data-k="${k}" aria-label="${CATALOG[k].name}">${helpEl(k)}<b>${bag()[k]}</b></button>`).join('');
+  const all = held(), helps = $('#helps');
+  // With an envelope the coins get a little smaller and closer (one more fits).
+  helps.classList.remove('full');
+  let room = coinRoom();
+  if (all.length > room) { helps.classList.add('full'); room = coinRoom(); }
+  let loose = all, rest = [];
+  if (all.length > room) {
+    const pick = [...(all.includes('undo') ? ['undo'] : []), ...recent.filter(k => k !== 'undo' && all.includes(k)), ...all.filter(k => k !== 'undo')];
+    const keep = new Set([...new Set(pick)].slice(0, room - 1));
+    loose = all.filter(k => keep.has(k)); rest = all.filter(k => !keep.has(k));
+  }
+  $('#hslots').innerHTML = loose.map(k => coinEl(k)).join('')
+    + (rest.length ? `<button class="hslot pack" data-k="pack" data-rest="${rest.join(',')}" aria-label="Más ayudas" aria-expanded="false" style="--t:${TILT.pack}deg"><span class="help pack">${iconSvg('pack', 32)}</span><b>+${rest.length}</b></button>` : '');
   const ask = $('#hask'), none = !held().length, shown = G?.helpsOn && !calm();
   if (none && !ask.classList.contains('gone')) { if (shown) puff(ask, !puffed.length); ask.classList.add('gone'); }
   else if (!none && ask.classList.contains('gone')) { ask.classList.remove('gone'); if (shown) animOnce(ask, 'enter', 1400); }
@@ -1371,11 +1400,45 @@ function forfeit() {
   Object.assign(b, k);
   return lost;
 }
-function spend(k) { bag()[k]--; keepHelps(); helpsUI(); }
+function spend(k) { bag()[k]--; touch(k); keepHelps(); helpsUI(); }
+// The envelope opens: everything above the coins darkens (a veil like the cards'), and a sheet in the tone of the
+// coins' shadow comes up out of it (a tip pointing down at the envelope) with its coins in even rows; it stays inside
+// the board's width, over the tray, never over the board.
+function fanOpen(pack) {
+  const kinds = pack.dataset.rest.split(','), row = $('#hslots'), rr = row.getBoundingClientRect(), br = pack.getBoundingClientRect();
+  // Lying on its side there is little height: as many in a row as its column holds, a little smaller and closer.
+  const flat = sideways.matches, [lo, hi] = coinSpan(), ox = br.left - rr.left + br.width / 2;
+  const s = flat ? 46 : br.width, g = flat ? 10 : 14, pad = flat ? 24 : 32;
+  // (Even rows: as few rows as fit, the coins shared out evenly among them.)
+  const most = flat ? Math.max(3, Math.floor((hi - lo - pad + g) / (s + g))) : 3, cols = Math.ceil(kinds.length / Math.ceil(kinds.length / most));
+  const w = cols * s + (cols - 1) * g + pad;
+  const left = Math.max(lo - rr.left, Math.min(hi - rr.left - w, ox - w / 2));
+  const fan = document.createElement('div'); fan.className = 'hfan';
+  fan.style.cssText = `left:${left}px;width:${w}px;--ox:${ox - left}px;--coin:${s}px;--fg:${g}px;--cols:${cols}`;
+  fan.classList.toggle('flat', flat);
+  fan.innerHTML = kinds.map((k, i) => coinEl(k, `;--i:${i}`)).join('');
+  row.append(fan);
+  $('#game').insertAdjacentHTML('beforeend', '<div class="hveil"></div>');
+  pack.classList.add('on'); pack.setAttribute('aria-expanded', 'true');
+  sfx.pick(); haptic.snap();
+}
+// now: no way back (the row is drawn again).
+function fanClose(now) {
+  const fan = $('.hfan'); if (!fan) return;
+  const pack = $('.hslot.pack'); pack?.classList.remove('on'); pack?.setAttribute('aria-expanded', 'false');
+  const veil = $('.hveil');
+  if (now || calm()) { fan.remove(); veil?.remove(); return; }
+  if (fan.classList.contains('out')) return;
+  fan.classList.add('out'); veil?.classList.add('out'); setTimeout(() => { fan.remove(); veil?.remove(); }, 180);
+}
+// A tap anywhere but the open envelope closes it.
+addEventListener('pointerdown', e => { if ($('.hfan') && !e.target.closest('.hfan, .hslot.pack')) fanClose(); }, true);
+addEventListener('resize', () => { if (G?.helpsOn) helpsUI(); });
+sideways.addEventListener('change', () => { if (G?.helpsOn) setTimeout(helpsUI, 50); });
 // A help that comes back after it had run out comes back with a puff, as when it was won.
 function refund(k) {
   const fresh = !(bag()[k] > 0);
-  bag()[k] = (bag()[k] || 0) + 1; keepHelps(); helpsUI();
+  bag()[k] = (bag()[k] || 0) + 1; touch(k); keepHelps(); helpsUI();
   const slot = $(`.hslot[data-k="${k}"]`);
   restart(slot, 'gulp');
   if (fresh && !calm()) puff(slot);
@@ -1384,17 +1447,23 @@ const canHelp = () => isLevel() && !over && !busy && !drag && !swapping && $('#o
 // The rainbow is dragged out of the bar like a piece; the other two work with a tap.
 $('#hslots').addEventListener('pointerdown', e => {
   const b = e.target.closest('.hslot');
+  if (b?.dataset.k === 'rainbow' && canHelp() && b.closest('.hfan')) { touch('rainbow'); fanClose(); }
   if (b?.dataset.k === 'rainbow' && canHelp() && tool) toolOff();
   if (b?.dataset.k === 'rainbow' && canHelp()) startDrag(e, -1, { shape: [[0, 0]], c: '#a98be6', cells: [{ rainbow: true }] });
 });
 $('#hslots').addEventListener('click', e => {
-  const b = e.target.closest('.hslot');
+  let b = e.target.closest('.hslot');
   if (!b || !canHelp()) return;
-  const k = b.dataset.k, toolKind = k === 'rotate' || k === 'scissors' || k === 'eraser';
+  const k = b.dataset.k;
+  if (k === 'pack') { if (tool) toolOff(); tap(); if ($('.hfan')) fanClose(); else fanOpen(b); return; }
+  // One from the envelope: it comes out to the row (it is the most recent now) and is used from there.
+  if (b.closest('.hfan')) { touch(k); helpsUI(); b = $(`#hslots > .hslot[data-k="${k}"]`); if (!b) return; }
+  const toolKind = ['rotate', 'scissors', 'eraser', 'peeler', 'brush'].includes(k);
   const same = tool?.kind === k;
   if (tool) toolOff();
   if (k === 'undo') useUndo(b);
   if (k === 'more') useMore(b);
+  if (k === 'repaper') useRepaper(b);
   if (toolKind) { tap(); if (!same) toolOn(b, k); }
 });
 $('#hask').onclick = () => { if (!canHelp() || !held().length) return; tap(); introCard(held(), 0); };
@@ -1422,7 +1491,8 @@ async function useUndo(b) {
     await wait(560 + changed.length * 25);
     undo(G, u); waitUI(false);
     changed.forEach(([x, y], k) => drawCell(x, y, G.grid[y][x] ? { born: true, delay: k * 25 } : null));
-    if (last.kind === 'piece') { renderTray(true); sfx.tray(); if (last.used) refund(last.used); } else refund(last.kind);
+    if (last.kind === 'piece') { renderTray(true); sfx.tray(); if (last.used) refund(last.used); }
+    else { if (last.kind === 'repaper') { renderTray(true); sfx.tray(); } refund(last.kind); }
     for (const k of last.gained) if (bag()[k] > 0) spend(k);
     goalsUI(); bagUI(true); crowdUI();
     if (G.boss) bossUI();
@@ -1432,14 +1502,16 @@ async function useUndo(b) {
 }
 // Only the helps that would really make a piece fit: each one's coin jumps; one says what to do, more than one
 // just say to use one.
+const RESCUERS = ['rotate', 'scissors', 'eraser', 'peeler', 'repaper'];
+const STUCK = { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!', peeler: '¡Despega algo!', repaper: '¡Cambia tus piezas!' };
 function stuckHint() {
   if (!isOver(G.grid, G.tray)) return;
-  const ks = rescues(G.grid, G.tray, ['rotate', 'scissors', 'eraser'].filter(h => bag()[h] > 0));
-  const cs = ks.map(k => $(`.hslot[data-k="${k}"]`)).filter(Boolean);
+  const ks = rescues(G.grid, G.tray, RESCUERS.filter(h => bag()[h] > 0));
+  const cs = [...new Set(ks.map(k => $(`#hslots > .hslot[data-k="${k}"]`) || $('.hslot.pack')).filter(Boolean))];
   if (!cs.length) return;
   cs.forEach(c => restart(c, 'gulp'));
   const a = cs[0].getBoundingClientRect(), b = cs.at(-1).getBoundingClientRect();
-  const say = ks.length > 1 ? '¡Usa una ayuda!' : { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!' }[ks[0]];
+  const say = ks.length > 1 ? '¡Usa una ayuda!' : STUCK[ks[0]];
   sticker((a.left + b.right) / 2, a.top - 18, say, { tone: 'plain', hold: 1400 });
 }
 // Borrador: the pipo tapped comes off the board (it pops like a clear, without points) and its square is left empty.
@@ -1461,6 +1533,74 @@ async function useErase(x, y) {
   await wait(300);
   busy = false; lab.after?.();
   save();
+}
+// The board's own tools (Borrador, Despegador, Pincel): what the board did is shown, then the game goes on as after a move.
+async function boardHelpDone(ms) {
+  waitUI(false); crowdUI();
+  G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
+  await wait(ms);
+  busy = false; lab.after?.();
+  save();
+}
+const refuse = (x, y, say) => {
+  sfx.no(); haptic.no(); stage.move(x, y, 'hop');
+  if (G.grid[y][x]) { const r = slotRect(x, y); sticker(r.left + r.width / 2, r.top - 8, say, { tone: 'plain', hold: 900 }); }
+};
+// Despegador: what is tapped loses one protection, the way a line takes it, and what is left free stays.
+async function usePeel(x, y) {
+  if (busy || over) return;
+  if (!peelable(G.grid[y][x])) return refuse(x, y, G.grid[y][x]?.blob ? 'Ese no se despega' : 'No tiene protección');
+  busy = true; lab.before?.();
+  G.last = { kind: 'peeler', snap: snapshot(G), gained: [] };
+  spend('peeler'); toolOff(false);
+  const { kind, now } = peelOne(G, x, y);
+  if (kind === 'tear') stage.tear(x, y, 0);
+  else if (kind === 'unstick') stage.tear(x, y, 0, now);
+  else if (kind === 'layer') stage.peel(x, y, now, 0, 9);
+  else if (kind === 'crate') stage.open(x, y, now, 0, 9);
+  else stage.pop(x, y, 0, 9);
+  sfx.rip(); haptic.snap();
+  await boardHelpDone(kind === 'crate' ? 700 : 400);
+}
+// Pincel: a tapped pipo gets a row of the other four colors over it; the one picked spreads over it like the painter's paint.
+function brushPick(x, y) {
+  document.querySelectorAll('.brushpick').forEach(e => e.remove());
+  if (busy || over) return;
+  const cell = G.grid[y][x];
+  if (!paintable(cell)) return refuse(x, y, cell?.baby ? 'Pinta a su mamá' : 'Ese no se pinta');
+  tap(); stage.move(x, y, 'hop');
+  const r = inGame(slotRect(x, y)), el = document.createElement('div');
+  el.className = 'brushpick';
+  el.innerHTML = PAL.filter(c => c !== cell.c).map(c => `<button data-c="${c}" style="--c:${COLORS[c]}" aria-label="Color"></button>`).join('');
+  $('#game').append(el);
+  const w = el.offsetWidth, gw = $('#game').offsetWidth;
+  el.style.left = Math.max(6, Math.min(gw - w - 6, r.x + r.w / 2 - w / 2)) + 'px';
+  el.style.top = r.y - el.offsetHeight - 8 + 'px';
+  el.onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) usePaint(x, y, c); };
+  toolCue('Elige su color');
+}
+async function usePaint(x, y, c) {
+  document.querySelectorAll('.brushpick').forEach(e => e.remove());
+  if (busy || over) return;
+  busy = true; lab.before?.();
+  G.last = { kind: 'brush', snap: snapshot(G), gained: [] };
+  spend('brush'); toolOff(false);
+  const cells = brush(G, x, y, c);
+  sfx.pick(); haptic.snap();
+  await stage.paint(x, y, cells, c, 0, false);
+  goalsUI();
+  await boardHelpDone(100);
+}
+// Repapel: the pieces left fade out of the tray and new ones pop in.
+async function useRepaper(b) {
+  if (!G.tray.some(Boolean)) { sfx.no(); haptic.no(); animOnce(b, 'no', 380); return; }
+  busy = true; tap(); lab.before?.();
+  G.last = { kind: 'repaper', snap: snapshot(G), gained: [] };
+  spend('repaper');
+  G.tray.forEach((t, i) => { if (t) stage.pieceUsed(i); });
+  await wait(calm() ? 0 : 260);
+  repaper(G); freshTray();
+  await boardHelpDone(300);
 }
 // Multipipo: the tile jumps out of the bar and flies into the pieces left, which go up by two.
 async function useMore(b) {
@@ -1562,7 +1702,7 @@ async function giftOpen(x, y, kind) {
   const fresh = !(bag()[kind] > 0);
   G.helpsOn = true;
   bag()[kind] = (bag()[kind] || 0) + 1;
-  keepHelps();
+  touch(kind); keepHelps();
   helpsUI();
   const slot = $(`.hslot[data-k="${kind}"]`), n = slot.querySelector('b');
   n.textContent = bag()[kind] - 1 || ''; slot.style.visibility = bag()[kind] > 1 ? '' : 'hidden';
@@ -1588,31 +1728,35 @@ async function giftOpen(x, y, kind) {
 // the board gets the halo, and a tap on a pipo erases it (useErase).
 function toolOn(b, kind) {
   tool = { kind, i: -1, k: 0 };
-  b.classList.add('on'); $('#game').classList.add('tool'); $('#game').classList.toggle('on-board', kind === 'eraser'); sfx.pick(); haptic.snap();
+  b.classList.add('on'); $('#game').classList.add('tool'); $('#game').classList.toggle('on-board', ON_BOARD.includes(kind)); sfx.pick(); haptic.snap();
   // A line of words on the tray's top edge says what to do, with the help's icon in its own color.
-  $('#sheet').insertAdjacentHTML('beforeend', `<div class="toolcue" aria-live="polite"><span class="pill"><i class="ic ${kind}">${iconSvg({ rotate: 'turn', scissors: 'scissors', eraser: 'eraser' }[kind], 22)}</i>`
+  $('#sheet').insertAdjacentHTML('beforeend', `<div class="toolcue" aria-live="polite"><span class="pill"><i class="ic ${kind}">${iconSvg(kind === 'rotate' ? 'turn' : kind, 22)}</i>`
     + '<b></b></span></div>');
   toolCue();
 }
 // The pill's words follow what is next: pick a piece; once it is turned or cut, take it to the board.
-function toolCue() {
+function toolCue(say) {
   const b = $('.toolcue:not(.out) b'); if (!b || !tool) return;
-  const t = tool.kind === 'eraser' ? 'Toca un pipo para borrarlo' : tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
-    : (tool.k ? 'Arrastra una mitad al tablero' : 'Toca donde quieras cortar');
+  const t = say || { eraser: 'Toca un pipo para borrarlo', peeler: 'Toca algo protegido', brush: 'Toca un pipo para pintarlo' }[tool.kind] || (tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
+    : (tool.k ? 'Arrastra una mitad al tablero' : 'Toca donde quieras cortar'));
   if (b.textContent && b.textContent !== t) restart(b.parentNode, 'swap');
   b.textContent = t;
 }
 // A tap anywhere off the tray and the coins puts the tool down, and everything looks as it was.
-// (Borrador works on the board, so there the board is «in».)
-addEventListener('pointerdown', e => { if (tool && !drag && !e.target.closest(`${tool.kind === 'eraser' ? '#board' : '#tray'}, #hslots, .toolcue`)) { toolOff(); tap(); } }, true);
+// (Borrador, Despegador and Pincel work on the board, so there the board is «in».)
+const ON_BOARD = ['eraser', 'peeler', 'brush'];
+addEventListener('pointerdown', e => { if (tool && !drag && !e.target.closest(`${ON_BOARD.includes(tool.kind) ? '#board' : '#tray'}, #hslots, .toolcue, .brushpick`)) { toolOff(); tap(); } }, true);
 board.addEventListener('click', e => {
   const sl = e.target.closest('.slot'), k = slots.indexOf(sl);
-  if (tool?.kind === 'eraser' && k >= 0) useErase(k % N, Math.floor(k / N));
+  if (k < 0 || !tool) return;
+  const x = k % N, y = Math.floor(k / N);
+  ({ eraser: useErase, peeler: usePeel, brush: brushPick })[tool.kind]?.(x, y);
 });
 function toolOff(show = true) {
   const was = tool; tool = null;
   document.querySelectorAll('.hslot.on').forEach(e => e.classList.remove('on')); $('#game').classList.remove('tool', 'on-board');
   // The words shrink away instead of vanishing.
+  document.querySelectorAll('.brushpick').forEach(e => e.remove());
   document.querySelectorAll('.toolcue:not(.out)').forEach(e => { e.classList.add('out'); calm() ? e.remove() : setTimeout(() => e.remove(), 220); });
   if (!show || !was?.k || !G) return;
   renderTray();

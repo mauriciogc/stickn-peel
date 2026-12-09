@@ -116,6 +116,14 @@ const P = {
   scissors: '<path d="M20 28 L33 6 M28 28 L15 6" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><circle cx="15" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="33" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="20" r="2.8"/>',
   // Borrador: an eraser lying on a slant, its sleeve solid and its rubber end open, over the line it rubbed out.
   eraser: '<g transform="rotate(-32 24 22)"><rect x="5" y="14" width="19" height="17" rx="4"/><rect x="23.5" y="15.75" width="17.5" height="13.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="3.5"/></g><path d="M9 42 H39" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>',
+  // Despegador: a square sticker with its corner coming up.
+  peeler: '<path d="M7 12 Q7 7 12 7 H26 L41 22 V36 Q41 41 36 41 H12 Q7 41 7 36 Z"/><path d="M30 5 L43 18 Q35 22 30 17 Q27 13 30 5 Z"/>',
+  // Repapel: a new sheet sliding in over the old one.
+  repaper: '<rect x="5" y="15" width="22" height="27" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><rect x="20" y="6" width="23" height="28" rx="4"/>',
+  // Pincel: a brush on a slant, its tip down to the left.
+  brush: '<path d="M37 5 Q43 3 43 10 L29 27 L22 20 Z"/><path d="M20 22 L27 29 Q25 38 14 41 Q7 43 7 38 Q9 28 20 22 Z"/>',
+  // The envelope the helps that do not fit go in (sticker packs come in one): a star sticker peeking out of the pocket.
+  pack: '<path fill-rule="evenodd" transform="rotate(-8 24 15)" d="M14 4 H34 Q37 4 37 7 V26 H11 V7 Q11 4 14 4 Z M24 8 L26.2 12.6 L31 13.2 L27.4 16.4 L28.4 21.2 L24 18.8 L19.6 21.2 L20.6 16.4 L17 13.2 L21.8 12.6 Z"/><path d="M5 22 Q5 19 8 20 L24 29 L40 20 Q43 19 43 22 V39 Q43 43 39 43 H9 Q5 43 5 39 Z"/>',
   ask: '<path d="M15.5 17 Q15.5 8 24 8 Q32.5 8 32.5 16 Q32.5 21 27.5 23.5 Q24 25.5 24 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5"/>',
   skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
   trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',

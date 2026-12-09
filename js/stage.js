@@ -547,10 +547,11 @@ export function put(x, y, cell, how) {
 }
 // Painter: its color spreads out of it like a wave of paint: a ring opens from it, and the new colors fill its eight
 // neighbors as the wave reaches them (the new pipos are uncovered by a growing circle). cells: [[x, y, cell]].
-export function paint(x, y, cells, c, delay = 0) {
+// hat: a painter's beret falls off after (Pincel paints with the same wave, with no beret).
+export function paint(x, y, cells, c, delay = 0, hat = true) {
   return new Promise(res => setTimeout(() => {
     const o = { x: sx(x) + U / 2, y: sx(y) + U / 2 }, reach = 1.75 * (U + GAP);
-    if (calm()) { for (const [X, Y, cell] of cells) put(X, Y, cell); put(x, y, views[y * N + x]?.cell); return res(); }
+    if (calm()) { for (const [X, Y, cell] of cells) put(X, Y, cell); if (hat) put(x, y, views[y * N + x]?.cell); return res(); }
     const fresh = new Container(), mask = new Graphics(), ring = new Graphics();
     popL.addChild(fresh, mask); fresh.mask = mask; lightL.addChild(ring);
     const temp = cells.filter(([, , cell]) => !isPart(cell)).map(([X, Y, cell]) => {
@@ -574,7 +575,7 @@ export function paint(x, y, cells, c, delay = 0) {
       const d = Math.hypot(X - x, Y - y) * (U + GAP), at = 520 * Math.min(1, Math.max(0, (d - 0.3 * U) / reach)) ** 0.6;
       setTimeout(() => { const t = center(X, Y); bits(t.x, t.y, U, color(c), 6); }, at);
     }
-    hatOff(x, y);
+    if (hat) hatOff(x, y);
   }, delay));
 }
 // The painter's beret falls off once it has painted: it pops up, tumbles down off the board and fades; the painter is a
