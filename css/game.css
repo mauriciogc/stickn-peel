@@ -418,6 +418,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .help.rotate .icon { width: 74%; height: 74%; }
 .help.scissors { display: grid; place-items: center; border-radius: 22%; background: #f0a96a; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
 .help.scissors .icon { width: 74%; height: 74%; }
+.help.eraser { display: grid; place-items: center; border-radius: 22%; background: #6fa8dc; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.eraser .icon { width: 76%; height: 76%; }
 .help.rainbow { background: linear-gradient(45deg, #ee6b7d 0 17%, #f5a04e 17% 33%, #f2cf4a 33% 50%, #6cc46a 50% 67%, #5aaee8 67% 83%, #a98be6 83%); }
 .help.more .pipo { --c: #6fb5a8; }
 .help.more > i:not(.plus) { position: absolute; inset: 0; border-radius: 22%; background: #a9d6cd; box-shadow: 0 0 0 0.05em #fff; }
@@ -446,34 +448,32 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Coming into a level from another screen (Seguir, Jugar): the coins stick on one by one like the title's «?». */
 .hslot.enter { animation: askIn 420ms var(--spring) var(--d, 0ms) backwards; }
 /* Girar or Tijeras is on: they work on the tray's pieces, so the board fades back and the tray gets a ring. */
-#game.tool:not(.dragging) #board::after { content: ''; position: absolute; z-index: 8; inset: -6px; border-radius: 22px; background: color-mix(in srgb, var(--bg) 62%, transparent); pointer-events: none; animation: fade 200ms ease;
+#game.tool:not(.dragging):not(.on-board) #board::after { content: ''; position: absolute; z-index: 8; inset: -6px; border-radius: 22px; background: color-mix(in srgb, var(--bg) 62%, transparent); pointer-events: none; animation: fade 200ms ease;
   /* (A gap in the middle of its bottom edge: the tape that holds the board and the tray stays clear.) */
   -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) 50% 100% / 46px 40px no-repeat; -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) 50% 100% / 46px 40px no-repeat; mask-composite: exclude; }
-/* The tray: a soft white halo (no hard ring), a pill on its top edge saying what to do and four sparkles that pop once. */
-#game.tool:not(.dragging) #tray::after { content: ''; position: absolute; inset: -2px; border-radius: 24px; pointer-events: none; animation: fade 200ms ease;
-  box-shadow: 0 0 0 5px #fff, 0 0 0 9px color-mix(in srgb, #fff 45%, transparent), 0 0 26px 12px color-mix(in srgb, #fff 70%, transparent); }
+/* The tray: a soft blurred light behind it (no rings: the white label on its edge got lost in them), and a flat white label saying what to do. */
+#game.tool:not(.dragging):not(.on-board) #tray::after, #game.tool.on-board .board::before { content: ''; position: absolute; inset: -2px; border-radius: 24px; pointer-events: none; animation: fade 200ms ease;
+  box-shadow: 0 0 24px 6px color-mix(in srgb, #fff 50%, transparent); }
 #game.tool .sheet { z-index: 9; } /* (over the board's fade, so the pill on its edge reads) */
 .toolcue { position: absolute; z-index: 9; inset: 0; pointer-events: none; }
+/* Borrador works on the board: the tray fades back instead and the board gets the halo (under its pipos: they show). */
+#game.tool.on-board .board::before { z-index: 1; border-radius: 22px; } /* (under the canvas: only the halo outside the sheet shows) */
+#game.tool.on-board #tray::after { content: ''; position: absolute; z-index: 8; inset: -4px; border-radius: 24px; background: color-mix(in srgb, var(--bg) 62%, transparent); pointer-events: none; animation: fade 200ms ease; }
+#game.tool.on-board .sheet { z-index: 3; }
+#game.on-board .toolcue .pill { translate: -50% 4px; } /* (on the faded tray, so the board's bottom row stays free to tap) */
 #game.dragging .toolcue { visibility: hidden; }
 .toolcue .pill { position: absolute; left: 50%; top: 0; translate: -50% calc(-100% + 6px); display: flex; align-items: center; gap: 7px; padding: 5px 16px 6px 6px; border-radius: 999px;
-  background: #fff; color: var(--rib); font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 color-mix(in srgb, var(--rib) 35%, transparent);
+  /* (The help coins' hard shadow, in the screen's dark tone: it lifts it off the white paper it sits on.) */
+  background: #fff; color: var(--rib); font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent);
   animation: cueIn 380ms var(--spring) backwards; }
 .toolcue .ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
-.toolcue .ic.rotate { background: #e98fb3; } .toolcue .ic.scissors { background: #f0a96a; }
+.toolcue .ic.rotate { background: #e98fb3; } .toolcue .ic.scissors { background: #f0a96a; } .toolcue .ic.eraser { background: #6fa8dc; }
 .toolcue .ic .icon { width: 18px; height: 18px; }
 @keyframes cueIn { from { scale: 0.4; opacity: 0; } }
 .toolcue .pill.swap { animation: cueSwap 320ms var(--spring); }
-.toolcue.out .pill, .toolcue.out .spark { scale: 0.6; opacity: 0; transition: scale 200ms var(--ease-out), opacity 200ms ease; }
+.toolcue.out .pill { scale: 0.6; opacity: 0; transition: scale 200ms var(--ease-out), opacity 200ms ease; }
 @keyframes cueSwap { 40% { scale: 1.08; } }
-/* (Four-point stars, white, just off the tray's corners: they pop in and stay still.) */
-.toolcue .spark { position: absolute; width: 14px; height: 14px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  animation: sparkIn 460ms var(--spring) backwards; }
-.toolcue .spark:nth-child(2) { left: -18px; top: 30%; animation-delay: 80ms; }
-.toolcue .spark:nth-child(3) { left: -12px; top: 52%; width: 9px; height: 9px; animation-delay: 160ms; }
-.toolcue .spark:nth-child(4) { right: -18px; top: 46%; animation-delay: 120ms; }
-.toolcue .spark:nth-child(5) { right: -11px; top: 26%; width: 9px; height: 9px; animation-delay: 200ms; }
-@keyframes sparkIn { from { scale: 0; rotate: -45deg; } }
 /* Girar or Tijeras is on: its coin stands up off the paper until it is used or tapped again. */
 .hslot.on { transform: translateY(-7px) scale(1.08); box-shadow: 0 9px 0 color-mix(in srgb, var(--rib) 45%, transparent), 0 0 0 4px var(--rib); }
 @keyframes hno { 25% { transform: translateX(-4px) rotate(-6deg); } 50% { transform: translateX(3px) rotate(4deg); } 75% { transform: translateX(-2px); } }
@@ -792,6 +792,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .hop-in, .card.in, .bubble.pop, .medals i.on, .headline, .tab.enter { animation: fade 200ms ease backwards; }
   .pipo .bub, .pipo.in, .ask.enter, .ask.nudge, .hslot.enter,
   .hero-art *, .tutor.hop .art, .bface.hurt, .bface.acts, .gv.tick, .gulp, .stat b.bump, .combo.pop,
-  .trail, .field b, .card.win.in, .toolcue .pill, .toolcue .pill.swap, .toolcue .spark { animation: none; }
+  .trail, .field b, .card.win.in, .toolcue .pill, .toolcue .pill.swap { animation: none; }
   .trail { opacity: 0.9; }
 }

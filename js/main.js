@@ -1,5 +1,5 @@
 // Screens: home, daily challenge, shapes, game (endless, level, tutorial), end cards. Rules live in engine.js.
-import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf } from './engine.js';
+import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues } from './engine.js';
 import { hashSeed, newSeed } from './rng.js';
 import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
@@ -114,6 +114,7 @@ function helpEl(kind) {
   if (kind === 'rainbow') return '<span class="help rainbow"></span>';
   if (kind === 'rotate') return `<span class="help rotate">${iconSvg('turn', 32)}</span>`;
   if (kind === 'scissors') return `<span class="help scissors">${iconSvg('scissors', 32)}</span>`;
+  if (kind === 'eraser') return `<span class="help eraser">${iconSvg('eraser', 32)}</span>`;
   return `<span class="help more"><i></i><i></i>${pipoEl({ c: '#6fb5a8', face: '' }).outerHTML}<i class="plus">+2</i></span>`;
 }
 function animOnce(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
@@ -436,7 +437,7 @@ async function place(i, p, gx, gy) {
   if (tool) toolOff(false);
   // The engine resolves the move one step at a time; each step is animated before the next one happens.
   const a = help ? { help: 'rainbow', x: gx, y: gy } : { i, x: gx, y: gy, ...(turn && { turn }), ...(cut && { cut }) };
-  const hold = ['rotate', 'scissors'].filter(k => bag()[k] > 0);
+  const hold = ['rotate', 'scissors', 'eraser'].filter(k => bag()[k] > 0);
   if (level && hold.length) a.hold = hold;
   const steps = move(G, a);
   const { res } = steps.next().value;
@@ -489,11 +490,8 @@ async function place(i, p, gx, gy) {
     if (st.step === 'lose') end = st.why;
   }
   if (!fresh) G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
-  // Nothing fits as it is (but one would turned or cut): Girar or Tijeras asks to be used.
-  if (!end && level && isOver(G.grid, G.tray)) {
-    const k = bag().rotate > 0 ? 'rotate' : bag().scissors > 0 ? 'scissors' : null, c = k && $(`.hslot[data-k="${k}"]`);
-    if (c) { const r = c.getBoundingClientRect(); restart(c, 'gulp'); sticker(r.left + r.width / 2, r.top - 18, k === 'rotate' ? '¡Gira una pieza!' : '¡Corta una pieza!', { tone: 'plain', hold: 1400 }); }
-  }
+  // Nothing fits as it is (but one would turned, cut or with a pipo erased): Girar, Tijeras or Borrador asks to be used.
+  if (!end && level) stuckHint();
   busy = false;
   lab.after?.();
   if (end) return !level ? gameOver() : loseLevel(end === 'moves' ? 'Sin piezas' : 'Sin espacio');
@@ -1392,7 +1390,7 @@ $('#hslots').addEventListener('pointerdown', e => {
 $('#hslots').addEventListener('click', e => {
   const b = e.target.closest('.hslot');
   if (!b || !canHelp()) return;
-  const k = b.dataset.k, toolKind = k === 'rotate' || k === 'scissors';
+  const k = b.dataset.k, toolKind = k === 'rotate' || k === 'scissors' || k === 'eraser';
   const same = tool?.kind === k;
   if (tool) toolOff();
   if (k === 'undo') useUndo(b);
@@ -1424,13 +1422,45 @@ async function useUndo(b) {
     await wait(560 + changed.length * 25);
     undo(G, u); waitUI(false);
     changed.forEach(([x, y], k) => drawCell(x, y, G.grid[y][x] ? { born: true, delay: k * 25 } : null));
-    if (last.kind === 'piece') { renderTray(true); sfx.tray(); if (last.used) refund(last.used); } else refund('rainbow');
+    if (last.kind === 'piece') { renderTray(true); sfx.tray(); if (last.used) refund(last.used); } else refund(last.kind);
     for (const k of last.gained) if (bag()[k] > 0) spend(k);
     goalsUI(); bagUI(true); crowdUI();
     if (G.boss) bossUI();
   }
   await fx;
   busy = false; save();
+}
+// Only the helps that would really make a piece fit: each one's coin jumps; one says what to do, more than one
+// just say to use one.
+function stuckHint() {
+  if (!isOver(G.grid, G.tray)) return;
+  const ks = rescues(G.grid, G.tray, ['rotate', 'scissors', 'eraser'].filter(h => bag()[h] > 0));
+  const cs = ks.map(k => $(`.hslot[data-k="${k}"]`)).filter(Boolean);
+  if (!cs.length) return;
+  cs.forEach(c => restart(c, 'gulp'));
+  const a = cs[0].getBoundingClientRect(), b = cs.at(-1).getBoundingClientRect();
+  const say = ks.length > 1 ? '¡Usa una ayuda!' : { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!' }[ks[0]];
+  sticker((a.left + b.right) / 2, a.top - 18, say, { tone: 'plain', hold: 1400 });
+}
+// Borrador: the pipo tapped comes off the board (it pops like a clear, without points) and its square is left empty.
+// Anything special or protected says no. It costs no piece and the board takes no turn.
+async function useErase(x, y) {
+  if (busy || over) return;
+  if (!erasable(G.grid[y][x])) {
+    sfx.no(); haptic.no(); stage.move(x, y, 'hop');
+    if (G.grid[y][x]) { const r = slotRect(x, y); sticker(r.left + r.width / 2, r.top - 8, 'Ese no se borra', { tone: 'plain', hold: 900 }); }
+    return;
+  }
+  busy = true; lab.before?.();
+  G.last = { kind: 'eraser', snap: snapshot(G), gained: [] };
+  spend('eraser'); toolOff(false);
+  erase(G, x, y);
+  stage.pop(x, y, 0, 9); sfx.rip(); haptic.snap();
+  waitUI(false); crowdUI();
+  G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
+  await wait(300);
+  busy = false; lab.after?.();
+  save();
 }
 // Multipipo: the tile jumps out of the bar and flies into the pieces left, which go up by two.
 async function useMore(b) {
@@ -1554,29 +1584,35 @@ async function giftOpen(x, y, kind) {
 // ones it works on). Each tap on a piece turns it a quarter turn (Girar) or opens it at its next cut (Tijeras; after the
 // last cut it is whole again), on the screen only until it is put down. One piece at a time: tapping another one puts
 // the first back as it was. It is spent when the turned piece, or the first half, goes on the board; tapping the coin
-// again, or using another help, puts it back and spends nothing.
+// again, or using another help, puts it back and spends nothing. Borrador the other way round: the tray fades back and
+// the board gets the halo, and a tap on a pipo erases it (useErase).
 function toolOn(b, kind) {
   tool = { kind, i: -1, k: 0 };
-  b.classList.add('on'); $('#game').classList.add('tool'); sfx.pick(); haptic.snap();
-  // A pill on the tray's top edge says what to do, with the help's own color in its icon, and a few sparkles pop once.
-  $('#sheet').insertAdjacentHTML('beforeend', `<div class="toolcue" aria-live="polite"><span class="pill"><i class="ic ${kind}">${iconSvg(kind === 'rotate' ? 'turn' : 'scissors', 22)}</i>`
-    + `<b></b></span>${'<i class="spark"></i>'.repeat(4)}</div>`);
+  b.classList.add('on'); $('#game').classList.add('tool'); $('#game').classList.toggle('on-board', kind === 'eraser'); sfx.pick(); haptic.snap();
+  // A line of words on the tray's top edge says what to do, with the help's icon in its own color.
+  $('#sheet').insertAdjacentHTML('beforeend', `<div class="toolcue" aria-live="polite"><span class="pill"><i class="ic ${kind}">${iconSvg({ rotate: 'turn', scissors: 'scissors', eraser: 'eraser' }[kind], 22)}</i>`
+    + '<b></b></span></div>');
   toolCue();
 }
 // The pill's words follow what is next: pick a piece; once it is turned or cut, take it to the board.
 function toolCue() {
   const b = $('.toolcue:not(.out) b'); if (!b || !tool) return;
-  const t = tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
+  const t = tool.kind === 'eraser' ? 'Toca un pipo para borrarlo' : tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
     : (tool.k ? 'Arrastra una mitad al tablero' : 'Toca donde quieras cortar');
   if (b.textContent && b.textContent !== t) restart(b.parentNode, 'swap');
   b.textContent = t;
 }
 // A tap anywhere off the tray and the coins puts the tool down, and everything looks as it was.
-addEventListener('pointerdown', e => { if (tool && !drag && !e.target.closest('#tray, #hslots, .toolcue')) { toolOff(); tap(); } }, true);
+// (Borrador works on the board, so there the board is «in».)
+addEventListener('pointerdown', e => { if (tool && !drag && !e.target.closest(`${tool.kind === 'eraser' ? '#board' : '#tray'}, #hslots, .toolcue`)) { toolOff(); tap(); } }, true);
+board.addEventListener('click', e => {
+  const sl = e.target.closest('.slot'), k = slots.indexOf(sl);
+  if (tool?.kind === 'eraser' && k >= 0) useErase(k % N, Math.floor(k / N));
+});
 function toolOff(show = true) {
   const was = tool; tool = null;
-  document.querySelectorAll('.hslot.on').forEach(e => e.classList.remove('on')); $('#game').classList.remove('tool');
-  // The pill and its sparkles shrink away instead of vanishing.
+  document.querySelectorAll('.hslot.on').forEach(e => e.classList.remove('on')); $('#game').classList.remove('tool', 'on-board');
+  // The words shrink away instead of vanishing.
   document.querySelectorAll('.toolcue:not(.out)').forEach(e => { e.classList.add('out'); calm() ? e.remove() : setTimeout(() => e.remove(), 220); });
   if (!show || !was?.k || !G) return;
   renderTray();

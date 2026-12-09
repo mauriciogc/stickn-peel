@@ -560,7 +560,7 @@ export const isOver = (grid, tray) => !tray.some(p => p && fitsAnywhere(grid, p.
 // Two seeds: seed.level makes the board (the same every time for the same level design) and seed.attempt everything
 // random after that (new for every attempt; the daily challenge takes it from the date). state.rng: the streams of
 // rng.js; state.moves: every move made, in order; state.log: the event log.
-export const HELP_KINDS = ['undo', 'rainbow', 'more', 'rotate', 'scissors'];
+export const HELP_KINDS = ['undo', 'rainbow', 'more', 'rotate', 'scissors', 'eraser'];
 // The helps a gift can bring in a level: each from the level its catalog entry says (from), the rest from the start.
 export const helpsAt = n => HELP_KINDS.filter(k => (C[k].from || 0) <= n);
 // Girar: the piece a quarter turn clockwise, k times. Its pipos go along, and an arrow turns with it (it sweeps the other line).
@@ -599,6 +599,25 @@ export function pieceOf(p, idx) {
 }
 const others = (p, idx) => p.shape.map((_, k) => k).filter(k => !idx.includes(k));
 const fitsCut = (grid, p) => cuts(p).some(c => fitsAnywhere(grid, pieceOf(p, c.part).shape) || fitsAnywhere(grid, pieceOf(p, others(p, c.part)).shape));
+// Borrador: a plain pipo (or a baby; its mom may put another one later) comes off the board and its square is left
+// empty. Anything special or protected stays (that is Despegador's job). It does nothing else: no line, no points, no
+// goal, no piece and no turn of the board.
+export const erasable = c => !!c?.c && Object.keys(c).every(k => k === 'c' || k === 'face' || k === 'baby');
+export function erase(state, x, y) {
+  if (!erasable(state.grid[y]?.[x])) return false;
+  state.moves?.push({ help: 'eraser', x, y });
+  state.grid[y][x] = null;
+  emit(state, 'help', { kind: 'eraser', x, y });
+  return true;
+}
+const fitsErased = (grid, p) => grid.some((row, y) => row.some((c, x) => {
+  if (!erasable(c)) return false;
+  const g = grid.map(r => r.slice()); g[y][x] = null;
+  return fitsAnywhere(g, p.shape);
+}));
+// Of the helps given (Girar, Tijeras, Borrador), the ones that would make one of the tray's pieces fit.
+const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased };
+export const rescues = (grid, tray, kinds) => kinds.filter(k => RESCUE[k] && tray.some(t => t && RESCUE[k](grid, t)));
 // Endless: arrows now and then, and a strip of masking tape every 15 to 20 pieces.
 export const ENDLESS_STICKERS = { arrow: P.arrow.endless };
 export const ENDLESS_STRIPS = P.strip.endless;
@@ -634,8 +653,8 @@ export function refill(state) {
 // never ahead of what is on screen), and a replay just runs through them.
 // a: { i, x, y } the tray's piece i at (x, y), with turn: the quarter turns Girar gave it, or cut: the cells of the half
 // Tijeras cut off (the other half stays in the tray; the two count as one piece, so the first costs none and the board
-// waits for the second), and hold: the helps the player still holds after it (with a Girar or Tijeras, a piece that
-// only fits turned or cut keeps the game going) · { help: 'rainbow', x, y } (costs no piece; the board takes no turn).
+// waits for the second), and hold: the helps the player still holds after it (with a Girar, Tijeras or Borrador, a
+// piece that only fits turned, cut or with a pipo erased keeps the game going) · { help: 'rainbow', x, y } (costs no piece; the board takes no turn).
 // Steps: play { res } (res.helps: the help each gift brings) · win · boss { cells } · roll { cell } · rush { ticked, taped }
 // · mom { kids } · strip { cells } · tray · lose { why: 'moves' | 'room' }.
 export function* move(state, a) {
@@ -670,7 +689,7 @@ export function* move(state, a) {
     }
   } else yield { step: 'strip', cells: stripTurn(state, rngOf(state, 'mechanics')) };
   if (state.tray.every(t => !t)) { refill(state); yield { step: 'tray' }; }
-  const turnable = a.hold && state.tray.some(t => t && (a.hold.includes('rotate') && fitsTurned(state.grid, t) || a.hold.includes('scissors') && fitsCut(state.grid, t)));
+  const turnable = a.hold && rescues(state.grid, state.tray, a.hold).length;
   const why = level && state.movesLeft <= 0 ? 'moves' : isOver(state.grid, state.tray) && !turnable ? 'room' : null;
   if (why && !state.lab?.invulnerable) { emit(state, 'lose', { why }); yield { step: 'lose', why }; }
 }
@@ -707,6 +726,7 @@ export function replay(start, moves) {
     if (a.set) { s.moves.push(a); Object.assign(s, structuredClone(a.set)); emit(s, 'lab', { what: a.what }); continue; }
     back.push(snapshot(s));
     if (a.help === 'more') addMore(s);
+    else if (a.help === 'eraser') erase(s, a.x, a.y);
     else for (const step of move(s, a)) if (step.step === 'win' || step.step === 'lose') return s;
   }
   return s;

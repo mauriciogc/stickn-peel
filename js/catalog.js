@@ -96,6 +96,8 @@ export const CATALOG = {
     text: 'Toca Girar y luego una pieza: cada toque la gira un cuarto de vuelta. Se gasta al poner la pieza girada.', art: 'help' },
   scissors: { name: 'Tijeras', type: 'helps', modes: ['levels'], can: [], from: 38,
     text: 'Toca Tijeras y luego la pieza justo donde quieras cortarla: se corta en línea recta por ahí. Las dos mitades cuentan como una sola pieza. Se gasta al poner la primera mitad.', art: 'help' },
+  eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 42,
+    text: 'Toca Borrador y luego un pipo normal del tablero: se borra y su casilla queda vacía. No gasta pieza ni da puntos. Los pipos especiales y lo que tiene protección no se borran.', art: 'help' },
 
   // ---------- Jefes de papelería ----------
   boss: { name: 'Jefe', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],
