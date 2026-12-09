@@ -110,6 +110,10 @@ const P = {
   x: '<path d="M12 8 L24 20 L36 8 Q38.5 5.5 41 8 Q43.5 10.5 41 13 L29 25 L41 37 Q43.5 39.5 41 42 Q38.5 44.5 36 42 L24 30 L12 42 Q9.5 44.5 7 42 Q4.5 39.5 7 37 L19 25 L7 13 Q4.5 10.5 7 8 Q9.5 5.5 12 8 Z"/>',
   help: '<path fill-rule="evenodd" d="M24 4 A20 20 0 1 1 23.99 4 Z M24 10 Q16 10 15 17 Q15 20 18 20 Q20.5 20 21 17.5 Q21.5 15.5 24 15.5 Q27 15.5 27 18 Q27 20 24.5 21.5 Q21 23.5 21 28 Q21 31 24 31 Q27 31 27 28 Q27 26 29.5 24.5 Q33 22 33 18 Q33 10 24 10 Z M24 33 A3.5 3.5 0 1 0 24.01 33 Z"/>',
   undo: '<path d="M17 11 L7 20 L17 29" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20 H29 Q40 20 40 30.5 Q40 41 29 41 H22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+  // Girar: a little piece and an arrow going round it, clockwise.
+  turn: '<rect x="7" y="21" width="10" height="10" rx="2.5"/><rect x="7" y="33" width="10" height="10" rx="2.5"/><rect x="19" y="33" width="10" height="10" rx="2.5"/><path d="M19 9 A17 17 0 0 1 36 24" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M29.5 22.5 L42.5 22.5 L36 31 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+  // Tijeras: two blades crossed over two round handles.
+  scissors: '<path d="M20 28 L33 6 M28 28 L15 6" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><circle cx="15" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="33" cy="35" r="7" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="20" r="2.8"/>',
   ask: '<path d="M15.5 17 Q15.5 8 24 8 Q32.5 8 32.5 16 Q32.5 21 27.5 23.5 Q24 25.5 24 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5"/>',
   skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
   trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',
@@ -176,3 +180,55 @@ export const giftLid = (w = 132) => `<svg class="art glid" width="${w}" height="
   + '<ellipse cx="48" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(-16 48 23)"/><ellipse cx="84" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(16 84 23)"/>'
   + '<rect x="0" y="32" width="132" height="30" rx="9" fill="#f08e88"/><rect x="57" y="32" width="18" height="30" fill="#fbe3bf"/>'
   + '<rect x="56" y="16" width="20" height="20" rx="7" fill="#f2b937"/></svg>';
+
+// ---------- Bosses ----------
+// Each boss's own face, flat (no outlines, no shine), in a 100×100 box. o.mood: calm, angry, mad (its three moods, by
+// the life it has left), beat (beaten). Its warning pose, the turn before it acts (o.warn): Grumo blows his bubble,
+// Urraca looks down at the board, Cucú's little door opens a crack.
+const BINK = '#2b3140';
+const bEyes = (y, beat) => beat
+  ? `<path d="M31 ${y - 6} l12 12 M43 ${y - 6} l-12 12 M57 ${y - 6} l12 12 M69 ${y - 6} l-12 12" stroke="${BINK}" stroke-width="5" stroke-linecap="round"/>`
+  : `<circle cx="37" cy="${y}" r="10" fill="#fff"/><circle cx="63" cy="${y}" r="10" fill="#fff"/><circle cx="38" cy="${y + 2}" r="5.5" fill="${BINK}"/><circle cx="64" cy="${y + 2}" r="5.5" fill="${BINK}"/>`;
+const B_BROWS = { calm: 'M27 31 L45 33 M73 31 L55 33', angry: 'M26 27 L46 36 M74 27 L54 36', mad: 'M27 23 L46 37 M73 23 L54 37' };
+const bBrows = (m, dy = 0) => B_BROWS[m] ? `<path d="${B_BROWS[m]}" transform="translate(0 ${dy})" stroke="${BINK}" stroke-width="5" stroke-linecap="round"/>` : '';
+const B_MOUTH = { calm: 'M42 68 Q50 63 58 68', warn: 'M44 66 Q50 72 56 66', angry: 'M40 70 Q50 61 60 70', mad: 'M37 68 q3.25 -4 6.5 0 t6.5 0 t6.5 0 t6.5 0', beat: 'M42 70 Q50 64 58 70' };
+const bMouth = (m, dy = 0) => `<path d="${B_MOUTH[m] || B_MOUTH.calm}" transform="translate(0 ${dy})" fill="none" stroke="${BINK}" stroke-width="4" stroke-linecap="round"/>`;
+const bCheeks = (m, y = 60) => m === 'angry' || m === 'mad' ? `<ellipse cx="25" cy="${y}" rx="6" ry="4" fill="#e9a0ab"/><ellipse cx="75" cy="${y}" rx="6" ry="4" fill="#e9a0ab"/>` : '';
+const bSweat = m => m === 'mad' ? '<path d="M88 34 q6 10 0 14 q-6 -4 0 -14z" fill="#9fd0f0"/>' : '';
+const BOSS_FACES = {
+  // Grumo: a lump of chewed gum with a bubble on its side.
+  grumo: ({ mood, warn }) => `<path d="M50 14 C72 11 90 28 88 52 C90 75 74 90 50 88 C28 91 10 76 12 52 C9 30 28 17 50 14Z" fill="#b7aab5"/>
+    <path d="M13 60 C18 80 34 90 50 88 C72 90 88 76 88 58 C80 77 62 83 46 82 C30 81 19 72 13 60Z" fill="#a597a3"/>
+    <path d="M30 84 C29 93 36 96 36 89 C36 86 34 85 33 83Z" fill="#a597a3"/>
+    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}
+    <circle class="bub" cx="${warn ? 92 : 87}" cy="66" r="${warn ? 17 : 9}" fill="#e2d8e6"/>`,
+  // Urraca: a magpie's head in profile, black and white, with a grey beak; her crest bristles when she is angry.
+  urraca: ({ mood, warn }) => {
+    const N1 = '#3d3f5e', down = warn ? 5 : 0;
+    const lid = { calm: 'M48 33 L77 37 L77 28 L48 28Z', angry: 'M48 31 L77 41 L77 28 L48 28Z', mad: 'M48 30 L77 43 L77 28 L48 28Z' }[mood] || 'M48 32 L77 39 L77 28 L48 28Z';
+    const crest = mood === 'mad' || mood === 'angry' ? 'M30 30 L32 2 L44 22 L52 0 L58 22 L70 6 L66 30Z' : 'M34 28 L38 8 L48 22 L54 6 L62 26Z';
+    return `<path d="${crest}" fill="${N1}"/><circle cx="50" cy="54" r="34" fill="${N1}"/>
+    <path d="M18 64 A34 34 0 0 0 83 62 C66 72 38 74 18 64Z" fill="#fff"/>
+    <path d="M18 50 C12 64 20 78 30 84 C26 70 24 60 18 50Z" fill="#5a7fc0"/>
+    <path d="M80 44 L103 54 L80 62Z" fill="#aab3c0"/><path d="M80 54 L103 54 L80 62Z" fill="#8d96a8"/>
+    ${mood === 'beat' ? '<path d="M56 40 l12 12 M68 40 l-12 12" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+      : `<circle cx="62" cy="46" r="11" fill="#fff"/><circle cx="65" cy="${47 + down}" r="6" fill="${BINK}"/><path d="${lid}" fill="${N1}"/>`}
+    ${mood === 'mad' ? '<ellipse cx="44" cy="64" rx="6" ry="4" fill="#e9a0ab"/>' : ''}`;
+  },
+  // Cucú: a wooden cuckoo-clock house; the bird lives behind the little door up in the gable.
+  cucu: ({ mood, warn }) => `<path d="M50 88 L50 99" stroke="#7d5236" stroke-width="3"/><circle cx="50" cy="101" r="5" fill="#f2cf4a"/>
+    <rect x="16" y="38" width="68" height="52" rx="6" fill="#d9a066"/>
+    <rect x="16" y="82" width="68" height="8" rx="4" fill="#c38a55"/>
+    <path d="M2 44 L50 4 L98 44 L90 47 L50 14 L10 47Z" fill="#7d5236"/>
+    <path d="M10 44 L50 12 L90 44Z" fill="#9a6a45"/>
+    <rect x="40" y="20" width="20" height="18" rx="3" fill="#4e3222"/>
+    ${warn || mood === 'mad' ? '<circle cx="50" cy="30" r="5" fill="#f2cf4a"/><circle cx="51.5" cy="28.5" r="1.3" fill="' + BINK + '"/>' : ''}
+    <rect x="40" y="20" width="${warn || mood === 'mad' ? 8 : 20}" height="18" rx="3" fill="#b98250"/>
+    ${bEyes(58, mood === 'beat')}${bBrows(mood, 14)}${bCheeks(mood, 72)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 10)}${bSweat(mood)}`,
+};
+export function bossSvg(kind, { mood = 'calm', warn = false, size = 64 } = {}) {
+  const draw = BOSS_FACES[kind] || BOSS_FACES.grumo;
+  const art = draw({ mood, warn });
+  // A die-cut sticker: the same shapes drawn fat in white underneath make the border, and once more below in shade.
+  return `<svg class="bsvg" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true"><g class="bshade">${art}</g><g class="brim">${art}</g>${art}</svg>`;
+}

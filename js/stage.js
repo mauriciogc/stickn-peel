@@ -13,7 +13,10 @@ const renderer = await autoDetectRenderer({ canvas, preference: 'webgl', backgro
 const PUPIL = '#2b3140', FG = '#3a4150', SLOT = '#e7eaef', SLOT2 = '#eef0f4', GOLD = '#f6c445';
 // Diurex: the board's is clear bluish; the one on taped pipos and crates, yellow.
 const TAPE = { color: '#dbe8f5', alpha: 0.72 }, YTAPE = { color: '#f4dc8c', alpha: 0.72 };
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let quick = false;
+const calm = () => quick || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// PipoLab's «skip animations»: everything plays as with reduced motion.
+export const setQuick = on => { quick = on; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -425,6 +428,8 @@ export function layout({ cell, gap, pc }) {
 // square board's white sheet shows (1 on a square board, 0 on a shaped one).
 const grow = new Float32Array(N * N).fill(1);
 let sheet = 1;
+// corners: how much each corner's strip of tape is on (0 pulled off, 1 stuck down).
+const corners = [1, 1, 1, 1];
 // A square of a cell's size k, centered on it.
 const tile = (g, i, pad, k, r) => {
   const s = (U + 2 * pad) * k, c = U / 2;
@@ -435,39 +440,51 @@ function drawBoardBg() {
   // A shaped board has no white card: each slot brings its own white, and together they cut the shape.
   if (sheet < 1) for (let i = 0; i < N * N; i++) if (grow[i] > 0) tile(boardBg, i, GAP + 5, grow[i], 0.3).fill('#ffffff');
   if (sheet > 0) boardBg.roundRect(0, 6, B.w, B.h, 20).fill({ color: '#000000', alpha: 0.06 * sheet }).roundRect(0, 0, B.w, B.h, 20).fill({ color: '#ffffff', alpha: sheet });
-  drawCorners(sheet > 0);
-  tapeG.alpha = bridgeG.alpha = sheet;
+  drawCorners();
   drawSlots(performance.now());
 }
 // The board is a sheet stuck down with a strip of clear tape across each corner (the logo's tape: torn, zigzag ends), and
-// one more in the middle of its bottom edge that holds the tray too. A shaped board has no sheet, so no tape.
+// one more in the middle of its bottom edge that holds the tray too. A shaped board has no sheet, so no corner tape; the
+// middle one is always there (Mau: it holds the board and the tray together).
 // A strip L long and H wide, centered at (cx, cy), turned a degrees.
-function strip(g, cx, cy, L, H, a) {
+function strip(g, cx, cy, L, H, a, k = 1) {
   const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), h = L / 2, v = H / 2, z = H / 4;
   const shape = [[-h, -v], [h, -v], [h - z, -v / 3], [h, v / 3], [h - z, v], [-h, v], [-h + z, v / 3], [-h, -v / 3]];
-  return g.poly(shape.flatMap(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c])).fill(TAPE);
+  return g.poly(shape.flatMap(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c])).fill(k < 1 ? { ...TAPE, alpha: TAPE.alpha * k } : TAPE);
 }
-function drawCorners(on) {
+function drawCorners() {
   tapeG.clear(); bridgeG.clear();
-  if (!on) return;
   // Each strip sits across its corner, half on the sheet and half off it, over the pipos (it is clear, so they show).
-  const L = Math.max(34, U * 1.3), H = Math.max(12, U * 0.4), d = H * 0.75;
-  for (const [cx, cy, a] of [[d, d, -45], [B.w - d, d, 45], [B.w - d, B.h - d, -45], [d, B.h - d, 45]]) strip(tapeG, cx, cy, L, H, a);
+  // Coming off or going on, it is a little out from its corner, along the diagonal, and fainter.
+  const L = Math.max(34, U * 1.3), H = Math.max(12, U * 0.4), d = H * 0.75, out = U * 0.7;
+  [[d, d, -45, -1, -1], [B.w - d, d, 45, 1, -1], [B.w - d, B.h - d, -45, 1, 1], [d, B.h - d, 45, -1, 1]].forEach(([cx, cy, a, ox, oy], j) => {
+    const k = corners[j]; if (k <= 0) return;
+    const m = (1 - k) * out;
+    strip(tapeG, cx + ox * m, cy + oy * m, L * (1 + (1 - k) * 0.15), H, a + (1 - k) * 12 * ox * oy, k);
+  });
   // The shared one: down from the board's bottom edge, across the gap, onto the tray's top edge (drawn with the tray, over it).
   // A long strip, put on a little crooked.
   const gap = T.y - (B.y + B.h), grip = Math.max(16, U * 0.6);
   if (T.w && gap >= 0) strip(bridgeG, T.w / 2 + 3, -gap / 2, gap + 2 * grip, Math.max(16, U * 0.6), 81);
 }
-const ghost = new Map(), will = new Set();
+const ghost = new Map(), will = new Set(), waiting = new Set();
+let rollAt = -1;
 let targets = [], targetColor = '#fff';
 function drawSlots(now) {
   slotsG.clear();
   const pulse = targets.length && !calm() ? (k => k < 0.52 ? 0 : k < 0.64 ? (k - 0.52) / 0.12 : 1 - (k - 0.64) / 0.36)((now % 2800) / 2800) : 1;
+  // A full line waiting for the next piece: a gold band behind it, over the gaps, so it reads around its pipos.
+  for (const i of waiting) if (grow[i]) tile(slotsG, i, GAP / 2 + 2, grow[i], 0.24).fill(mix(GOLD, '#ffffff', 0.75));
   for (let i = 0; i < N * N; i++) {
     if (!grow[i]) continue;
-    const c = will.has(i) ? mix(GOLD, '#ffffff', 0.45) : ghost.has(i) ? mix(ghost.get(i), SLOT, 0.4)
-      : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : SLOT;
+    const c = will.has(i) || waiting.has(i) ? mix(GOLD, '#ffffff', 0.45) : ghost.has(i) ? mix(ghost.get(i), SLOT, 0.4)
+      : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : i === rollAt ? mix(YTAPE.color, SLOT, 0.55) : SLOT;
     tile(slotsG, i, 0, grow[i], 0.2).fill(c);
+  }
+  // The roll's next square: tinted like the tape, with a short strip across it, so it reads before the pipo lands.
+  if (rollAt >= 0 && grow[rollAt]) {
+    const x = sx(rollAt % N) + U / 2, y = sx(Math.floor(rollAt / N)) + U / 2, w = U * 0.62 * grow[rollAt], h = U * 0.2 * grow[rollAt];
+    slotsG.roundRect(x - w / 2, y - h / 2, w, h, h * 0.2).fill(YTAPE.color);
   }
 }
 // The board takes a new shape. morph (a new level): the square sheet melts into its squares, the squares that are not
@@ -479,25 +496,30 @@ export function setVoids(list, morph = false) {
   list.forEach((v, i) => { voids[i] = v; });
   const square = !voids.some(Boolean), id = ++morphing;
   if (!morph || calm() || voids.every((v, i) => v === was[i])) {
-    voids.forEach((v, i) => { grow[i] = v ? 0 : 1; }); sheet = square ? 1 : 0;
+    voids.forEach((v, i) => { grow[i] = v ? 0 : 1; }); sheet = square ? 1 : 0; corners.fill(sheet);
     drawBoardBg(); kick(); return 0;
   }
   const live = fn => k => { if (id === morphing) { fn(k); drawBoardBg(); } };
-  // The sheet goes first (its squares stay), the squares change, then a square board's sheet comes back.
-  const melt = from > 0 ? 220 : 0, wave = (i, k) => ((i % N) + Math.floor(i / N)) * k;
-  if (melt) tween(melt, live(k => { sheet = from * (1 - k); }), { ease: EASE.easeOut });
+  // The corner tape is pulled off first, one strip after another; then the sheet goes (its squares stay), the squares
+  // change, and a square board's sheet comes back with its tape stuck on again, strip by strip.
+  const peel = from > 0 ? 300 : 0, melt = from > 0 ? 220 : 0, wave = (i, k) => ((i % N) + Math.floor(i / N)) * k;
+  corners.forEach((c, j) => { if (c > 0) tween(200, live(k => { corners[j] = c * (1 - k); }), { delay: j * 50, ease: EASE.in }); });
+  if (melt) tween(melt, live(k => { sheet = from * (1 - k); }), { delay: peel, ease: EASE.easeOut });
   let end = melt;
   voids.forEach((v, i) => {
     const a = grow[i], b = v ? 0 : 1;
     if (a === b) return;
-    const delay = melt + wave(i, 22), ms = b ? 300 : 240;
+    const delay = peel + melt + wave(i, 22), ms = b ? 300 : 240;
     // Off: a little swell, then down to nothing. On: up past its size and settling.
     tween(ms, live(k => { grow[i] = b ? EASE.spring(k) : (1 - k) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, k * 2.2))); }),
       { delay, ease: b ? EASE.linear : EASE.in, done: () => { if (id === morphing) grow[i] = b; } });
     end = Math.max(end, delay + ms);
   });
-  if (square) tween(240, live(k => { sheet = k; }), { delay: end, ease: EASE.easeOut, done: () => { if (id === morphing) sheet = 1; } });
-  return melt + 60;
+  if (square) {
+    tween(240, live(k => { sheet = k; }), { delay: end, ease: EASE.easeOut, done: () => { if (id === morphing) sheet = 1; } });
+    corners.forEach((_, j) => tween(260, live(k => { corners[j] = k; }), { delay: end + 200 + j * 70, ease: EASE.easeOut, done: () => { if (id === morphing) corners[j] = 1; } }));
+  }
+  return peel + melt + 60;
 }
 
 // Puts what a cell holds on the board (or clears it). how: { born, delay } pops it out of its slot, surprised;
@@ -583,6 +605,11 @@ export function stick(cells, cellAt) {
   return cells.length * 90 + 420;
 }
 export function move(x, y, name, opts) { views[y * N + x]?.move(name, opts); }
+// Cucú pushed the board up: each pipo comes from dy squares lower to its square. cells: [[x, y, dy]].
+export function rise(cells) {
+  for (const [x, y, dy] of cells) views[y * N + x]?.move({ ms: 460, ease: EASE.out, before: true, f: [[0, { y: dy * (U + GAP) / U }], [0.8, { y: -0.06 }], [1, {}]] });
+  kick();
+}
 export function nudge(x, y, dx, dy) {
   move(x, y, { ms: 320, ease: EASE.out, f: [[0, {}], [0.4, { x: dx * 0.18, y: dy * 0.18, sx: 0.92, sy: 0.92 }], [1, {}]] });
 }
@@ -744,6 +771,20 @@ export function preview(cells, c, lines) {
   drawSlots(performance.now()); kick();
 }
 export const clearPreview = () => preview([], null, []);
+// Lines the board filled on its own wait, full and gold, for the player's next piece. hop: [[x, y]] that hop once, in
+// a wave along their line, as they fill (never again after that: still while they wait).
+export function waitLines(cells, hop = []) {
+  waiting.clear();
+  for (const [x, y] of cells) waiting.add(y * N + x);
+  if (!calm()) hop.forEach(([x, y], k) => move(x, y, 'hop', { delay: k * 60 }));
+  drawSlots(performance.now()); kick();
+}
+// Where the roll's next tape pipo will land ([x, y], or null when it has none left).
+export function rollMark(cell) {
+  const i = cell ? cell[1] * N + cell[0] : -1;
+  if (i === rollAt) return;
+  rollAt = i; drawSlots(performance.now()); kick();
+}
 // Tutorial: the hole the hand points at glows now and then.
 export function target(cells, c = '#fff') { targets = cells.map(([x, y]) => y * N + x); targetColor = c; drawSlots(performance.now()); kick(); }
 export function setCrowded(on) {
@@ -795,8 +836,11 @@ export function setTray(list, enter = false, dead = []) {
     const [w, h] = dims(p.shape), ct = new Container(), s = PC + 2;
     const px = z.x - T.x + Math.floor((5 - w) / 2) * s, py = z.y - T.y + Math.floor((5 - h) / 2) * s;
     ct.pivot.set((w * s - 2) / 2, (h * s - 2) / 2); ct.position.set(px + ct.pivot.x, py + ct.pivot.y);
-    const pipos = p.shape.map(([x, y], k) => [x, y, p.cells?.[k] || { c: p.c }]).filter(([, , c]) => !isPart(c)).map(([x, y, cell], k) => {
+
+    const pipos = p.shape.map(([x, y], k) => [x, y, p.cells?.[k] || { c: p.c }, k]).filter(([, , c]) => !isPart(c)).map(([x, y, cell, ci], k) => {
       const v = new Pipo(dress(cell), cell.big ? 2 * s - 2 : PC).at(x * s, y * s);
+      // Tijeras: how far this pipo moved off when the piece was cut (laid out by main.js), so it can slide there.
+      v.ci = ci; v.gap = (p.split?.gap[ci] || [0, 0]).map(d => d * s);
       ct.addChild(v.root);
       if (enter) { const d = i * 110 + k * 45; v.mood('wow', true); v.move('born', { delay: d }); setTimeout(() => alive.has(v) && v.mood('wow', false), 900 + d); }
       return v;
@@ -812,12 +856,38 @@ const dims = shape => [Math.max(...shape.map(c => c[0])) + 1, Math.max(...shape.
 function markDead(pc, on) { if (!pc || pc.dead === !!on) return; pc.dead = !!on; pc.ct.alpha = on ? 0.45 : 1; pc.ct.filters = on ? [gray] : null; kick(); }
 export const pieceDead = (i, on) => { if (tray) tray.dead[i] = on; markDead(pieces[i], on); };
 export function pieceUsed(i) { const pc = pieces[i]; if (pc) tween(200, k => { pc.ct.alpha = 1 - k; }); }
-export function pieceLift(i, on) { const pc = pieces[i]; if (pc) { pc.ct.visible = !on; kick(); } }
+// Girar: the piece was just drawn turned; it swings in from the angle it had (degrees) to its place, with a little overshoot.
+export function pieceTurn(i, from) {
+  const pc = pieces[i]; if (!pc || !from) return;
+  if (calm()) return kick();
+  pc.ct.angle = from;
+  tween(320, k => { if (!pc.ct.destroyed) pc.ct.angle = from * (1 - k); }, { ease: EASE.spring });
+}
+// A piece that will not do what was asked shakes its head.
+export function pieceShake(i) {
+  const pc = pieces[i]; if (!pc || calm()) return;
+  tween(360, k => { if (!pc.ct.destroyed) pc.ct.angle = 9 * Math.sin(k * Math.PI * 3) * (1 - k); });
+}
+// keep: only the pipos of those cells go (a half of a cut piece); the rest stays in the tray.
+export function pieceLift(i, on, keep) {
+  const pc = pieces[i]; if (!pc) return;
+  if (keep && on) pc.pipos.forEach(v => { v.root.visible = !keep.includes(v.ci); });
+  else { pc.ct.visible = !on; pc.pipos.forEach(v => { v.root.visible = true; }); }
+  kick();
+}
+// Tijeras cut a piece: the far half slides off from where it was, with a little spring.
+export function pieceSnip(i) {
+  const pc = pieces[i]; if (!pc || calm()) return;
+  const home = pc.pipos.map(v => [v.root.x, v.root.y, ...v.gap]);
+  tween(320, k => pc.pipos.forEach((v, n) => { const [x, y, gx, gy] = home[n]; if (!v.root.destroyed) v.root.position.set(x - gx * (1 - k), y - gy * (1 - k)); }), { ease: EASE.spring });
+}
 // A piece's box on the screen (client coordinates).
 export function pieceRect(i) {
   const pc = pieces[i]; if (!pc) return null;
-  const s = PC + 2, left = off.x + T.x + pc.px, top = off.y + T.y + pc.py;
-  return { left, top, width: pc.w * s - 2, height: pc.h * s - 2, right: left + pc.w * s - 2, bottom: top + pc.h * s - 2 };
+  // (From where the piece is drawn: a piece open at a cut sits in the middle of its area, maybe smaller.)
+  const s = PC + 2, k = pc.ct.scale.x, width = (pc.w * s - 2) * k, height = (pc.h * s - 2) * k;
+  const left = off.x + T.x + pc.ct.x - pc.ct.pivot.x * k, top = off.y + T.y + pc.ct.y - pc.ct.pivot.y * k;
+  return { left, top, width, height, right: left + width, bottom: top + height };
 }
 
 // ---------- Drag ----------
@@ -840,10 +910,10 @@ export function dragStart(p) {
   if (!calm()) tween(220, k => ct.destroyed || ct.scale.set(sample([[0, { sx: small }], [0.7, { sx: 1.06 }], [1, { sx: 1 }]], k).sx), { ease: EASE.spring, from: true });
   kick();
 }
-export function dragMove(left, top) { if (drag) { drag.ct.position.set(left - off.x + drag.pw / 2, top - off.y + drag.ph / 2); kick(); } }
+export function dragMove(left, top) { if (drag && !drag.ct.destroyed) { drag.ct.position.set(left - off.x + drag.pw / 2, top - off.y + drag.ph / 2); kick(); } }
 function dragEnd(d = drag) {
   if (!d) return;
-  d.pipos.forEach(p => p.kill()); d.ct.destroy({ children: true });
+  d.pipos.forEach(p => p.kill()); if (!d.ct.destroyed) d.ct.destroy({ children: true });
   if (d === drag) { drag = null; canvas.style.zIndex = ''; }
   kick();
 }
@@ -854,11 +924,12 @@ export function dragBack(i) {
     const r = pieceRect(i), d = drag;
     if (!d || !r) { dragEnd(d); return res(); }
     const x0 = d.ct.x, y0 = d.ct.y, x1 = r.left - off.x + r.width / 2, y1 = r.top - off.y + r.height / 2, s0 = d.ct.scale.x, s1 = PC / U;
-    tween(240, k => { d.ct.position.set(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); d.ct.scale.set(s0 + (s1 - s0) * k); }, {
+    tween(240, k => { if (d.ct.destroyed) return; d.ct.position.set(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); d.ct.scale.set(s0 + (s1 - s0) * k); }, {
       ease: EASE.out, done: () => {
         dragEnd(d); pieceLift(i, false);
         const pc = pieces[i];
-        if (pc && !calm()) tween(320, k => pc.ct.scale.set(sample([[0, { sx: 0.8 }], [0.6, { sx: 1.08 }], [1, {}]], k).sx), { ease: EASE.spring });
+        // (The tray may be drawn again meanwhile: a piece already gone is left alone.)
+        if (pc && !calm()) tween(320, k => pc.ct.destroyed || pc.ct.scale.set(sample([[0, { sx: 0.8 }], [0.6, { sx: 1.08 }], [1, {}]], k).sx), { ease: EASE.spring });
         res();
       },
     });

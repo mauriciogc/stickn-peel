@@ -1,18 +1,21 @@
 // Screens: home, daily challenge, shapes, game (endless, level, tutorial), end cards. Rules live in engine.js.
-import { N, isHole, filledCount, dims, fits, fullLines, lineCells, play, newTray, fitsAnywhere, isOver, scoreGoals, goalsDone, levelState, bossTurn, rollDrop, rushTurn, momTurn, stripTurn, stripClock, starsFor, medalLeft } from './engine.js';
+import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf } from './engine.js';
+import { hashSeed, newSeed } from './rng.js';
+import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
 import { sfx, audio, sticker, floatPts, restart, flyMini, stamp, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
 import { haptic } from './haptics.js';
-import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, giftBody, giftLid } from './art.js';
-import { botMove } from './bot.js';
+import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, giftBody, giftLid, bossSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = iconSvg(el.dataset.icon, +(el.dataset.size || 48));
 
 const $ = s => document.querySelector(s);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// PipoLab may skip the animations (quick): the waits go to 0 and everything plays as with reduced motion.
+let quick = false;
+const wait = ms => new Promise(r => setTimeout(r, quick ? 0 : ms));
+const calm = () => quick || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)', EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -28,6 +31,8 @@ const THEMES = [
 ];
 // Screen colors from Mochi's color: the background is lighter than him, panels and modal bars a little deeper.
 const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0' };
+// Each boss paints the screen its own way (its paper is the dark tone of it): Grumo gum lilac, Urraca night blue, Cucú wood.
+const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a' };
 // Every level has its own color, in turn.
 const LEVEL_COLORS = ['#5b8def', '#42b883', '#e86f9a', '#f08a5d', '#9b7fe0', '#3fb5a5', '#d99a2b', '#4fb0c6'];
 let MO = SCREENS.home; // Mochi's color on this screen
@@ -51,9 +56,6 @@ stage.usePalette(COLORS);
 // The confetti over the board goes on its canvas too.
 burstWith(stage.burst);
 const BASE = { ...THEMES[0].pal };
-const ENDLESS_STICKERS = { arrow: 0.04 };
-// Endless: a strip of masking tape now and then (every 15 to 20 pieces); it is worth no points.
-const ENDLESS_STRIPS = [15, 20];
 let CELL = 40;
 const TRAY = { pc: 30 };
 const GAP = 3;
@@ -110,6 +112,8 @@ function pipoEl(cell) {
 function helpEl(kind) {
   if (kind === 'undo') return `<span class="help undo">${iconSvg('undo', 32)}</span>`;
   if (kind === 'rainbow') return '<span class="help rainbow"></span>';
+  if (kind === 'rotate') return `<span class="help rotate">${iconSvg('turn', 32)}</span>`;
+  if (kind === 'scissors') return `<span class="help scissors">${iconSvg('scissors', 32)}</span>`;
   return `<span class="help more"><i></i><i></i>${pipoEl({ c: '#6fb5a8', face: '' }).outerHTML}<i class="plus">+2</i></span>`;
 }
 function animOnce(el, cls, ms) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
@@ -125,7 +129,11 @@ function shapeMini(rows, px, fill) {
 }
 
 // ---------- State ----------
-const SAVE = 'pipo-save';
+// The format of everything saved here. When what is stored changes shape, bump it and turn older data into the new shape
+// right here, before anything reads it. 1: as of 8 dic 2026 (data without the mark is this one too).
+const DATA = 'pipo-data', DATA_VERSION = 1;
+if (+localStorage.getItem(DATA) !== DATA_VERSION) localStorage.setItem(DATA, DATA_VERSION);
+const SAVE = 'pipo-save', LEVEL_SAVE = 'pipo-level';
 const progress = load('pipo-progress', {}); // { bookId: [stars per level] }
 const dailyDone = load('pipo-daily', []); // day keys won
 const seen = load('pipo-seen', {}); // tutorial steps and mechanic cards already shown
@@ -189,12 +197,15 @@ $('#logo').addEventListener('pointerdown', () => { audio(); sfx.pick(); haptic.p
 
 function homeUI() {
   // At home Mochi is plain; costumes are only for the levels.
-  $('#logo').innerHTML = logoSvg(SCREENS.home);
+  // Test mode: a red sticker on the logo says nothing is saved.
+  $('#logo').innerHTML = logoSvg(SCREENS.home) + (devOn ? '<span class="dev-tag">Modo pruebas</span>' : '');
   // The record belongs to endless, so it lives on its tile (once there is one).
   $('#home-best').textContent = short(best);
   $('#home-rec').classList.toggle('hide', !best);
   const next = nextLevel();
-  $('#next-label').textContent = devOn ? `Nivel ${devAt()}` : next ? `Nivel ${next.n}` : 'Infinito';
+  const halfway = !devOn && load(LEVEL_SAVE, null);
+  $('#next-label').textContent = devOn ? `Nivel ${devAt()}` : halfway ? `Nivel ${levelNumber(halfway.book, halfway.level)}` : next ? `Nivel ${next.n}` : 'Infinito';
+  $('#next b').textContent = halfway ? 'Seguir' : 'Jugar';
   $('#play b').textContent = localStorage.getItem(SAVE) ? 'Seguir' : 'Infinito';
   $('#daily-ic').innerHTML = iconSvg('cal', 42);
   $('#daily-ok').classList.toggle('hide', !dailyDone.includes(dayKey()));
@@ -207,6 +218,8 @@ $('#next').onclick = () => {
   // Test mode: one level after another in its own run, saving nothing of the real one.
   if (devOn) { const at = DEV_LEVELS[devAt()]; return startLevel(at.b, at.i, true); }
   if (fresh()) return startTutorial();
+  const halfway = load(LEVEL_SAVE, null);
+  if (halfway) return resumeLevel(halfway);
   const n = nextLevel(); n ? startLevel(n.b, n.i) : newGame();
 };
 $('#daily-btn').onclick = () => { tap(); showDaily(); };
@@ -290,6 +303,7 @@ function drawBoard(enter, morph = false) {
   // A new level's board may change shape first (see setVoids); its pipos wait for their squares.
   const lead = stage.setVoids(G.grid.flat().map(isHole), morph);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) drawCell(x, y, enter && G.grid[y][x] ? { born: true, delay: lead + 80 + (x + y) * 30 } : null);
+  waitUI(false);
   crowdUI();
 }
 function crowdUI() {
@@ -297,38 +311,77 @@ function crowdUI() {
   stage.setCrowded(crowded);
 }
 
+// Girar and Tijeras (see toolOn): kind, the piece it works on, i, and k: Girar's quarter turns, or which of the piece's
+// cuts Tijeras shows (0: none; cuts: the piece's cuts). The tray shows that piece turned, or open at the cut.
+let tool = null;
+const shownTray = () => G.tray.map((p, j) => {
+  if (!p || tool?.i !== j || !tool.k) return p;
+  return tool.kind === 'rotate' ? turnPiece(p, tool.k) : layCut(p, tool.cut);
+});
+// A cut piece in its area: the far half moves off along the cut, with an empty square between the halves; if that would
+// spill out of the 5×5 area, it goes where it fits that moves it least (beside or under the other half).
+function layCut(p, cut) {
+  const near = new Set(cut.part), A = p.shape.filter((_, k) => near.has(k)), dir = cut.axis === 0 ? [1, 0] : [0, 1];
+  let best = null;
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const all = p.shape.map(([x, y], k) => near.has(k) ? [x, y] : [x + dx, y + dy]);
+    const B = all.filter((_, k) => !near.has(k));
+    if (B.some(([x, y]) => A.some(([ax, ay]) => Math.abs(ax - x) + Math.abs(ay - y) < 2))) continue;
+    const [w, h] = dims(all.map(([x, y]) => [x - Math.min(...all.map(c => c[0])), y - Math.min(...all.map(c => c[1]))]));
+    if (w > 5 || h > 5) continue;
+    const score = Math.abs(dx - dir[0]) + Math.abs(dy - dir[1]) + w * h / 100;
+    if (!best || score < best.score) best = { score, all, dx, dy };
+  }
+  const mx = Math.min(...best.all.map(c => c[0])), my = Math.min(...best.all.map(c => c[1]));
+  return { ...p, shape: best.all.map(([x, y]) => [x - mx, y - my]), split: { part: cut.part, gap: p.shape.map((_, k) => near.has(k) ? [0, 0] : [best.dx, best.dy]) } };
+}
 // ---------- Tray: a second, smaller board. Each piece sits on the squares of its own 5×5 area ----------
 // Drawn on the canvas too; the page keeps the three areas, and the whole area grabs its piece: a bigger target for small fingers.
 for (let i = 0; i < 3; i++) {
   const zone = document.createElement('div'); zone.className = 'zone';
-  zone.addEventListener('pointerdown', e => { if (G?.tray[i]) startDrag(e, i); });
+  zone.addEventListener('pointerdown', e => {
+    if (!G?.tray[i]) return;
+    // With Girar or Tijeras on, a tap works the piece and only a real drag picks it up (no jump on a tap).
+    if (tool && !over && !busy && !drag) { e.preventDefault(); pending = { i, id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+    startDrag(e, i);
+  });
   $('#tray').append(zone);
 }
 // enter: they pop out of their squares one by one, surprised, then settle. The ones that fit nowhere fade.
-const renderTray = (enter = false) => stage.setTray(G.tray, enter, G.tray.map(p => !!p && !fitsAnywhere(G.grid, p.shape)));
-function freshTray() {
-  const favor = G.goals?.find(g => g.c && g.have < g.need)?.c;
-  const stickers = { ...(isLevel() ? G.def.stickers : ENDLESS_STICKERS) };
-  // Gifts are rare: from the level that brings them in on, one at most per level, in a piece, and only until it is won.
-  if (G.src === 'book' && stickers.gift == null && levelNumber(G.book, G.level) > GIFT_FROM && !G.gave && !beaten()) stickers.gift = GIFTS;
-  G.tray = newTray(G.grid, Math.random, { ...stickers, favor });
-  for (const c of G.tray.flatMap(p => p?.cells || [])) if (c.gift) { if (G.gave) delete c.gift; G.gave = true; }
-  renderTray(true); sfx.tray();
-}
+const renderTray = (enter = false) => { const t = shownTray(); stage.setTray(t, enter, t.map(p => !!p && !fitsAnywhere(G.grid, p.shape))); };
+// The new pieces come in (the engine dealt them: refill).
+function freshTray() { renderTray(true); sfx.tray(); }
 
 // ---------- Drag ----------
-let drag = null;
+let drag = null, pending = null;
+addEventListener('pointermove', e => {
+  if (!pending || e.pointerId !== pending.id || Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 10) return;
+  const { i, x, y } = pending; pending = null; startDrag(e, i, null, { x, y });
+});
+addEventListener('pointerup', e => { if (!pending || e.pointerId !== pending.id) return; const { i, x, y } = pending; pending = null; toolTap(i, x, y); });
+addEventListener('pointercancel', () => { pending = null; });
 // i: the tray's piece; help: a piece that comes from the helps bar instead (the rainbow; i is -1).
-function startDrag(e, i, help) {
+// at: where the finger went down (a drag that waited to see it was not a tap).
+function startDrag(e, i, help, at = { x: e.clientX, y: e.clientY }) {
   if (over || busy || drag) return;
   e.preventDefault(); audio(); sfx.pick(); haptic.pick();
   stopHint();
-  const p = help || G.tray[i], [w, h] = dims(p.shape);
+  let p = help || shownTray()[i], keep;
+  // A piece open at a cut: the finger takes the half it is on; the other half stays in the tray.
+  if (p.split) {
+    const r = stage.pieceRect(i), [pw0, ph0] = dims(p.shape), near = (k) => { const [x, y] = p.shape[k]; return Math.hypot(r.left + (x + 0.5) * r.width / pw0 - at.x, r.top + (y + 0.5) * r.height / ph0 - at.y); };
+    const part = p.split.part, rest = p.shape.map((_, k) => k).filter(k => !part.includes(k));
+    const mine = Math.min(...part.map(near)) <= Math.min(...rest.map(near)) ? part : rest;
+    p = { ...pieceOf(G.tray[i], mine), cutIdx: mine }; keep = mine;
+  }
+  const [w, h] = dims(p.shape);
   const pw = w * CELL + (w - 1) * GAP, ph = h * CELL + (h - 1) * GAP;
   // With a finger the piece rides above it so it stays visible; with a mouse it is centered.
   const lift = e.pointerType === 'mouse' ? ph / 2 : ph + CELL * 1.1;
   drag = { i, p, pw, ph, lift, gx: null, gy: null, ok: false, id: e.pointerId };
-  stage.dragStart(p); if (i >= 0) stage.pieceLift(i, true);
+  // While a piece is carried the board shows as always (Girar's and Tijeras' fade and ring wait in the tray).
+  $('#game').classList.add('dragging');
+  stage.dragStart(p); if (i >= 0) stage.pieceLift(i, true, keep);
   moveDrag(e);
 }
 function moveDrag(e) {
@@ -353,9 +406,11 @@ function moveDrag(e) {
 }
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
+  $('#game').classList.remove('dragging');
   const { ok, gx, gy, i, p } = drag;
   drag = null; stage.clearPreview();
   if (ok) { stage.dragDrop(); place(i, p, gx, gy); return; }
+
   sfx.no(); haptic.no();
   stage.dragBack(i).then(() => { if (G?.mode === 'tutorial') pawHint(); });
 }
@@ -367,14 +422,28 @@ addEventListener('pointercancel', endDrag);
 // i: the tray's piece, or -1 for the rainbow help (it costs no piece, and the board does not take a turn).
 async function place(i, p, gx, gy) {
   busy = true;
+  lab.before?.();
   sfx.place();
   const help = i < 0, level = isLevel();
   // Deshacer can bring the game back to how it was before this piece.
-  if (level) G.last = { kind: help ? 'rainbow' : 'piece', snap: snapshot(), gained: [] };
+  const turn = !help && tool?.kind === 'rotate' && tool.i === i ? tool.k : 0, cut = !help && p.cutIdx;
+  const used = turn ? 'rotate' : cut ? 'scissors' : null;
+  if (level) G.last = { kind: help ? 'rainbow' : 'piece', snap: snapshot(G), gained: [], used };
   if (help) spend('rainbow');
-  else { G.tray[i] = null; stage.pieceUsed(i); }
-  const res = play(G, p, gx, gy);
-  if (level) { if (!help) G.movesLeft--; scoreGoals(G, res); }
+  else if (!cut) stage.pieceUsed(i);
+  if (used) spend(used);
+  const was = tool;
+  if (tool) toolOff(false);
+  // The engine resolves the move one step at a time; each step is animated before the next one happens.
+  const a = help ? { help: 'rainbow', x: gx, y: gy } : { i, x: gx, y: gy, ...(turn && { turn }), ...(cut && { cut }) };
+  const hold = ['rotate', 'scissors'].filter(k => bag()[k] > 0);
+  if (level && hold.length) a.hold = hold;
+  const steps = move(G, a);
+  const { res } = steps.next().value;
+  // The other half stays in the tray; another piece turned or opened while the tool was on goes back as it was.
+  if (cut || was?.k) renderTray();
+  if (was?.k && was.i !== i && was.kind === 'rotate') stage.pieceTurn(was.i, was.k * 90);
+  waitUI(false);
   // Haptics fire here, still inside the touch: iPhone only lets them through like this.
   if (!res.lines) haptic.place(); else if (res.combo > 1) haptic.combo(res.combo); else haptic.clear(res.lines);
   // The new ones stick (even if the line takes them right away).
@@ -388,33 +457,46 @@ async function place(i, p, gx, gy) {
   if (res.painted.length) { await wait(200); await Promise.all(res.painted.map(({ x, y, c, cells }) => stage.paint(x, y, cells, c))); }
   if (res.lines) await celebrate(res, cx, cy);
   crowdUI();
-  if (level && res.gifts.length) await giftsOpen(res.gifts);
+  if (level && res.gifts.length) await giftsOpen(res.gifts, res.helps);
   if (G.mode === 'tutorial') { busy = false; return tutorialNext(); }
   if (level) {
     setTimeout(goalsUI, goalFlies(res) + 60);
     if (G.boss && res.cleared) bossUI('hurt');
-    if (goalsDone(G)) { busy = false; return winLevel(); }
-    if (!help) {
-      const spit = bossTurn(G);
-      if (spit.length) await bossSpit(spit); else if (G.boss) bossUI();
-      const drop = rollDrop(G);
-      if (drop) await rollFall(drop);
-      await afterTurn();
-    }
   } else {
     if (!res.lines) { const r = slotRect(Math.round(cx), Math.round(cy)); floatPts(r.left + r.width / 2, r.top, '+' + res.points); }
     if (res.lines) setTimeout(addScore, 700); else addScore();
     if (res.boardClear) { G.theme = ((G.theme || 0) + 1) % THEMES.length; await wait(350); applyTheme(G.theme, true); }
-    comboUI(res.lines > 0);
-    const strip = stripTurn(G);
-    if (strip.length) await wait(stage.stick(strip, (x, y) => G.grid[y][x]));
   }
-
-  if (G.tray.every(t => !t)) { await wait(120); freshTray(); }
-  else G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
+  comboUI(res.lines > 0);
+  // Then what the board does on its own: the boss spits, the roll drops a tape pipo, rush counts down (and at 0 gets
+  // taped), moms put babies down, masking tape sticks itself on. Then new pieces, or the end.
+  let fresh = false, end = null;
+  for (const st of steps) {
+    if (st.step === 'win') { busy = false; lab.after?.(); return winLevel(); }
+    if (st.step === 'boss') { if (!st.cells.length) { if (G.boss) bossUI(); } else if (st.act === 'urraca') await bossSteal(st.cells); else if (st.act === 'cucu') await bossPush(st.cells); else await bossSpit(st.cells); }
+    if (st.step === 'roll' && st.cell) await rollFall(st.cell);
+    if (st.step === 'rush') {
+      for (const [x, y] of st.ticked) drawCell(x, y, G.grid[y][x].rush <= 2 ? { move: 'jump' } : undefined);
+      if (st.taped.length) { st.taped.forEach(([x, y]) => drawCell(x, y, { taped: true })); haptic.place(); await wait(560); }
+    }
+    if (st.step === 'mom') {
+      st.kids.forEach(([x, y, mx, my], k) => setTimeout(() => stage.baby(x, y, mx, my, G.grid[y][x]), k * 160));
+      if (st.kids.length) await wait(st.kids.length * 160 + 420);
+    }
+    if (st.step === 'strip' && st.cells.length) await wait(stage.stick(st.cells, (x, y) => G.grid[y][x]));
+    if (['boss', 'roll', 'mom', 'strip'].includes(st.step)) waitUI(true);
+    if (st.step === 'tray') { fresh = true; await wait(120); freshTray(); }
+    if (st.step === 'lose') end = st.why;
+  }
+  if (!fresh) G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
+  // Nothing fits as it is (but one would turned or cut): Girar or Tijeras asks to be used.
+  if (!end && level && isOver(G.grid, G.tray)) {
+    const k = bag().rotate > 0 ? 'rotate' : bag().scissors > 0 ? 'scissors' : null, c = k && $(`.hslot[data-k="${k}"]`);
+    if (c) { const r = c.getBoundingClientRect(); restart(c, 'gulp'); sticker(r.left + r.width / 2, r.top - 18, k === 'rotate' ? '¡Gira una pieza!' : '¡Corta una pieza!', { tone: 'plain', hold: 1400 }); }
+  }
   busy = false;
-  if (level && G.movesLeft <= 0) return loseLevel('Sin piezas');
-  if (isOver(G.grid, G.tray)) return level ? loseLevel('Sin espacio') : gameOver();
+  lab.after?.();
+  if (end) return !level ? gameOver() : loseLevel(end === 'moves' ? 'Sin piezas' : 'Sin espacio');
   save();
 }
 
@@ -547,8 +629,13 @@ function hudSetup(stay) {
   const L = $('#hud-l'), M = $('#hud-m'), R = $('#hud-r');
   // From one tutorial step to the next Mochi and his bubble stay as they are (say() changes the words).
   if (stay && G.mode === 'tutorial' && M.querySelector('.tutor')) return;
-  L.innerHTML = M.innerHTML = R.innerHTML = '';
   const hud = $('#hud'), wasTalk = hud.classList.contains('talk');
+  // A boss's sticker is a strip of tape in its color stuck over the white one, and the title gets a JEFE tape. Coming in
+  // from another level, both go on once Mochi has pressed the new title down (they came off as the old level left).
+  if (stay && G.boss && !hud.classList.contains('boss') && !calm()) bossTapesOn(hud);
+  hud.querySelectorAll('.vtape').forEach(e => e.remove());
+  hud.classList.toggle('boss', !!G.boss);
+  L.innerHTML = M.innerHTML = R.innerHTML = '';
   hud.classList.toggle('talk', G.mode === 'tutorial');
   // Out of the tutorial the white sticker gets stuck on: big and crooked, then pressed flat.
   if (wasTalk && G.mode !== 'tutorial' && !calm()) go(hud.animate([{ transform: 'scale(1.12) rotate(-2.5deg)', opacity: 0 }, { transform: 'scale(0.98)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
@@ -564,13 +651,19 @@ function hudSetup(stay) {
     // He comes up from behind the board.
     if (!calm()) M.firstChild.animate([{ transform: 'translateY(70px)' }, { transform: 'none' }], { duration: 520, delay: 160, easing: EASE_OUT, fill: 'backwards' });
   } else if (G.boss) {
-    L.innerHTML = `<div class="stat boss"><small>${G.def.name}</small><span class="hp"><i id="hp"></i><b id="hp-n"></b></span><span class="spit" aria-label="Turnos para que escupa"><i class="gi blob"></i><b id="turn"></b></span></div>`;
-    M.innerHTML = `<div class="bface" style="--c:${G.def.color}"><i class="bd"></i><i class="eye l"><i></i></i><i class="eye r"><i></i></i><i class="mo"></i></div>`;
+    // What the turn count is for: Grumo spits blobs, Urraca steals a pipo, Cucú brings tape in from below.
+    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
+    // Its adhesive grip: three strips of paper stuck side by side (one per mood) that come unstuck from the right.
+    L.innerHTML = `<div class="stat boss"><span class="adh" aria-label="Resistencia adhesiva">${'<i class="strip"><i class="lift"></i><i class="paper"></i></i>'.repeat(3)}<b id="adh-n"></b></span><span class="spit" aria-label="${what}">${icon}<b id="turn"></b></span></div>`;
+    // (Hidden until it comes in, when the level starts: bossEnter.)
+    M.innerHTML = `<div class="bface" role="img" aria-label="${G.def.name}"${!G.moves?.length && !calm() ? ' style="opacity:0"' : ''}></div>`;
   } else { goalsSetup(); M.innerHTML = '<span class="mdw"><span class="md" role="img"></span><i class="ml hide"></i></span>'; }
   // Levels: the pieces left sit on the right. Its icon: a little piece of three squares, each in another pipo color (so
   // it never reads as a color goal), the same on every screen.
   if (isLevel()) R.insertAdjacentHTML('beforeend', '<div class="stat pieces" id="pieces" role="group" aria-label="Piezas que quedan">'
-    + `<span class="gv"><span class="gi pcs">${['r', 'y', 'b'].map(c => `<i style="background:${COLORS[c]}"></i>`).join('')}</span><b></b></span></div>`);
+    + `<span class="gv"><span class="gi pcs"><i></i><i></i><i></i></span><b></b></span>`
+    // Under the pieces, the same three bars as Endless for the moves the combo has left.
+    + '<i class="fuel" id="fuel"><i></i><i></i><i></i></i></div>');
 }
 
 // ---------- Score, combo, record ----------
@@ -589,10 +682,13 @@ function addScore() {
   }
 }
 // The combo lives inside the points: a tag on its corner and three dots for the moves it has left.
+// A level shows only the bars, under its pieces.
 function comboUI(cleared) {
-  const tag = $('#combo'); if (!tag) return;
+  const fuel = $('#fuel'); if (!fuel) return;
   const left = G.combo ? 3 - G.sinceClear : 0;
-  [...$('#fuel').children].forEach((d, k) => d.classList.toggle('on', G.combo >= 2 && k < left));
+  // (In a level they light up from the first line: a combo goal counts from there.)
+  [...fuel.children].forEach((d, k) => d.classList.toggle('on', G.combo >= (isLevel() ? 1 : 2) && k < left));
+  const tag = $('#combo'); if (!tag) return;
   tag.classList.toggle('off', G.combo < 2);
   tag.textContent = `x${G.combo}`;
   if (cleared && G.combo >= 2) restart(tag, 'pop');
@@ -602,12 +698,32 @@ function comboUI(cleared) {
 addEventListener('pointermove', e => stage.look({ x: e.clientX, y: drag ? e.clientY - drag.lift + drag.ph / 2 : e.clientY }));
 
 // ---------- Game ----------
-function save() { if (G?.mode === 'endless' && !over) store(SAVE, { grid: G.grid, tray: G.tray, score: G.score, combo: G.combo, sinceClear: G.sinceClear, bestAtStart: G.bestAtStart, recorded: G.recorded, theme: G.theme || 0, strips: G.strips }); }
+// Endless keeps its seeds and generators too: closing and coming back goes on with the same game.
+function save() {
+  if (!G || over) return;
+  if (G.mode === 'endless') store(SAVE, { grid: G.grid, tray: G.tray, score: G.score, combo: G.combo, sinceClear: G.sinceClear, bestAtStart: G.bestAtStart, recorded: G.recorded, theme: G.theme || 0, strips: G.strips, seed: G.seed, rng: G.rng, engine: G.engine, moves: G.moves });
+  // A notebook level too, the same way (not in test mode). The helps it gave go with it: they are only yours once it is won.
+  if (isLevel() && G.src === 'book' && !G.dev) {
+    const b = bag(), k = kept(b), gained = Object.fromEntries(HELP_KINDS.map(h => [h, (b[h] || 0) - k[h]]));
+    store(LEVEL_SAVE, { book: G.book, level: G.level, grid: G.grid, tray: G.tray, score: G.score, combo: G.combo, sinceClear: G.sinceClear, movesLeft: G.movesLeft, goals: G.goals, boss: G.boss, roll: G.roll, strips: G.strips, seed: G.seed, rng: G.rng, engine: G.engine, moves: G.moves, stickers: G.stickers, gifts: G.gifts, gave: G.gave, bigOwed: G.bigOwed, last: G.last, gained });
+  }
+}
+// A notebook level left halfway comes back as it was (unless the level changed since: then it starts again).
+function resumeLevel(s) {
+  const def = bookLevels(BOOKS[s.book] || {})?.[s.level];
+  if (!def || s.seed?.level !== levelSeed(def)) { localStorage.removeItem(LEVEL_SAVE); return startLevel(s.book, s.level); }
+  const { gained, ...game } = s;
+  if (G) forfeit();
+  G = { ...game, mode: 'level', src: 'book', def, dev: false, log: [], bestAtStart: best, recorded: true };
+  G.helpsAt = { ...bag() };
+  for (const h of HELP_KINDS) bag()[h] = (bag()[h] || 0) + (gained?.[h] || 0);
+  begin(); freshTray();
+}
 function applyTheme(k, anim) {
   const t = THEMES[k] || THEMES[0];
   Object.assign(COLORS, t.pal);
   // Mochi's color sets the screen: each level has its own, the boss is grey-lilac, endless changes with every empty board.
-  MO = G.mode === 'tutorial' ? SCREENS.home : G.boss ? SCREENS.boss : G.src === 'book' ? LEVEL_COLORS[(levelNumber(G.book, G.level) - 1) % LEVEL_COLORS.length] : isLevel() ? SCREENS.daily : t.mo;
+  MO = G.mode === 'tutorial' ? SCREENS.home : G.boss ? BOSS_SCREENS[G.boss.kind] || SCREENS.boss : G.src === 'book' ? LEVEL_COLORS[(levelNumber(G.book, G.level) - 1) % LEVEL_COLORS.length] : isLevel() ? SCREENS.daily : t.mo;
   paint(MO);
   if (!anim) return;
   stage.boardFx('newpaper');
@@ -618,7 +734,13 @@ function applyTheme(k, anim) {
 // tag by its peeled corner and pulls it away (titleOut), then brings the new one and presses it on (titleIn). Coming in
 // from home the tag is just there; the same title (the tutorial's steps, «Otra vez») is not touched.
 const titleText = () => G.mode === 'tutorial' ? 'Tutorial' : G.src === 'book' ? `Nivel ${levelNumber(G.book, G.level)}` : G.src === 'daily' ? 'Reto del día' : 'Infinito';
-function setTitle(text) { const el = $('#title'); el.style.setProperty('--n', text.length); el.querySelector('.t').textContent = text; }
+// A boss level's title carries a strip of tape that says JEFE on its bottom right corner (tape: put it on now; when Mochi
+// brings the title, it goes on afterwards with the boss's sticker).
+function setTitle(text, tape = true) {
+  const el = $('#title'); el.style.setProperty('--n', text.length); el.querySelector('.t').textContent = text;
+  el.querySelector('.jtape')?.remove();
+  if (G?.boss && tape) el.insertAdjacentHTML('beforeend', '<i class="jtape">JEFE</i>');
+}
 let peeling = null; // Mochi, waiting above the screen between taking the old tag and bringing the new one
 // Where Mochi hangs: his raised paws on the tag's top right corner (coordinates in the game screen).
 function hang(mo, r) {
@@ -648,8 +770,8 @@ async function titleOut() {
 }
 async function titleIn(text) {
   const el = $('#title');
-  setTitle(text); el.getAnimations().forEach(a => a.cancel()); el.classList.remove('away');
   const mo = peeling; peeling = null;
+  setTitle(text, !mo || calm()); el.getAnimations().forEach(a => a.cancel()); el.classList.remove('away');
   if (!mo || calm()) { mo?.remove(); if (calm()) el.animate({ opacity: [0, 1] }, 200); return; }
   mo.innerHTML = mascotSvg('cheer', 60, MO, wear());
   const up = hang(mo, el.getBoundingClientRect());
@@ -668,17 +790,17 @@ function whereUI(stay) {
   el.getAnimations().forEach(a => a.cancel()); el.classList.remove('away'); setTitle(text);
 }
 function begin() {
-  over = false; busy = false; shown = G.score;
+  over = false; busy = false; shown = G.score; tool = null; $('#game').classList.remove('tool');
   stage.unscare();
   closeModal();
   $('#skip').classList.toggle('hide', G.mode !== 'tutorial');
   $('#restart').classList.toggle('hide', !isLevel());
-  $('#dev-tag').classList.toggle('hide', !G.dev);
+  $('#dev-tag').classList.toggle('hide', !G.dev); $('#game').classList.toggle('dev', !!G.dev);
   devBar();
   const help = $('#help'), g = G;
   help.classList.toggle('hide', !isLevel() || !mechanics(G.def).length);
   applyTheme(isLevel() ? 0 : G.theme || 0);
-  // The helps bar is there in a level once there is a help (the first one, Mochi brings it).
+  // The helps bar is there in a level once there is a help (each one comes in with a puff).
   G.helpsOn = isLevel() && held().length > 0; helpsUI();
   board.querySelectorAll('.tab').forEach(e => e.remove());
   const stay = !$('#game').classList.contains('hide');
@@ -688,18 +810,23 @@ function begin() {
     help.style.setProperty('--d', stay ? '760ms' : '360ms'); animOnce(help, 'enter', 1400);
     for (const t of [3200, 9000]) setTimeout(() => { if (G === g && !over && !g.asked) animOnce(help, 'nudge', 720); }, t);
   }
+  // From another screen, the helps stick on one by one after the board, the «?» of their row last.
+  if (!stay && G.helpsOn && !calm()) [...document.querySelectorAll('.hslot'), $('#hask')].filter(e => !e.classList.contains('gone')).forEach((e, k) => {
+    e.style.setProperty('--d', 620 + k * 110 + 'ms'); animOnce(e, 'enter', 1400 + k * 110);
+  });
   trail(titleText());
-  if (G.mode === 'endless') comboUI(false);
-  if (isLevel()) { bagUI(true); if (G.boss) bossUI(); }
+  comboUI(false);
+  if (isLevel()) { bagUI(true); if (G.boss) { bossUI(); if (!G.moves?.length) bossEnter(stay ? 1300 : 700); } }
 }
 function newGame() {
-  G = { mode: 'endless', grid: Array.from({ length: N }, () => Array(N).fill(null)), tray: [], score: 0, combo: 0, sinceClear: 0, bestAtStart: best, recorded: false, theme: 0, strips: stripClock(ENDLESS_STRIPS) };
+  G = { ...endlessGame(newSeed()), bestAtStart: best, recorded: false, theme: 0 };
   begin(); freshTray(); save();
 }
 function resume(s) {
   // A game saved on the old 8×8 board does not fit the new one: start fresh.
   if (s.grid?.length !== N) { localStorage.removeItem(SAVE); return newGame(); }
-  G = { strips: stripClock(ENDLESS_STRIPS), ...s, mode: 'endless' }; begin(); renderTray(true);
+  // (A game saved before the seeds gets new ones.)
+  G = { ...endlessGame(newSeed()), ...s, mode: 'endless', log: [] }; begin(); renderTray(true);
   if (isOver(G.grid, G.tray)) gameOver();
 }
 async function gameOver() {
@@ -742,10 +869,13 @@ function goalIcon(g) {
   if (g.kind === 'color') { i.classList.add('sq'); i.style.setProperty('--c', COLORS[g.c]); }
   else if (g.kind === 'tape') i.classList.add('roll');
   else if (g.kind === 'star') i.innerHTML = iconSvg('star', 26);
-  // Lines: a little board of 5×3 with a full row and a full column across it, in pipo colors.
-  else if (g.kind === 'lines') {
+  // Lines, combo and pure: a little 3×3 board with big squares, bold enough to read small (the skill's review: the old
+  // 5×3 dots were too fine). Lines: a full row and a full column; combo: three bars going up; pure: one row, one color.
+  else if (g.kind === 'lines' || g.kind === 'combo' || g.kind === 'pure') {
     i.classList.add('lines'); let k = 0;
-    i.innerHTML = [...Array(15).keys()].map(n => n % 5 === 2 || Math.floor(n / 5) === 1 ? `<i style="background:${COLORS[PAL_ORDER[k++ % 5]]}"></i>` : '<i></i>').join('');
+    const on = { lines: (x, y) => x === 1 || y === 1, combo: (x, y) => y >= 2 - x, pure: (x, y) => y === 1 }[g.kind];
+    const col = (x, y) => g.kind === 'pure' ? COLORS.b : g.kind === 'combo' ? COLORS[PAL_ORDER[x + 2]] : COLORS[PAL_ORDER[k++ % 5]];
+    i.innerHTML = [...Array(9).keys()].map(n => { const x = n % 3, y = Math.floor(n / 3); return on(x, y) ? `<i style="background:${col(x, y)}"></i>` : '<i></i>'; }).join('');
   }
   else if (g.kind === 'old') { i.classList.add('pp'); i.append(pipoEl({ old: 2, shade: 'b' })); }
   else if (g.kind === 'big') { i.classList.add('pp', 'grand'); i.append(pipoEl({ c: 'o', big: [0, 0] })); }
@@ -762,7 +892,7 @@ const LITE = ['y', 'o'], tabColor = c => LITE.includes(c) ? COLORS[c] : forWhite
 function goalsSetup() {
   // The left of the sticker lists everything the level asks, one entry per goal (no label: the icon and the number say it).
   // All its tabs are a single entry: the pipos they still need in total (each tab shows its own share on the board), so
-  // every number up here counts pipos. Never more than four entries (tests/engine.mjs).
+  // every number up here counts pipos. Never more than six entries (tests/engine.mjs).
   const box = document.createElement('div'); box.className = 'goals';
   G.goals.forEach((g, i) => {
     if (g.kind === 'boss' || g.kind === 'tab') return;
@@ -773,7 +903,8 @@ function goalsSetup() {
   const tabs = G.goals.filter(g => g.kind === 'tab');
   // Its icon is always a rainbow tab, whatever colors the level's tabs are: it reads as «the tabs».
   if (tabs.length) box.insertAdjacentHTML('beforeend', `<span class="gv gl" data-tabs><span class="gi">${tabSvg(PAL_ORDER.map(c => COLORS[c]), 26)}</span><b></b></span>`);
-  box.classList.toggle('many', box.children.length > 2);
+  const n = box.children.length;
+  box.classList.toggle('many', n > 2); box.classList.toggle('lots', n > 3); box.style.setProperty('--cols', n > 4 ? 3 : 2);
   $('#hud-l').append(box);
   // The tabs get stuck on at the ends of their lines, one after another, after the board's pipos.
   G.goals.forEach((g, i) => {
@@ -812,7 +943,7 @@ function goalFlies(res) {
     const el = g.kind === 'tab' ? board.querySelector(`.tab[data-i="${i}"]`) : $(`#hud [data-i="${i}"]`);
     if (!el) return;
     let src = [];
-    if (g.kind === 'color') src = colored.filter(([, , c]) => c === g.c);
+    if (g.kind === 'color') src = [...colored.filter(([, , c]) => c === g.c), ...res.holos.filter(h => h.colors.includes(g.c)).map(({ x, y }) => [x, y, g.c])];
     if (g.kind === 'tab') src = colored.filter(([x, y, c]) => c === g.c && (g.col != null ? x === g.col && res.cols.includes(x) : y === g.row && res.rows.includes(y)));
     if (g.kind === 'old') src = res.unstuck.map(([x, y, c]) => [x, y, c.c]);
     if (g.kind === 'rescue') src = res.freed.map(([x, y]) => [x, y, '#e2bb84']);
@@ -822,6 +953,7 @@ function goalFlies(res) {
     if (g.kind === 'mom') src = res.removed.filter(([, , c]) => c.mom != null).map(([x, y, c]) => [x, y, c.c]);
     // (A line the masking tape filled does not count.)
     const taped = (k, i) => res.removed.some(([x, y, c]) => c.strip && (k === 'row' ? y === i : x === i));
+    if (g.kind === 'pure') src = res.pureLines.map(([k, i]) => k === 'row' ? [Math.floor(N / 2), i] : [i, Math.floor(N / 2)]).map(([x, y]) => [x, y, '#f6c445']);
     if (g.kind === 'lines') src = [...res.rows.filter(r => !taped('row', r)).map(r => [Math.floor(N / 2), r]), ...res.cols.filter(c => !taped('col', c)).map(c => [c, Math.floor(N / 2)])].map(([x, y]) => [x, y, '#f6c445']);
     const fly = src.slice(0, 12), b = el.querySelector('b'), from = +b.textContent || 0, to = Math.max(0, g.need - g.have);
     fly.forEach(([x, y, c], k) => {
@@ -845,12 +977,157 @@ function bagUI(quiet) {
   if (!quiet) restart(el.querySelector('.gv'), low ? 'tick' : 'gulp');
   medalUI();
 }
+// The boss's face shows its mood by the life it has left (calm, angry, mad: the three stretches of its bar) and, the
+// turn before it acts, its warning pose. A new mood: the old face peels off by its corner over the new one, «¡Grr!».
+// A hit: «−N» comes off the face. Only looks: the rules do not change with its mood.
 function bossUI(anim) {
-  const g = G.goals.find(g => g.kind === 'boss');
-  $('#hp').style.width = (1 - g.have / g.need) * 100 + '%';
-  $('#hp-n').textContent = g.need - g.have;
+  const g = G.goals.find(g => g.kind === 'boss'), life = g.need - g.have;
+  bossAdhesion(life, g.need);
   const t = $('#turn'); if (t.textContent !== String(G.boss.left)) { t.textContent = G.boss.left; restart(t.closest('.spit'), 'gulp'); }
-  if (anim) restart($('#hud .bface'), anim);
+  // Its next turn is the next piece: the count turns into a red pill, a warning.
+  t.closest('.spit').classList.toggle('warn', G.boss.left === 1);
+  const face = $('#hud .bface'), mood = life <= 0 ? 'beat' : life > g.need * 2 / 3 ? 'calm' : life > g.need / 3 ? 'angry' : 'mad';
+  const warn = G.boss.left === 1 && mood !== 'beat', key = mood + warn, was = face.dataset.mood;
+  const lost = +(face.dataset.life || life) - life;
+  face.dataset.life = life;
+  if (face.dataset.key !== key) {
+    if (was && was !== mood && mood !== 'beat' && !calm()) { peelAway(face.firstElementChild, face); bossPop(face, '¡Grr!'); }
+    face.innerHTML = bossSvg(G.boss.kind || 'grumo', { mood, warn, size: 66 });
+    face.dataset.key = key; face.dataset.mood = mood;
+  }
+  if (lost > 0 && anim === 'hurt') bossPop(face, '−' + lost, true);
+  if (anim) restart(face, anim);
+}
+// The boss's adhesive grip («Resistencia adhesiva»): each strip holds a third. What it loses lifts first (a paler
+// strip that lingers a moment) and a strip that comes all the way unstuck peels off by its corner.
+function bossAdhesion(left, need) {
+  const strips = [...document.querySelectorAll('#hud .adh .strip')], third = need / 3;
+  strips.forEach((st, k) => {
+    const f = Math.max(0, Math.min(1, (left - k * third) / third)), paper = st.querySelector('.paper');
+    if (f === 0 && !st.classList.contains('gone') && paper.style.width && !calm()) peelAway(paper, st.parentElement);
+    st.classList.toggle('gone', f === 0);
+    paper.style.width = st.querySelector('.lift').style.width = f * 100 + '%';
+  });
+  $('#adh-n').textContent = left;
+}
+// Tape going on, unrolled from its left end, or coming off, pulled from its right end. The edge where it meets the paper
+// is the back of the tape, curled up (curl: draw that edge; only on the boss's wide strip, in the screen's dark tone).
+function tapeRun(el, on, { delay = 0, duration = 480, curl } = {}) {
+  const cut = x => `polygon(-4% -90%, ${x}% -90%, ${x}% 190%, -4% 190%)`, from = on ? -4 : 104, to = on ? 104 : -4;
+  const timing = { duration, delay, easing: on ? 'cubic-bezier(0.3, 0.6, 0.4, 1)' : 'cubic-bezier(0.55, 0, 0.6, 0.4)' };
+  const a = go(el.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { ...timing, fill: on ? 'backwards' : 'forwards' }));
+  if (curl) {
+    const r = el.getBoundingClientRect(), o = $('#game').getBoundingClientRect(), c = document.createElement('i');
+    c.className = 'tcurl'; c.style.opacity = 0;
+    Object.assign(c.style, { left: r.left - o.left + 'px', top: r.top - o.top - 2 + 'px', height: r.height + 4 + 'px' });
+    $('#game').append(c);
+    const x = p => `translateX(${r.width * p / 100 - (on ? 8 : 4)}px)`;
+    go(c.animate([{ transform: x(from), opacity: 1 }, { transform: x(to), opacity: 1 }], { ...timing, fill: 'forwards' })).finished.then(() => c.remove(), () => c.remove());
+  }
+  return a.finished.catch(() => {});
+}
+// A boss level comes in: the boss's colored tape goes on over the white sticker and JEFE on the title, together.
+// (The hud becomes the tape: a blank copy of the white sticker stays under it until it is on.)
+function bossTapesOn(hud) {
+  const delay = 640, r = hud.getBoundingClientRect(), o = $('#game').getBoundingClientRect(), w = hud.cloneNode(true);
+  w.removeAttribute('id'); w.className = 'hud'; w.innerHTML = '';
+  Object.assign(w.style, { position: 'absolute', zIndex: 2, left: r.left - o.left + 'px', top: r.top - o.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none' });
+  $('#game').append(w);
+  tapeRun(hud, true, { delay, curl: true }).then(() => w.remove());
+  const t = $('#title');
+  if (!t.querySelector('.jtape')) { t.insertAdjacentHTML('beforeend', '<i class="jtape">JEFE</i>'); tapeRun(t.lastElementChild, true, { delay: delay + 120, duration: 320 }); }
+  setTimeout(() => sfx.rip(), delay);
+}
+// A boss level goes: its colored tape (with all on it) is pulled off the white sticker, which was always under it, and
+// the JEFE tape off the title, at the same time.
+async function bossTapesOff() {
+  const hud = $('#hud'), r = hud.getBoundingClientRect(), o = $('#game').getBoundingClientRect(), c = hud.cloneNode(true);
+  c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  Object.assign(c.style, { position: 'absolute', zIndex: 4, left: r.left - o.left + 'px', top: r.top - o.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none' });
+  $('#game').append(c);
+  hud.classList.remove('boss'); hud.querySelectorAll('.vtape').forEach(e => e.remove());
+  for (const p of hud.querySelectorAll('#hud-l, #hud-m, #hud-r')) p.style.visibility = 'hidden';
+  const j = $('#title .jtape');
+  sfx.rip();
+  await Promise.all([tapeRun(c, false, { curl: true }), j && tapeRun(j, false, { duration: 320 })]);
+  c.remove(); j?.remove();
+  for (const p of hud.querySelectorAll('#hud-l, #hud-m, #hud-r')) p.style.visibility = '';
+}
+// Something peels off by its top left corner and goes, leaving what is underneath (a copy goes, so the real one stays).
+// into: where the copy goes (its parent by default).
+function peelAway(el, into = el?.parentElement) {
+  if (!el || !into) return;
+  const r = el.getBoundingClientRect(), o = into.getBoundingClientRect(), c = el.cloneNode(true);
+  Object.assign(c.style, { position: 'absolute', zIndex: 20, left: r.left - o.left + 'px', top: r.top - o.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none', transformOrigin: '100% 100%' });
+  into.append(c);
+  c.animate([{ transform: 'none', opacity: 1 }, { transform: 'perspective(500px) rotate3d(-1, -1, 0, 32deg) translate(4px, -6px) scale(1.03)', opacity: 1, offset: 0.45 },
+    { transform: 'perspective(500px) rotate3d(-1, -1, 0, 70deg) translate(20px, -40px) scale(1.06)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' }).onfinish = () => c.remove();
+}
+// A word comes up off the boss's face: «¡Grr!», «−12».
+function bossPop(face, text, hit) {
+  const p = document.createElement('i'); p.className = 'bpop' + (hit ? ' hit' : ''); p.textContent = text; face.append(p);
+  p.animate([{ transform: 'translate(-50%, 6px) scale(0.5)', opacity: 0 }, { transform: 'translate(-50%, -14px) scale(1.1)', opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { transform: 'translate(-50%, -26px)', opacity: 0 }],
+    { duration: 1100, easing: EASE_OUT }).onfinish = () => p.remove();
+}
+// The boss comes in, once, as its level starts: its face drops big over the board with «¡Jefe Grumo!», then flies into
+// its place on the sticker. A tap hurries it along.
+async function bossEnter(delay) {
+  const face = $('#hud .bface'); if (!face || calm()) return;
+  const g = G, big = document.createElement('div'); big.className = 'boss-in';
+  big.innerHTML = bossSvg(G.boss.kind || 'grumo', { mood: 'angry', size: 150 }) + `<b>¡Jefe ${G.def.name}!</b>`;
+  face.style.opacity = 0;
+  let skip; const skipped = new Promise(r => { skip = r; addEventListener('pointerdown', r, { once: true }); });
+  const nap = ms => Promise.race([wait(ms), skipped]);
+  await nap(delay);
+  const done = () => { big.remove(); face.style.opacity = ''; removeEventListener('pointerdown', skip); };
+  if (G !== g) return done();
+  const br = board.getBoundingClientRect();
+  $('#game').append(big);
+  const a = inGame(br); Object.assign(big.style, { left: a.x + a.w / 2 + 'px', top: a.y + a.h * 0.42 + 'px' });
+  sfx.record();
+  await Promise.race([big.animate([{ transform: 'translate(-50%, -50%) scale(1.6) rotate(-14deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(0.92) rotate(-3deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%, -50%) rotate(-3deg)', opacity: 1 }],
+    { duration: 460, easing: 'ease-out', fill: 'forwards' }).finished, skipped]);
+  await nap(650);
+  if (G !== g || !big.isConnected) return done();
+  const svg = big.querySelector('svg'), from = svg.getBoundingClientRect(), to = face.getBoundingClientRect();
+  big.querySelector('b').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' });
+  await Promise.race([big.animate([{ transform: 'translate(-50%, -50%) rotate(-3deg)' }, { transform: `translate(calc(-50% + ${to.left + to.width / 2 - from.left - from.width / 2}px), calc(-50% + ${to.top + to.height / 2 - from.top - from.height / 2}px)) scale(${to.width / from.width})` }],
+    { duration: 480, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).finished, skipped]);
+  done(); restart(face, 'gulp'); haptic.snap();
+}
+// Beaten: the boss stays, and a strip of yellow tape that says VENCIDO is stuck across it, face, sticker and all.
+async function bossBeaten() {
+  const hud = $('#hud'); if (!hud.classList.contains('boss')) return;
+  await wait(250);
+  hud.insertAdjacentHTML('beforeend', '<i class="vtape"><b>VENCIDO</b></i>');
+  const t = hud.lastElementChild;
+  if (!calm()) { sfx.rip(); await t.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: EASE_OUT }).finished; }
+  haptic.place();
+  await wait(350);
+}
+// Urraca: each stolen pipo flies off the board into her face.
+async function bossSteal(cells) {
+  bossUI('acts');
+  await wait(300);
+  const face = $('#hud .bface');
+  cells.forEach(([x, y, c], k) => { const r = slotRect(x, y); stage.put(x, y, null); flyMini(r, face, COLORS[c.c], k * 160); });
+  sfx.rip(); haptic.place();
+  await wait(cells.length * 160 + 700);
+  bossUI();
+}
+// Cucú: the board slides up one square and a row of masking tape sticks itself on along the bottom.
+async function bossPush(tape) {
+  bossUI('acts');
+  await wait(300);
+  const from = new Map();
+  // Where each square came from: the next real square down its column.
+  for (let x = 0; x < N; x++) { const ys = [...Array(N).keys()].filter(y => !isHole(G.grid[y][x])); for (let k = 0; k < ys.length - 1; k++) from.set(ys[k] * N + x, ys[k + 1] - ys[k]); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!tape.some(([X, Y]) => X === x && Y === y)) drawCell(x, y);
+  stage.rise([...from].filter(([i]) => G.grid[Math.floor(i / N)][i % N]).map(([i, dy]) => [i % N, Math.floor(i / N), dy]));
+  haptic.place();
+  await wait(420);
+  await wait(stage.stick(tape, (x, y) => G.grid[y][x]));
+  bossUI();
 }
 async function bossSpit(cells) {
   bossUI('acts');
@@ -858,17 +1135,18 @@ async function bossSpit(cells) {
   cells.forEach(([x, y], k) => setTimeout(() => drawCell(x, y, { move: 'slap' }), k * 140));
   await wait(cells.length * 140 + 300);
 }
-// What the board does on its own after each piece: rush counts down (and at 0 gets taped), moms put babies down, masking
-// tape sticks itself on.
-async function afterTurn() {
-  const { ticked, taped } = rushTurn(G);
-  for (const [x, y] of ticked) drawCell(x, y, G.grid[y][x].rush <= 2 ? { move: 'jump' } : undefined);
-  if (taped.length) { taped.forEach(([x, y]) => drawCell(x, y, { taped: true })); haptic.place(); await wait(560); }
-  const kids = momTurn(G);
-  kids.forEach(([x, y, mx, my], k) => setTimeout(() => stage.baby(x, y, mx, my, G.grid[y][x]), k * 160));
-  if (kids.length) await wait(kids.length * 160 + 420);
-  const strip = stripTurn(G);
-  if (strip.length) await wait(stage.stick(strip, (x, y) => G.grid[y][x]));
+// What the board puts down on its own may fill a line: it waits, full and gold, for the player's next piece (it goes in
+// that move). hop: a line that just filled hops once, in a wave along it.
+let waitingNow = new Set();
+function waitUI(hop) {
+  const { rows, cols } = fullLines(G.grid);
+  const lines = [...rows.map(r => lineCells('row', r, G.grid)), ...cols.map(c => lineCells('col', c, G.grid))];
+  const fresh = hop ? lines.filter(l => l.some(([x, y]) => !waitingNow.has(y * N + x))) : [];
+  const cells = lines.flat();
+  waitingNow = new Set(cells.map(([x, y]) => y * N + x));
+  stage.waitLines(cells, fresh.flat());
+  if (fresh.length) sfx.snap();
+  stage.rollMark(G.roll?.left > 0 ? G.roll.next : null);
 }
 // The roll drops a tape pipo: it leaves its goal, comes down, rolls the tape onto its cell and goes back up.
 async function rollFall([x, y]) {
@@ -878,27 +1156,35 @@ async function rollFall([x, y]) {
   await stage.rollIn(from.getBoundingClientRect(), x, y, G.grid[y][x], () => { from.classList.remove('away'); restart(from, 'gulp'); });
 }
 // Every goal-based game: notebook levels, the daily challenge and the shapes.
+const levelSeed = (def, day = '') => hashSeed(day + JSON.stringify(def));
 function startPlay(def, src) {
   if (G) forfeit();
-  G = { ...levelState(def), mode: 'level', def, ...src, bestAtStart: best, recorded: true };
+  // A new attempt at a notebook level replaces the one left halfway.
+  if (src.src === 'book' && !src.dev) localStorage.removeItem(LEVEL_SAVE);
+  // Seeds: the board comes from the level's design (the same every time); the rest is new with every attempt, except the
+  // daily challenge, the same for everyone that day. src.seed fixes it (tests and the lab).
+  const seed = { level: levelSeed(def, src.day), attempt: src.seed ?? (src.day ? hashSeed('daily:' + src.day) : newSeed()) };
+  // Gifts are rare: from the level that brings them in on, one at most per level, in a piece, and only until it is won
+  // (a level already won gives no more: its wrapped pipos come plain).
+  const won = isBeaten(src), gifts = src.src === 'book' && levelNumber(src.book, src.level) > GIFT_FROM && !won ? GIFTS : 0;
+  const helps = helpsAt(src.src === 'book' ? levelNumber(src.book, src.level) : 0);
+  G = { ...levelGame(def, seed, { gifts, won, helps }), def, ...src, opts: { gifts, won, helps }, bestAtStart: best, recorded: true };
   const stay = !$('#game').classList.contains('hide');
   G.helpsAt = { ...bag() };
-  // A level already won gives no more gifts: its wrapped pipos come plain.
-  if (beaten()) G.grid.flat().forEach(c => { if (c) delete c.gift; });
   begin(); freshTray();
   const intro = def.intro || (def.shape ? 'shape' : null), g = G;
   // The new mechanic is explained once the board and the pieces have come in.
   // Test mode shows it every time and remembers nothing.
-  if (intro && (src.dev || !seen['intro-' + intro])) { if (!src.dev) markSeen('intro-' + intro); setTimeout(() => { if (G === g && !over) introCard(intro); }, stay ? 1300 : 650); }
+  if (intro && (src.dev || !seen['intro-' + intro]) && !lab.quiet?.()) { if (!src.dev) markSeen('intro-' + intro); setTimeout(() => { if (G === g && !over) introCard(intro); }, stay ? 1300 : 650); }
 }
 // A notebook level won before (test mode plays every level as new, to try its gifts).
-const beaten = () => G.src === 'book' && !G.dev && (progress[BOOKS[G.book].id]?.[G.level] || 0) > 0;
+const isBeaten = src => src.src === 'book' && !src.dev && (progress[BOOKS[src.book].id]?.[src.level] || 0) > 0;
 const startLevel = (b, i, dev = false) => startPlay(bookLevels(BOOKS[b])[i], { src: 'book', book: b, level: i, dev });
 const startDaily = () => startPlay(dailyLevel(), { src: 'daily', day: dayKey() });
 const again = () => G.src === 'book' ? startLevel(G.book, G.level, G.dev) : startDaily();
 
 async function winLevel() {
-  over = true; G.won = true; keepHelps(); trail('ganó ' + $('#title').textContent);
+  over = true; G.won = true; keepHelps(); if (G.src === 'book' && !G.dev) localStorage.removeItem(LEVEL_SAVE); trail('ganó ' + $('#title').textContent);
   const stars = starsFor(G, G.def), where = $('#title').textContent;
   let title = G.boss ? '¡Jefe vencido!' : '¡Nivel listo!', go = null;
   if (G.dev) {
@@ -915,6 +1201,7 @@ async function winLevel() {
     if (!dailyDone.includes(G.day)) { dailyDone.push(G.day); store('pipo-daily', dailyDone); }
     title = '¡Reto listo!';
   }
+  if (G.boss) await bossBeaten();
   sfx.record(); haptic.record();
   await wait(450);
   victory(board, title);
@@ -942,15 +1229,18 @@ const NAMES = { r: ['rojo', 'rojos'], o: ['naranja', 'naranjas'], y: ['amarillo'
 function missing() {
   const g = G.goals.find(g => g.have < g.need); if (!g) return 'Te faltó poquito';
   const n = g.need - g.have, one = n === 1;
-  if (g.kind === 'boss') return `A ${G.def.name} le quedaba ${n} de vida`;
+  if (g.kind === 'boss') return `A ${G.def.name} le quedaba ${n} de resistencia`;
+  if (g.kind === 'combo') return `¡Te faltó llegar al combo ×${g.need}!`;
   const what = g.kind === 'color' || g.kind === 'tab' ? NAMES[g.c][one ? 0 : 1] + (g.kind === 'tab' ? ' en la etiqueta' : '')
     : g.kind === 'old' ? (one ? 'pipo con diurex' : 'pipos con diurex') : g.kind === 'rescue' ? (one ? 'caja' : 'cajas')
     : g.kind === 'star' ? (one ? 'estrella' : 'estrellas') : g.kind === 'tape' ? (one ? 'pipo de diurex' : 'pipos de diurex')
-    : g.kind === 'big' ? (one ? 'grandote' : 'grandotes') : g.kind === 'mom' ? (one ? 'mamá' : 'mamás') : (one ? 'línea' : 'líneas');
+    : g.kind === 'big' ? (one ? 'grandote' : 'grandotes') : g.kind === 'mom' ? (one ? 'mamá' : 'mamás')
+    : g.kind === 'pure' ? (one ? 'línea pura' : 'líneas puras') : (one ? 'línea' : 'líneas');
   return `¡Te ${one ? 'faltó' : 'faltaron'} ${n} ${what}!`;
 }
 async function loseLevel(why) {
   over = true; trail('perdió ' + $('#title').textContent);
+  if (G.src === 'book' && !G.dev) localStorage.removeItem(LEVEL_SAVE);
   sfx.over(); haptic.over();
   scare();
   const lost = forfeit();
@@ -1017,18 +1307,17 @@ async function swapTo(start, keepTitle = false) {
     : [{ transform: 'none', opacity: 1 }, { transform: 'scale(0.4)', opacity: 0 }], { duration: 260, ...ease }));
   stage.shrinkAll();
   board.querySelectorAll('.tab').forEach(t => outs.push(t.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-10px) rotate(-20deg) scale(0.8)', opacity: 0 }], { duration: 260, ...ease })));
+  if (!keepTitle && $('#hud').classList.contains('boss') && !calm()) await bossTapesOff();
   const peel = keepTitle ? null : titleOut();
-  // No helps left: Mochi takes the helps bar away.
-  const bar = G?.helpsOn && !held().length ? barOut() : null;
-  await Promise.race([wait(560), skip]); await peel; await bar;
+  await Promise.race([wait(560), skip]); await peel;
   outs.forEach(a => a.cancel());
   card.getAnimations().forEach(a => a.cancel());
   // The new level's colors fade in rather than switch at once.
   document.documentElement.classList.add('recolor');
   setTimeout(() => document.documentElement.classList.remove('recolor'), 600);
   start();
-  $('#helps').getAnimations().forEach(a => a.cancel());
-  if (!calm()) parts().forEach((el, k) => go(el.animate([{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+  // (What waits hidden for its own entrance, the boss's face, is left out.)
+  if (!calm()) parts().filter(el => el.style.opacity !== '0').forEach((el, k) => go(el.animate([{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }],
     { duration: 380, delay: 40 + k * 60, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' })));
   swapping = false;
   // Mochi still brings the new tag after this; the tap keeps working until he is gone.
@@ -1053,19 +1342,22 @@ $('#overlay').addEventListener('click', e => { if (closable && e.target === e.cu
 // A line that takes a gift pipo gives a help. Helps are kept (in test mode only while the page is open) and wait in a
 // bar under the tray, each with its count: Deshacer (the last piece goes back), Arcoíris (a pipo of every color, put it
 // anywhere) and Multipipo (2 more pieces). Only in levels.
-const HELP_KINDS = ['undo', 'rainbow', 'more'], HELPS = 'pipo-helps';
+const HELPS = 'pipo-helps';
 const helps = load(HELPS, {}), devHelps = {};
 const bag = () => G?.dev ? devHelps : helps;
 const held = () => HELP_KINDS.filter(k => bag()[k] > 0);
 // Gifts come in the pieces from the level that brings them in on (that level has its own, more).
-const GIFTS = 0.04, GIFT_FROM = BOOKS.flatMap(bk => bookLevels(bk)).findIndex(d => d.intro === 'gift') + 1;
+const GIFTS = P.gift.chance, GIFT_FROM = BOOKS.flatMap(bk => bookLevels(bk)).findIndex(d => d.intro === 'gift') + 1;
 // The «?» goes away in a puff when the last help is used (the bar stays until the level changes) and pops back with the
 // next one.
+// A help that runs out goes in a puff; the «?» goes with it, quietly, after the last one.
 function helpsUI() {
   $('#helps').classList.toggle('hide', !G?.helpsOn);
-  $('#hslots').innerHTML = held().map(k => `<button class="hslot" data-k="${k}" aria-label="${INTROS[k][0]}">${helpEl(k)}<b>${bag()[k]}</b></button>`).join('');
+  const puffed = G?.helpsOn && !calm() ? [...document.querySelectorAll('.hslot')].filter(e => !(bag()[e.dataset.k] > 0)) : [];
+  puffed.forEach(e => puff(e));
+  $('#hslots').innerHTML = held().map(k => `<button class="hslot" data-k="${k}" aria-label="${CATALOG[k].name}">${helpEl(k)}<b>${bag()[k]}</b></button>`).join('');
   const ask = $('#hask'), none = !held().length, shown = G?.helpsOn && !calm();
-  if (none && !ask.classList.contains('gone')) { if (shown) puff(ask); ask.classList.add('gone'); }
+  if (none && !ask.classList.contains('gone')) { if (shown) puff(ask, !puffed.length); ask.classList.add('gone'); }
   else if (!none && ask.classList.contains('gone')) { ask.classList.remove('gone'); if (shown) animOnce(ask, 'enter', 1400); }
 }
 // Helps won in a level are only yours once it is won: losing it (or leaving it, or starting it over) takes back what it
@@ -1082,25 +1374,36 @@ function forfeit() {
   return lost;
 }
 function spend(k) { bag()[k]--; keepHelps(); helpsUI(); }
-function refund(k) { bag()[k] = (bag()[k] || 0) + 1; keepHelps(); helpsUI(); restart($(`.hslot[data-k="${k}"]`), 'gulp'); }
+// A help that comes back after it had run out comes back with a puff, as when it was won.
+function refund(k) {
+  const fresh = !(bag()[k] > 0);
+  bag()[k] = (bag()[k] || 0) + 1; keepHelps(); helpsUI();
+  const slot = $(`.hslot[data-k="${k}"]`);
+  restart(slot, 'gulp');
+  if (fresh && !calm()) puff(slot);
+}
 const canHelp = () => isLevel() && !over && !busy && !drag && !swapping && $('#overlay').classList.contains('hide');
 // The rainbow is dragged out of the bar like a piece; the other two work with a tap.
 $('#hslots').addEventListener('pointerdown', e => {
   const b = e.target.closest('.hslot');
+  if (b?.dataset.k === 'rainbow' && canHelp() && tool) toolOff();
   if (b?.dataset.k === 'rainbow' && canHelp()) startDrag(e, -1, { shape: [[0, 0]], c: '#a98be6', cells: [{ rainbow: true }] });
 });
 $('#hslots').addEventListener('click', e => {
   const b = e.target.closest('.hslot');
   if (!b || !canHelp()) return;
-  if (b.dataset.k === 'undo') useUndo(b);
-  if (b.dataset.k === 'more') useMore(b);
+  const k = b.dataset.k, toolKind = k === 'rotate' || k === 'scissors';
+  const same = tool?.kind === k;
+  if (tool) toolOff();
+  if (k === 'undo') useUndo(b);
+  if (k === 'more') useMore(b);
+  if (toolKind) { tap(); if (!same) toolOn(b, k); }
 });
 $('#hask').onclick = () => { if (!canHelp() || !held().length) return; tap(); introCard(held(), 0); };
 // A box in client coordinates, as a place inside the game screen.
 const inGame = r => { const g = $('#game').getBoundingClientRect(); return { x: r.left - g.left, y: r.top - g.top, w: r.width, h: r.height }; };
 // The last move (G.last), so Deshacer can take back just that: { kind: 'piece' | 'rainbow' | 'more', snap: the game
 // before it, gained: helps its gifts gave }.
-const snapshot = () => structuredClone({ grid: G.grid, tray: G.tray, movesLeft: G.movesLeft, goals: G.goals, combo: G.combo, sinceClear: G.sinceClear, score: G.score, boss: G.boss, roll: G.roll, strips: G.strips });
 // Deshacer: the tile shows over the board and turns back, and only the last move goes back. A piece: what it did on the
 // board shrinks away and what was there comes back, the piece goes back to the tray, the goals, points and pieces left
 // are as they were, and a help its gift gave is taken back. A rainbow: the same, and the rainbow goes back to the bar.
@@ -1113,27 +1416,28 @@ async function useUndo(b) {
   const fx = helpShow('undo', [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.22 }, { transform: 'rotate(-360deg)', offset: 0.75 }, { transform: 'rotate(-360deg) scale(0.6)', opacity: 0 }], 1000);
   if (last.kind === 'more') {
     await wait(500);
-    G.movesLeft -= 2; bagUI(); refund('more');
+    undo(G, last.snap); bagUI(); refund('more');
   } else {
     const u = last.snap, changed = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (JSON.stringify(G.grid[y][x]) !== JSON.stringify(u.grid[y][x])) changed.push([x, y]);
     changed.forEach(([x, y], k) => stage.move(x, y, 'gone', { delay: 200 + k * 25 }));
     await wait(560 + changed.length * 25);
-    Object.assign(G, u);
+    undo(G, u); waitUI(false);
     changed.forEach(([x, y], k) => drawCell(x, y, G.grid[y][x] ? { born: true, delay: k * 25 } : null));
-    if (last.kind === 'piece') { renderTray(true); sfx.tray(); } else refund('rainbow');
+    if (last.kind === 'piece') { renderTray(true); sfx.tray(); if (last.used) refund(last.used); } else refund('rainbow');
     for (const k of last.gained) if (bag()[k] > 0) spend(k);
     goalsUI(); bagUI(true); crowdUI();
     if (G.boss) bossUI();
   }
   await fx;
-  busy = false;
+  busy = false; save();
 }
 // Multipipo: the tile jumps out of the bar and flies into the pieces left, which go up by two.
 async function useMore(b) {
   busy = true; tap();
   const from = b.getBoundingClientRect(), to = $('#pieces').getBoundingClientRect();
-  spend('more'); G.last = { kind: 'more' };
+  G.last = { kind: 'more', snap: snapshot(G) };
+  spend('more'); addMore(G);
   const el = document.createElement('div'); el.className = 'gift-fx'; el.innerHTML = helpEl('more');
   const t = el.firstChild, a = inGame(from);
   Object.assign(t.style, { position: 'absolute', left: a.x + 'px', top: a.y + 'px', fontSize: a.w + 'px' });
@@ -1142,9 +1446,9 @@ async function useMore(b) {
   if (!calm()) await t.animate([{ transform: 'none' }, { transform: 'translateY(-40px) scale(1.6)', offset: 0.35 }, { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0.6 }],
     { duration: 760, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }).finished;
   el.remove();
-  G.movesLeft += 2; bagUI(); sfx.count(8); haptic.snap();
+  bagUI(); sfx.count(8); haptic.snap();
   floatPts(to.left + to.width / 2, to.top, '+2');
-  busy = false;
+  busy = false; save();
 }
 // A help tile big over the middle of the board, playing frames; resolves when it is gone.
 function helpShow(kind, frames, ms) {
@@ -1156,9 +1460,10 @@ function helpShow(kind, frames, ms) {
   return t.animate(calm() ? { opacity: [0, 1, 0] } : frames, { duration: ms, easing: EASE_OUT }).finished.then(() => el.remove());
 }
 // Gifts: each one opens in turn.
-async function giftsOpen(list) {
-  for (const [x, y] of list) {
-    const kind = HELP_KINDS[Math.floor(Math.random() * HELP_KINDS.length)];
+// kinds: the help each one brings (the engine picked them).
+async function giftsOpen(list, kinds) {
+  for (const [k, [x, y]] of list.entries()) {
+    const kind = kinds[k];
     G.last?.gained?.push(kind);
     await giftOpen(x, y, kind);
   }
@@ -1186,19 +1491,19 @@ async function giftOpen(x, y, kind) {
     // Out of its square along an arc, turning once, onto the middle of the board.
     const fx = c.x + c.w / 2 - mid.x, fy = c.y + c.h / 2 - mid.y;
     await at(box, [{ transform: `translate(${fx}px, ${fy}px) scale(0.25) rotate(-200deg)` }, { transform: `translate(${fx * 0.4}px, ${fy * 0.4 - 90}px) scale(0.8) rotate(-60deg)`, offset: 0.55 },
-      { transform: 'none' }], 520, { easing: 'cubic-bezier(0.3, 0, 0.4, 1)' }).finished;
+      { transform: 'none' }], 440, { easing: 'cubic-bezier(0.3, 0, 0.4, 1)' }).finished;
     sfx.place(); haptic.place();
-    await at(pack, [{ transform: 'scale(1.16, 0.8)' }, { transform: 'scale(0.94, 1.08)', offset: 0.45 }, { transform: 'none' }], 300).finished;
-    // Three shakes, each harder, with a little hop, the light getting out.
-    for (const [k, a] of [[0, 5], [1, 8], [2, 12]]) {
+    await at(pack, [{ transform: 'scale(1.16, 0.8)' }, { transform: 'scale(0.94, 1.08)', offset: 0.45 }, { transform: 'none' }], 220).finished;
+    // Two quick shakes, the second harder, with a little hop, the light getting out (Mau: it took too long to open).
+    for (const [k, a] of [[1, 8], [2, 12]]) {
       sfx.count(3 + k * 2); haptic.snap();
       at(glow, [{ transform: `scale(${0.3 + k * 0.15})`, opacity: 0.25 + k * 0.2 }, { transform: `scale(${0.4 + k * 0.15})`, opacity: 0.35 + k * 0.25 }], 300, { easing: 'ease-out' });
       await at(pack, [{ transform: 'none' }, { transform: `translateY(-${6 + k * 4}px) rotate(-${a}deg) scale(${1 + k * 0.03})` }, { transform: `translateY(-${4 + k * 3}px) rotate(${a}deg) scale(${1 + k * 0.03})` },
-        { transform: `rotate(-${a / 2}deg)` }, { transform: 'none' }], 300, { easing: 'ease-in-out' }).finished;
-      await wait(110 - k * 40);
+        { transform: `rotate(-${a / 2}deg)` }, { transform: 'none' }], 230, { easing: 'ease-in-out' }).finished;
+      await wait(40);
     }
     // It squats, then bursts open.
-    await at(pack, [{ transform: 'none' }, { transform: 'scale(1.12, 0.84)' }], 140, { easing: 'ease-in' }).finished;
+    await at(pack, [{ transform: 'none' }, { transform: 'scale(1.12, 0.84)' }], 110, { easing: 'ease-in' }).finished;
     sfx.pure(); haptic.clear(2);
     at(pack, [{ transform: 'scale(1.12, 0.84)' }, { transform: 'scale(0.92, 1.1)', offset: 0.35 }, { transform: 'none' }], 380);
     at(lid, [{ transform: 'none', opacity: 1 }, { transform: 'translate(70px, -170px) rotate(160deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(90px, -150px) rotate(220deg)', opacity: 0 }], 700, { easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' });
@@ -1209,21 +1514,23 @@ async function giftOpen(x, y, kind) {
     const o = box.getBoundingClientRect(), from = { left: o.left + o.width / 2 - 30, top: o.top + 10, width: 60, height: 60 };
     ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8', '#a98be6'].forEach(col => bits(from, col, 5));
     await at(help, [{ transform: 'translateY(10px) scale(0.2) rotate(-20deg)', opacity: 0 }, { transform: 'translateY(-96px) scale(1.3) rotate(6deg)', opacity: 1, offset: 0.6 },
-      { transform: 'translateY(-80px) scale(0.95) rotate(-3deg)', opacity: 1, offset: 0.8 }, { transform: 'translateY(-84px) scale(1.05)', opacity: 1 }], 600).finished;
+      { transform: 'translateY(-80px) scale(0.95) rotate(-3deg)', opacity: 1, offset: 0.8 }, { transform: 'translateY(-84px) scale(1.05)', opacity: 1 }], 480).finished;
     const h = help.getBoundingClientRect();
-    sticker(h.left + h.width / 2, h.top - 36, '¡' + INTROS[kind][0] + '!', { tone: 'gold', tilt: -5, hold: 900 });
+    sticker(h.left + h.width / 2, h.top - 36, '¡' + CATALOG[kind].name + '!', { tone: 'gold', tilt: -5, hold: 900 });
     sfx.record(); haptic.snap();
     box.querySelectorAll('.spark').forEach((sp, k) => at(sp, [{ transform: 'scale(0) rotate(0deg)', opacity: 1 }, { transform: 'scale(1.1) rotate(90deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
       520, { delay: k * 70, easing: 'ease-out' }));
     at(help, [{ transform: 'translateY(-84px) scale(1.05)' }, { transform: 'translateY(-84px) scale(1.05) rotate(-7deg)' }, { transform: 'translateY(-84px) scale(1.05) rotate(6deg)' }, { transform: 'translateY(-84px) scale(1.05)' }],
       420, { delay: 120, easing: 'ease-in-out' });
-    await wait(900);
-    // The screen clears, so the bar (and Mochi bringing it) shows.
-    at(pack, { opacity: [1, 0], transform: ['none', 'translateY(30px) scale(0.6)'] }, 300, { easing: 'ease-in' });
-    at(glow, { opacity: [1, 0] }, 300, { easing: 'ease-in' });
-    await at(dim, { opacity: [1, 0] }, 300, { easing: 'ease-in' }).finished;
+    await wait(560);
+    // The screen clears, so the helps show.
+    at(pack, { opacity: [1, 0], transform: ['none', 'translateY(30px) scale(0.6)'] }, 220, { easing: 'ease-in' });
+    at(glow, { opacity: [1, 0] }, 220, { easing: 'ease-in' });
+    await at(dim, { opacity: [1, 0] }, 220, { easing: 'ease-in' }).finished;
   }
-  if (!G.helpsOn) await barIn();
+  // A help the player did not have yet comes in with a puff where it lands.
+  const fresh = !(bag()[kind] > 0);
+  G.helpsOn = true;
   bag()[kind] = (bag()[kind] || 0) + 1;
   keepHelps();
   helpsUI();
@@ -1237,43 +1544,65 @@ async function giftOpen(x, y, kind) {
     help.style.visibility = 'hidden'; layer.append(fly);
     at(box, { opacity: [1, 0] }, 200, { easing: 'ease-in' });
     await fly.animate([{ transform: 'none' }, { transform: `translate(${to.left - h.left}px, ${to.top - h.top}px) scale(${k})` }],
-      { duration: 560, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }).finished;
+      { duration: 440, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }).finished;
   }
   layer.remove();
   slot.style.visibility = ''; n.textContent = bag()[kind]; restart(slot, 'gulp'); sfx.snap(); haptic.snap();
+  if (fresh && !calm()) puff(slot);
 }
-// Mochi and the helps bar. In: the first help of a level, he comes up from the bottom of the screen with the bar and
-// presses it on. Out: changing level with no helps left, he comes up, takes it and goes back down with it.
-const moBelow = bar => {
-  const r = inGame(bar.getBoundingClientRect()), mo = document.createElement('div');
-  mo.className = 'peeler up'; mo.innerHTML = mascotSvg('cheer', 60, MO, wear());
-  mo.style.left = r.x + r.w / 2 - 30 + 'px'; mo.style.top = r.y + r.h - 34 + 'px';
-  $('#game').append(mo);
-  return [mo, innerHeight - bar.getBoundingClientRect().top + 30];
-};
-async function barIn() {
-  G.helpsOn = true; helpsUI();
-  if (calm()) return;
-  const bar = $('#helps'), [mo, down] = moBelow(bar);
-  const rise = { duration: 640, easing: EASE_OUT };
-  bar.animate([{ transform: `translateY(${down}px) rotate(-5deg)` }, { transform: 'translateY(-8px) rotate(-1deg)', offset: 0.6 }, { transform: 'scale(1.03, 0.92)', offset: 0.78 }, { transform: 'none' }], rise);
-  await mo.animate([{ transform: `translateY(${down}px)` }, { transform: 'translateY(-8px)', offset: 0.6 }, { transform: 'translateY(4px)', offset: 0.78 }, { transform: 'none' }], rise).finished;
-  sfx.place(); haptic.place();
-  await mo.animate([{ transform: 'none' }, { transform: `translateY(${down}px)` }], { duration: 340, easing: EASE_IN, fill: 'forwards' }).finished;
-  mo.remove();
+// Girar and Tijeras: the coin stands up, the board fades back and the tray gets a ring (the pieces down there are the
+// ones it works on). Each tap on a piece turns it a quarter turn (Girar) or opens it at its next cut (Tijeras; after the
+// last cut it is whole again), on the screen only until it is put down. One piece at a time: tapping another one puts
+// the first back as it was. It is spent when the turned piece, or the first half, goes on the board; tapping the coin
+// again, or using another help, puts it back and spends nothing.
+function toolOn(b, kind) {
+  tool = { kind, i: -1, k: 0 };
+  b.classList.add('on'); $('#game').classList.add('tool'); sfx.pick(); haptic.snap();
+  // A pill on the tray's top edge says what to do, with the help's own color in its icon, and a few sparkles pop once.
+  $('#sheet').insertAdjacentHTML('beforeend', `<div class="toolcue" aria-live="polite"><span class="pill"><i class="ic ${kind}">${iconSvg(kind === 'rotate' ? 'turn' : 'scissors', 22)}</i>`
+    + `<b></b></span>${'<i class="spark"></i>'.repeat(4)}</div>`);
+  toolCue();
 }
-async function barOut() {
-  const bar = $('#helps');
-  if (calm()) return bar.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' }).finished;
-  const [mo, down] = moBelow(bar);
-  await go(mo.animate([{ transform: `translateY(${down}px)` }, { transform: 'none' }], { duration: 300, easing: EASE_OUT })).finished;
-  // The bar's corner lifts as he takes it, then both go down.
-  const pull = { duration: 400, easing: EASE_IN, fill: 'forwards' };
-  go(bar.animate([{ transform: 'none' }, { transform: 'rotate(3deg)', offset: 0.3 }, { transform: `translateY(${down}px) rotate(6deg)` }], pull));
-  await go(mo.animate([{ transform: 'none' }, { transform: 'translateY(4px)', offset: 0.3 }, { transform: `translateY(${down}px)` }], pull)).finished;
-  mo.remove();
+// The pill's words follow what is next: pick a piece; once it is turned or cut, take it to the board.
+function toolCue() {
+  const b = $('.toolcue:not(.out) b'); if (!b || !tool) return;
+  const t = tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
+    : (tool.k ? 'Arrastra una mitad al tablero' : 'Toca donde quieras cortar');
+  if (b.textContent && b.textContent !== t) restart(b.parentNode, 'swap');
+  b.textContent = t;
 }
-
+// A tap anywhere off the tray and the coins puts the tool down, and everything looks as it was.
+addEventListener('pointerdown', e => { if (tool && !drag && !e.target.closest('#tray, #hslots, .toolcue')) { toolOff(); tap(); } }, true);
+function toolOff(show = true) {
+  const was = tool; tool = null;
+  document.querySelectorAll('.hslot.on').forEach(e => e.classList.remove('on')); $('#game').classList.remove('tool');
+  // The pill and its sparkles shrink away instead of vanishing.
+  document.querySelectorAll('.toolcue:not(.out)').forEach(e => { e.classList.add('out'); calm() ? e.remove() : setTimeout(() => e.remove(), 220); });
+  if (!show || !was?.k || !G) return;
+  renderTray();
+  if (was.kind === 'rotate') stage.pieceTurn(was.i, was.k * 90);
+}
+// x, y: where the tap was. Tijeras cut where it is: along the line between squares nearest to the finger (between two
+// columns or two rows, only where both halves stay whole); a tap on a piece already cut puts it back together.
+function toolTap(i, x, y) {
+  if (!tool) return;
+  const p = G.tray[i], rotate = tool.kind === 'rotate', options = rotate ? null : cuts(p || { shape: [] });
+  if (!p || (rotate ? !turns(p) : !options.length)) { sfx.no(); haptic.no(); stage.pieceShake(i); return; }
+  const other = tool.i >= 0 && tool.i !== i && tool.k ? { ...tool } : null;
+  if (rotate) tool = { ...tool, i, k: tool.i === i ? (tool.k + 1) % 4 : 1 };
+  else if (tool.i === i && tool.k) tool = { ...tool, k: 0, cut: null };
+  else {
+    const r = stage.pieceRect(i), [w, h] = dims(p.shape);
+    const line = c => { const v = Math.max(...c.part.map(k => p.shape[k][c.axis])) + 1; return c.axis === 0 ? Math.abs(r.left + v * r.width / w - x) : Math.abs(r.top + v * r.height / h - y); };
+    tool = { ...tool, i, k: 1, cut: options.reduce((a, b) => line(b) < line(a) ? b : a) };
+  }
+  renderTray();
+  if (other?.kind === 'rotate') stage.pieceTurn(other.i, other.k * 90);
+  if (rotate) stage.pieceTurn(i, -90);
+  else if (tool.k) { stage.pieceSnip(i); sfx.rip(); }
+  toolCue();
+  sfx.snap(); haptic.snap();
+}
 // ---------- Tutorial ----------
 // Four guided moves on a sample board; it can be skipped. First a piece of three on an empty board, floating in the
 // middle, to show it goes anywhere (free); then the piece only goes into its hole, so nobody gets stuck.
@@ -1291,7 +1620,7 @@ let hint = null;
 
 function startTutorial(step = 0) {
   const t = TUTORIAL[step];
-  G = { ...levelState({ moves: 99, board: t.board, goals: [] }), mode: 'tutorial', step, at: t.at, free: t.free, bestAtStart: best, recorded: true };
+  G = { ...levelGame({ moves: 99, board: t.board, goals: [] }, { level: step, attempt: step }), mode: 'tutorial', step, at: t.at, free: t.free, bestAtStart: best, recorded: true };
   G.tray = [null, { ...t.piece, cells: t.piece.shape.map(() => ({ c: t.piece.c })) }, null];
   begin(); renderTray(true);
   if (step > 0) tutor('idle');
@@ -1362,34 +1691,12 @@ function pawHint() {
 }
 function stopHint() { if (!hint) return; hint.layer.remove(); stage.target([]); hint = null; }
 // Card that explains a mechanic the first time it shows up. [title, text, sample cells]
-const INTROS = {
-  color: ['Junta pipos', 'Despega los pipos del color que pide arriba. Tus piezas se acaban: cuéntalas arriba a la derecha.', [{ c: 'r' }, { c: 'r' }, { c: 'r' }]],
-  lines: ['Líneas', 'Cada fila o columna que llenas cuenta. Si haces varias de un jalón, cuentan todas.', 'lines'],
-  tab: ['Etiquetas', 'Señalan una fila o una columna. Despega ahí pipos de su color hasta que su número llegue a cero.', 'tab'],
-  old: ['Pipos con diurex', 'Están pegados con 2 tiras de diurex. Cada línea que los toca les quita una; sin tiras quedan libres y se quedan en el tablero.', [{ old: 2 }, { old: 1 }]],
-  layers: ['Doble capa', 'Debajo hay otro pipo. Cada línea despega solo el de arriba.', [{ c: 'b', layers: ['y'] }, { c: 'r', layers: ['g', 'o'] }]],
-  rescue: ['Cajas', 'Una línea les quita la cinta y se abren. Adentro puede haber cualquier pipo, o nada.', [{ crate: 1 }, { crate: 1 }]],
-  gum: ['Chicle', 'Al despegarse se lleva a sus vecinos de su mismo color.', [{ c: 'g' }, { c: 'g', gum: true }, { c: 'g' }]],
-  boss: ['Jefe', 'Cada pocos turnos escupe grumos al tablero. Despega pipos para bajarle la vida.', [{ blob: true }, { blob: true }]],
-  star: ['Estrellas', 'Despega los pipos estrella. También llegan dentro de tus piezas.', [{ c: 'b', star: true }, { c: 'y', star: true }]],
-  arrow: ['Flechas', 'Al despegarse, la de lados se lleva toda su fila y la de arriba y abajo, toda su columna.', [{ c: 'o', arrow: 'h' }, { c: 'b', arrow: 'v' }]],
-  roll: ['Rollo de diurex', 'Cada pieza que pones baja el rollo y pega un pipo de diurex. Despégalos todos.', [{ c: 'g', tape: true }, { c: 'r', tape: true }, { c: 'y', tape: true }]],
-  big: ['Grandote', 'Ocupa 2×2. Solo se despega si limpias sus dos filas o sus dos columnas de un jalón. Puede estar en el tablero o llegar en tus piezas.', [{ c: 'o', big: [0, 0] }]],
-  painter: ['Pintor', 'Al ponerlo pinta de su color a los ocho pipos de alrededor. Úsalo para armar filas de un color.', [{ c: 'g' }, { c: 'b', painter: true }, { c: 'r' }]],
-  rush: ['Prisa', 'Su número baja con cada pieza que pones. Si llega a cero, queda pegado con diurex.', [{ c: 'g', rush: 3 }, { c: 'r', rush: 1 }]],
-  strip: ['Cinta', 'Cada pocas piezas se pega sola una tira de cinta de 1 a 4 casillas. No tiene color. Una línea la quita, pero no cuenta como línea.', 'strip'],
-  gift: ['Regalos', 'Despega un pipo regalo con una línea y te da una ayuda. Se guardan abajo, y las que ganes en un nivel son tuyas cuando lo ganas.', [{ c: 'r', gift: true }, { c: 'b', gift: true }]],
-  undo: ['Deshacer', 'Regresa tu último movimiento: la última pieza que pusiste o la última ayuda que usaste.', 'help'],
-  rainbow: ['Arcoíris', 'Un pipo de todos los colores. Arrástralo a cualquier casilla: en una línea cuenta como el color que más tenga.', 'help'],
-  more: ['Multipipo', 'Te da 2 piezas más.', 'help'],
-  mom: ['Mamá pipo', 'Cada 2 piezas pone un bebé a su alrededor. Los bebés no se despegan con líneas: se van todos cuando despegas a su mamá.', [{ c: 'r', mom: 2 }, { c: 'r', baby: [0, 0] }]],
-  shape: ['Tablero con figura', 'Los huecos de afuera no cuentan: una fila se despega cuando sus casillas están llenas.', null],
-};
 // What a level uses, its own new mechanic first: the «?» button shows these cards again.
 function mechanics(def) {
   const k = new Set(def.intro ? [def.intro] : []);
-  for (const g of def.goals || []) if (INTROS[g.kind]) k.add(g.kind);
-  for (const s in def.stickers || {}) if (INTROS[s]) k.add(s);
+  // (A boss's card is its intro: the boss goal itself is Grumo's card, not Urraca's or Cucú's.)
+  for (const g of def.goals || []) if (g.kind !== 'boss' && CATALOG[g.kind]?.text) k.add(g.kind);
+  for (const s in def.stickers || {}) if (CATALOG[s]?.text) k.add(s);
   const rows = (def.board || []).join('');
   if (rows.includes('O')) k.add('old');
   if (rows.includes('X')) k.add('rescue');
@@ -1410,8 +1717,8 @@ $('#help').onclick = askAgain;
 // keys: one card, or a list shown one after another («Siguiente», then «Entendido»).
 function introCard(keys, at = 0) {
   if (typeof keys === 'string') keys = [keys];
-  const [title, text] = INTROS[keys[at]], more = at < keys.length - 1;
-  let cells = INTROS[keys[at]][2];
+  const { name: title, text } = CATALOG[keys[at]], more = at < keys.length - 1;
+  let cells = CATALOG[keys[at]].art;
   // No close cross: «Entendido» is the way out. A sticker with its bottom right corner peeled over.
   modal({ title, body: `<div class="intro-art"></div><p class="intro-txt">${text}</p>`,
     buttons: [more ? { text: 'Siguiente', cls: 'go', fn: () => introCard(keys, at + 1) } : { text: 'Entendido', cls: 'go', fn: () => {} }] });
@@ -1425,7 +1732,7 @@ function introCard(keys, at = 0) {
   // Masking tape: one strip of three squares, a little crooked.
   if (cells === 'strip') { art.innerHTML = '<div class="intro-strip"><i></i></div>'; return; }
   // Lines: the goal's own little board. A help: its tile.
-  if (cells === 'lines') { art.append(goalIcon({ kind: 'lines' })); return; }
+  if (cells === 'lines' || cells === 'pure' || cells === 'combo') { art.append(goalIcon({ kind: cells })); return; }
   if (cells === 'help') { art.innerHTML = helpEl(keys[at]); return; }
   if (!cells) { art.innerHTML = shapeMini(SHAPES[G.def.shape] || G.def.board, 12, 'color'); return; }
   cells.forEach((c, k) => { const s = document.createElement('div'); s.className = 'intro-cell'; const pp = pipoEl(c); s.append(pp); art.append(s); pp.style.animationDelay = k * 120 + 'ms'; pp.classList.add('in'); });
@@ -1436,7 +1743,6 @@ function showSettings() {
   modal({ title: 'Ajustes', close: true, cls: 'settings', body: `
     <button class="set-row" id="set-tutorial" style="--b:var(--blue);--bd:var(--blue-d)"><span class="ri">${iconSvg('help', 28)}</span><span><b>Cómo se juega</b><small>Repite el tutorial</small></span></button>
     <button class="set-row" id="set-reset" style="--b:var(--red);--bd:var(--red-d)"><span class="ri">${iconSvg('trash', 26)}</span><span><b>Empezar de cero</b><small>Borra niveles, récord y retos</small></span></button>
-    ${devOn ? `<button class="set-row" id="set-dev" style="--b:var(--grey);--bd:var(--grey-d)"><span class="ri">${iconSvg('play', 26)}</span><span><b>Pruebas</b><small>Mecánicas y niveles sin guardar nada</small></span></button>` : ''}
     <div class="set-confirm" id="set-confirm"><p>Esto no se puede deshacer.</p><div class="btns"><button class="btn grey" id="set-cancel">Cancelar</button><button class="btn red" id="set-wipe">Borrar todo</button></div></div>` });
   // Eight taps in a row on the title turn test mode on or off (as in the solitaire).
   let taps = 0, last = 0;
@@ -1444,9 +1750,10 @@ function showSettings() {
     const now = performance.now(); taps = now - last < 600 ? taps + 1 : 1; last = now;
     if (taps < 8) return;
     devOn = !devOn; devOn ? localStorage.setItem(DEV, 1) : localStorage.removeItem(DEV); alive();
+    if (devOn) loadLab();
+    if (!G) homeUI();
     showSettings();
   };
-  $('#set-dev')?.addEventListener('click', () => { tap(); showDev(); });
   $('#set-tutorial').onclick = () => {
     tap(); closeModal();
     for (const k of Object.keys(seen)) delete seen[k];
@@ -1456,7 +1763,7 @@ function showSettings() {
   $('#set-reset').onclick = () => { tap(); $('#set-confirm').classList.add('on'); restart($('#set-confirm'), 'hop-in'); };
   $('#set-cancel').onclick = () => { tap(); $('#set-confirm').classList.remove('on'); };
   $('#set-wipe').onclick = () => {
-    for (const k of ['pipo-save', 'pipo-best', 'pipo-progress', 'pipo-seen', 'pipo-daily']) localStorage.removeItem(k);
+    for (const k of ['pipo-save', 'pipo-level', 'pipo-best', 'pipo-progress', 'pipo-seen', 'pipo-daily']) localStorage.removeItem(k);
     location.reload();
   };
 }
@@ -1467,66 +1774,94 @@ let devOn = !!localStorage.getItem(DEV);
 // Every notebook level in play order, by number (1-based).
 const DEV_LEVELS = [null, ...BOOKS.flatMap((bk, b) => bookLevels(bk).map((_, i) => ({ b, i })))];
 function showDev() {
-  // Each mechanic opens the level that introduces it.
+  // Each mechanic opens the level that introduces it. A search box and a chip per type to get there fast; the failures
+  // at the end.
   const mech = devMechs();
   const log = load(LOG, []);
+  // A mechanic whose level is not made yet (a help from level 31 on) shows its number, grey and off.
+  const mechBtn = ([k, n]) => { const there = n < DEV_LEVELS.length; return `<button class="btn ${there ? 'blue' : 'grey'}"${there ? ` data-n="${n}"` : ' disabled'} data-q="${fold(CATALOG[k].name)} ${n}"><span>${CATALOG[k].name}</span><small class="lv">${n}</small></button>`; };
+  const groups = Object.entries(TYPES).filter(([t]) => t !== 'bosses').map(([t, title]) => [t, title, mech.filter(([k]) => CATALOG[k].type === t)]).filter(([, , l]) => l.length);
   modal({ title: 'Pruebas', close: true, cls: 'dev', body: `<p>Nada de aquí cuenta: ni niveles, ni medallas, ni tarjetas vistas.</p>
-    ${log.length ? `<h3>Fallas</h3><ul class="dev-log">${log.map(e => `<li><b>${ago(e.t)}</b> ${e.msg}${e.at ? ` · <i>${e.at}</i>` : ''}</li>`).join('')}</ul><button class="btn grey" id="dev-clear"><span>Borrar fallas</span></button>` : ''}
-    <h3>Mecánicas</h3><div class="dev-mech">${mech.map(([k, n]) => `<button class="btn blue" data-n="${n}"><span>${INTROS[k][0]}</span>${IN_ENDLESS.includes(k) ? '<small class="inf">Infinito</small>' : ''}</button>`).join('')}</div>
-    <h3>Jefes</h3><div class="dev-mech">${BOOKS.map((bk, b) => `<button class="btn grey" data-n="${levelNumber(b, bk.levels.length)}"><span>${bk.boss.name} · ${bk.name}</span></button>`).join('')}</div>` });
+    <input class="dev-find" type="search" placeholder="Buscar mecánica o nivel" autocomplete="off" aria-label="Buscar">
+    <div class="dev-chips">${groups.map(([t, title]) => `<button data-to="${t}">${title.split(' ')[0]}</button>`).join('')}<button data-to="bosses">Jefes</button>${log.length ? `<button data-to="log" class="red">Fallas · ${log.length}</button>` : ''}</div>
+    ${groups.map(([t, title, list]) => `<section id="dev-${t}"><h3>${title}</h3><div class="dev-mech">${list.map(mechBtn).join('')}</div></section>`).join('')}
+    <section id="dev-bosses"><h3>${TYPES.bosses}</h3><div class="dev-mech">${BOOKS.map((bk, b) => { const n = levelNumber(b, bk.levels.length); return `<button class="btn grey" data-n="${n}" data-q="${fold(bk.boss.name + ' ' + bk.name)} jefe ${n}"><span>${bk.boss.name}</span><small class="lv">${n}</small></button>`; }).join('')}</div></section>
+    ${log.length ? `<section id="dev-log"><h3>Fallas</h3><ul class="dev-log">${log.map(e => `<li><b>${ago(e.t)}</b> ${e.msg}${e.at ? ` · <i>${e.at}</i>` : ''}</li>`).join('')}</ul><button class="btn grey" id="dev-clear"><span>Borrar fallas</span></button></section>` : ''}` });
+  const card = $('#card'), body = card.querySelector('.body');
   $('#dev-clear')?.addEventListener('click', () => { tap(); localStorage.removeItem(LOG); showDev(); });
-  for (const el of document.querySelectorAll('#card [data-n]')) el.onclick = () => { tap(); const at = DEV_LEVELS[+el.dataset.n]; swapOrStart(() => startLevel(at.b, at.i, true)); };
+  for (const el of card.querySelectorAll('[data-n]')) el.onclick = () => { tap(); const at = DEV_LEVELS[+el.dataset.n]; swapOrStart(() => startLevel(at.b, at.i, true)); };
+  for (const el of card.querySelectorAll('.dev-chips button')) el.onclick = () => { tap(); const h = $('#dev-' + el.dataset.to); body.scrollTo({ top: h.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8, behavior: 'smooth' }); };
+  // Search: by name (without accents) or level number; a heading with nothing left under it hides too.
+  card.querySelector('.dev-find').oninput = e => {
+    const q = fold(e.target.value.trim());
+    for (const b of card.querySelectorAll('[data-q]')) b.hidden = !!q && !b.dataset.q.split(' ').some(w => w.startsWith(q)) && !b.dataset.q.includes(q);
+    for (const sec of card.querySelectorAll('.body section')) sec.hidden = !!q && !sec.querySelector('[data-q]:not([hidden])');
+    card.querySelector('.dev-chips').hidden = !!q;
+  };
 }
+const fold = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Each mechanic with the level that introduces it, in play order: [[key, level number]]. (The bosses go apart.)
-const devMechs = () => Object.keys(INTROS).filter(k => k !== 'boss').map(k => [k, DEV_LEVELS.findIndex(at => at && bookLevels(BOOKS[at.b])[at.i].intro === k)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1]);
-// The mechanics that also come up in Infinito.
-const IN_ENDLESS = ['arrow', 'strip'];
+// A help goes by the level its gifts start bringing it in (from), or the gifts' own level.
+const devMechs = () => Object.keys(CATALOG).filter(k => k !== 'boss').map(k => [k, HELP_KINDS.includes(k) ? CATALOG[k].from || GIFT_FROM : DEV_LEVELS.findIndex(at => at && bookLevels(BOOKS[at.b])[at.i].intro === k)]).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1]);
 // Test mode's own run: the level «Jugar» opens (it moves on as you win, and to any level you open from here).
 const DEV_AT = 'pipo-dev-at';
 const devAt = () => Math.min(DEV_LEVELS.length - 1, Math.max(1, +localStorage.getItem(DEV_AT) || 1));
-const devGo = n => { const at = DEV_LEVELS[n]; if (!at) return; localStorage.setItem(DEV_AT, n); tap(); botOff(); swapOrStart(() => startLevel(at.b, at.i, true)); };
-// Floating test tools in a test level, small in the bottom left corner: previous and next mechanic, a bot that plays
-// on its own, go to a level, the mechanics list.
+const devGo = n => { const at = DEV_LEVELS[n]; if (!at) return; localStorage.setItem(DEV_AT, n); tap(); lab.leave?.(); swapOrStart(() => startLevel(at.b, at.i, true)); };
+// Test mode in a level: one small «Lab» button in the bottom left corner. It opens the test sheet: level by level,
+// mechanic by mechanic, any level, a bot that asks which level to play, PipoLab's tools, the mechanics list, out.
 function devBar() {
   let bar = $('#dev-bar');
-  if (!G?.dev) { bar?.remove(); botOff(); return; }
+  if (!G?.dev) { bar?.remove(); lab.off?.(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'dev-bar'; bar.className = 'dev-bar';
-    bar.innerHTML = '<button data-k="prev" aria-label="Mecánica anterior">‹</button><button data-k="next" aria-label="Mecánica siguiente">›</button>'
-      + '<button data-k="bot" aria-label="Bot">Bot</button><button data-k="go" aria-label="Ir a un nivel">Nº</button><button data-k="mech" aria-label="Mecánicas">Mec</button>';
+    bar.innerHTML = '<button data-k="lab" aria-label="Pruebas">Lab</button>';
     $('#game').append(bar);
-    bar.onclick = e => {
-      const k = e.target.closest('button')?.dataset.k;
-      if (!k || !G?.dev) return;
-      const n = levelNumber(G.book, G.level), ms = devMechs().map(([, m]) => m);
-      if (k === 'next') devGo(ms.find(m => m > n));
-      if (k === 'prev') devGo(ms.filter(m => m < n).pop());
-      if (k === 'bot') { tap(); bot ? botOff() : botOn(); }
-      if (k === 'mech') { tap(); botOff(); showDev(); }
-      if (k === 'go') {
-        tap(); botOff();
-        modal({ title: 'Ir al nivel', close: true, cls: 'dev', body: `<input class="dev-n" id="dev-n" type="number" inputmode="numeric" min="1" max="${DEV_LEVELS.length - 1}" value="${n}">`,
-          buttons: [{ text: 'Ir', cls: 'go', fn: () => devGo(+$('#dev-n').value) }] });
-      }
-    };
+    lab.bar?.(bar);
+    // The Lab window has everything (levels, bots, tools); without PipoLab, the mechanics window.
+    bar.onclick = e => { if (e.target.closest('[data-k="lab"]') && G?.dev) { tap(); lab.panel ? lab.panel() : showDev(); } };
   }
   localStorage.setItem(DEV_AT, levelNumber(G.book, G.level));
-  bar.querySelector('[data-k="bot"]').classList.toggle('on', !!bot);
 }
-// The bot plays to win the level (bot.js plans the tray's pieces), one piece after another, until it is turned off or
-// the level ends.
-let bot = 0;
-function botOn() { bot = 1; $('#dev-bar [data-k="bot"]')?.classList.add('on'); botStep(); }
-function botOff() { bot = 0; $('#dev-bar [data-k="bot"]')?.classList.remove('on'); }
-function botStep() {
-  if (!bot) return;
-  if (!G?.dev || over) return botOff();
-  if (busy || drag || !$('#overlay').classList.contains('hide')) return setTimeout(botStep, 300);
-  const m = botMove(G);
-  if (!m) return botOff();
-  place(m.i, G.tray[m.i], m.x, m.y);
-  setTimeout(botStep, 700);
-}
+// Out of test mode: the test level is left (nothing of it was saved) and home is the real one again.
+function devOff() { lab.off?.(); devOn = false; localStorage.removeItem(DEV); alive(); $('#dev-bar')?.remove(); goHome(); }
+// The level that brings in each level number's mechanic (its intro's name), for the Lab's level tab.
+const devIntro = n => { const at = DEV_LEVELS[n], d = at && bookLevels(BOOKS[at.b])[at.i]; return d ? (d.isBoss ? 'Jefe ' + d.name : CATALOG[d.intro]?.name || '') : ''; };
+// PipoLab (lab/, test mode only): bot, report and replay, quick tools, debug panel. It is not in the repo, so the public
+// game never finds it. It fills in lab's hooks (before and after each move, the test bar, off) and gets labApi.
+const lab = {};
+const labApi = {
+  get G() { return G; },
+  get over() { return over; },
+  // Nothing moving, no modal: a move can go in.
+  idle: () => !!G && !busy && !drag && !over && !swapping && $('#overlay').classList.contains('hide'),
+  place: (i, x, y) => place(i, G.tray[i], x, y),
+  redraw() { drawBoard(false); renderTray(); goalsUI(); if (isLevel()) { bagUI(true); if (G.boss) bossUI(); } waitUI(false); },
+  win: () => winLevel(),
+  lose: why => loseLevel(why),
+  // The same level again, with this attempt seed (the same pieces, the same luck).
+  again: seed => startPlay(G.def, { src: G.src, book: G.book, level: G.level, dev: G.dev, day: G.day, seed }),
+  // A game the lab rebuilt (a replay): on screen as it is.
+  show(state) { G = { ...state, bestAtStart: best, recorded: true }; G.helpsAt = { ...bag() }; begin(); freshTray(); },
+  cellAt: (cx, cy) => { const i = slots.findIndex(el => { const r = el.getBoundingClientRect(); return cx >= r.left && cx < r.right && cy >= r.top && cy < r.bottom; }); return i < 0 ? null : [i % N, Math.floor(i / N)]; },
+  quick: on => { quick = on; stage.setQuick(on); },
+  hint: (cells, c) => stage.target(cells, COLORS[c] || '#fff'),
+  modal, closeModal, tap, CATALOG, P, levelNumber: () => levelNumber(G.book, G.level),
+  // Test mode: to a level by its number; where this one sits among the levels and the mechanics; the mechanics window; out.
+  go: n => devGo(n),
+  nav() {
+    const n = levelNumber(G.book, G.level), ms = devMechs().map(([, m]) => m).filter(m => m < DEV_LEVELS.length);
+    return { n, last: DEV_LEVELS.length - 1, intro: devIntro, mPrev: ms.filter(m => m < n).pop(), mNext: ms.find(m => m > n),
+      boss: m => !!bookLevels(BOOKS[DEV_LEVELS[m].b])[DEV_LEVELS[m].i].isBoss };
+  },
+  mechs: () => showDev(),
+  devOff: () => devOff(),
+  // The helps the player holds (in test mode its own bag, never saved): how many of one, and setting that number.
+  helps: k => bag()[k] || 0,
+  setHelp(k, n) { bag()[k] = Math.max(0, n); G.helpsOn = isLevel() && held().length > 0; helpsUI(); },
+  HELP_KINDS,
+};
+const loadLab = () => import('../lab/lab.js').then(m => m.init(lab, labApi)).catch(() => {});
+if (devOn) loadLab();
 // The crash trail (only in test mode): where the game was and every script error. If Safari kills the page while it is
 // on screen (out of memory, it reloads), the «alive» mark is still there on the next start: that goes in the list too.
 const LOG = 'pipo-log', AT = 'pipo-at', ALIVE = 'pipo-alive';

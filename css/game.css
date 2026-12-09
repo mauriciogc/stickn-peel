@@ -199,17 +199,31 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .fuel:not(:has(.on)) { visibility: hidden; }
 .fuel i { width: 14px; height: 5px; border-radius: 3px; background: #e3e7ed; transition: background 200ms; }
 .fuel i.on { background: var(--hot); }
-/* Goals: an icon and how many are left; the count goes down as each block arrives. Up to four in a row; three or four
-   on a narrow phone go in two rows. */
-.goals { display: flex; align-items: center; gap: 4px 10px; container-type: inline-size; flex: 1; min-width: 0; height: 100%; }
+/* Goals: an icon and how many are left; the count goes down as each block arrives. Up to three in a row (three on a
+   narrow phone go in two rows); four go 2 by 2 and five or six 3 by 2, smaller. With more than three the medal gives
+   up the exact middle: the goals take the room they need and the medal centers in what is left. */
+.goals { display: flex; align-items: center; gap: 4px 10px; container-type: inline-size; flex: 1; min-width: 0; height: 100%; margin-left: 14px; }
 .gv { display: flex; align-items: center; gap: 5px; font-weight: 800; font-size: 22px; line-height: 1; }
 .gv b { font-weight: 800; min-width: 1ch; font-variant-numeric: tabular-nums; }
 .goals.many .gv { font-size: 19px; gap: 4px; }
 .goals.many .gi { transform: scale(0.86); margin: -2px; }
-@container (width < 172px) {
+/* Two or more goals: the goals take the room they need and the medal centers in what is left (centered on the
+   sticker it ran into them). On a narrow phone three go in two rows, two and one. */
+.hud:has(.goals .gv + .gv) { grid-template-columns: max-content 1fr max-content; }
+/* (Every goal starts clear of the sticker's peeled corner: never under the fold.) */
+.goals:has(.gv + .gv) { flex: none; container-type: normal; }
+@media (max-width: 360px) {
   .goals.many { display: grid; grid-template-columns: auto auto; align-content: center; gap: 2px 8px; }
   .goals.many .gv { height: 24px; font-size: 18px; }
 }
+/* They spread with the sticker's width, so the room is shared and none is left over on the right. */
+.goals.lots { display: grid; grid-template-columns: repeat(var(--cols), auto); align-content: center; gap: 3px clamp(7px, calc(var(--bw) * 0.04 - 2px), 16px); flex: none; container-type: normal; }
+.goals.lots .gv { height: 23px; font-size: clamp(17px, calc(var(--bw) * 0.05), 19px); gap: 4px; }
+.goals.lots .gi { transform: scale(0.86); margin: -2px; }
+@media (max-width: 360px) { .goals.lots .gi { transform: scale(0.8); margin: -3px; } }
+/* Five or six: the medal a little smaller, with air before the pieces left. */
+.hud:has(.goals.lots) .mid { padding: 0 16px 0 2px; }
+.hud:has(.goals.lots) .md { scale: 0.86; }
 /* A finished goal stays in its place, dimmed, with a green tick for its number. */
 .gl.ok .gi { opacity: 0.45; }
 .gl.ok b::after { content: ''; display: inline-block; width: 11px; height: 6px; margin: 0 2px; border-left: 4px solid var(--green-d); border-bottom: 4px solid var(--green-d); rotate: -45deg; translate: 0 -4px; }
@@ -221,9 +235,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   background: #fff; color: var(--fg); font-weight: 800; font-size: 13px; line-height: 1; font-style: normal; font-variant-numeric: tabular-nums; rotate: 10deg; box-shadow: 0 1.5px 0 #0000001c, 0 0 0 1px #0000000d; }
 /* Pieces left: three colored squares and the number; at five or fewer the number turns into a red pill. */
 .gi.pcs { display: grid; grid-template-columns: 12px 12px; grid-template-rows: 12px 12px; gap: 2px; width: 26px; height: 26px; place-content: center; }
-.gi.pcs > i { width: 12px; height: 12px; border-radius: 3px; }
+.gi.pcs > i { width: 12px; height: 12px; border-radius: 3px; background: var(--rib); }
+/* (In the screen's dark tone, not in pipo colors: color up here means a goal.) */
 .gi.pcs > i:nth-child(3) { grid-column: 1; }
 .pieces.low b { color: var(--hot); }
+/* Every level: the Endless combo bars under the pieces, in the screen's dark tone (red here reads as running out). */
+.pieces .fuel { bottom: -9px; visibility: visible; }
+.pieces .fuel i.on { background: var(--rib); }
 .gv.tick { animation: tick 420ms var(--ease-out); }
 @keyframes tick { 30% { transform: scale(1.2) rotate(-6deg); } 60% { transform: rotate(4deg); } }
 .gulp { animation: gulp 260ms var(--spring); }
@@ -235,34 +253,69 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gi.pp .pipo { inset: 0; }
 .gi.crate { overflow: hidden; width: 24px; height: 24px; }
 .gi.pp .pipo.taped { overflow: hidden; border-radius: 20%; }
-.gi.lines { display: grid; grid-template-columns: repeat(5, 4.6px); gap: 1.3px; width: 28px; place-content: center; }
-.gi.lines i { width: 4.6px; height: 4.6px; border-radius: 1.4px; background: #e1e5eb; }
+.gi.lines { display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; width: 26px; place-content: center; }
+.gi.lines i { width: 7px; height: 7px; border-radius: 2px; background: #e1e5eb; }
 .gi.blob { width: 18px; height: 18px; background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; }
+.gi.tape { width: 24px; height: 10px; background: #f4dc8c; rotate: -10deg; clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
 /* Sticker roll: drops a star after every piece; the small number is what is left on it. */
 /* The tape roll seen from above: tape wound round a cardboard core (the same drawing that comes down to the board). */
 .gi.roll { border-radius: 50%; background: radial-gradient(circle closest-side, #fff 0 30%, #c49565 31% 46%, #fff 47% 60%, #d6dae1 61% 80%, #f5f6f8 81% 86%, #e4e7ec 87% 99%, #0000 100%); }
 .gi.roll.away { visibility: hidden; }
 /* Boss: its name, its life bar and the turns until it spits (a grumo and the number); its face in the middle. */
 .stat.boss { flex: 1; display: grid; gap: 3px; }
-.stat.boss small { font-weight: 800; font-size: 14px; line-height: 1; color: var(--fg); }
 .spit { display: flex; align-items: center; gap: 5px; font-weight: 800; }
 .spit .gi.blob { width: 16px; height: 16px; }
 .spit b { font-size: 18px; }
-.hp { position: relative; display: block; width: 100%; height: 16px; border-radius: 999px; background: #eceff3; overflow: hidden; }
-.hp i { position: absolute; inset: 0 auto 0 0; background: var(--hot); border-radius: 999px; transition: width 500ms var(--ease-out); }
-.hp b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #fff; text-shadow: 0 1px 0 #00000033; }
-.bface { position: relative; width: 44px; height: 44px; font-size: 44px; }
-.bface.hurt { animation: bhurt 480ms ease-out; }
+.spit.warn b { min-width: 22px; padding: 1px 6px 2px; border-radius: 11px; background: var(--hot); color: #fff; text-align: center; }
+.bface { position: relative; display: grid; place-items: center; width: 66px; height: 66px; margin: -4px 0; }
+.bface svg { display: block; overflow: visible; }
+/* The boss face's die-cut sticker border and its hard shade. */
+.bsvg .brim *, .bsvg .bshade * { fill: #fff; stroke: #fff; stroke-width: 14px; stroke-linejoin: round; stroke-linecap: round; }
+.bsvg .bshade { translate: 0 4px; }
+.bsvg .bshade * { fill: #0000002e; stroke: #0000002e; }
+.bface.hurt { animation: bhurt 520ms ease-out; }
 .bface.acts { animation: bact 600ms ease-out; }
-@keyframes bhurt { 20% { transform: translateX(-5px) rotate(-8deg) scale(0.9); } 50% { transform: translateX(4px) rotate(6deg); } }
+@keyframes bhurt { 30% { transform: scale(1.25, 0.75); } 60% { transform: scale(0.92, 1.1); } }
 @keyframes bact { 30% { transform: scale(1.22) translateY(-5px); } 60% { transform: scale(0.95); } }
-.bface .bd { position: absolute; inset: 0; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; background: var(--c); box-shadow: inset -0.08em -0.06em 0 #0000001a; }
-.bface .eye { position: absolute; top: 28%; width: 22%; height: 24%; border-radius: 50%; background: #fff; overflow: hidden; }
-.bface .eye.l { left: 22%; } .bface .eye.r { right: 22%; }
-.bface .eye i { position: absolute; left: 22%; top: 30%; width: 56%; height: 56%; border-radius: 50%; background: var(--pupil); }
-.bface .eye::before { content: ''; position: absolute; z-index: 2; left: -10%; top: -20%; width: 120%; height: 45%; background: var(--c); rotate: 14deg; }
-.bface .eye.r::before { rotate: -14deg; }
-.bface .mo { position: absolute; left: 36%; top: 60%; width: 28%; height: 9%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; border: 0.04em solid var(--pupil); border-bottom: 0; }
+/* «¡Grr!» and «−12» come up off the face. */
+.bpop { position: absolute; z-index: 8; left: 50%; top: -6px; padding: 1px 9px 3px; border-radius: 10px; background: #fff; color: var(--fg); font-style: normal; font-weight: 800; font-size: 16px; line-height: 1.1; white-space: nowrap; box-shadow: 0 3px 0 #0000001f; pointer-events: none; }
+.bpop.hit { color: #d94b5e; }
+/* A boss's own paper: a wide strip of colored tape in the screen's dark tone, with white letters and ridged torn ends
+   (the title says JEFE). The same size as any level's sticker, so nothing else moves when it comes or goes. */
+.hud.boss { background: none; color: #fff; border-radius: 0; box-shadow: none; isolation: isolate; }
+.hud.boss::after { content: ''; position: absolute; z-index: -1; inset: 0 -4px; background: var(--rib);
+  clip-path: polygon(0 0, 100% 0, 98.6% 12.5%, 100% 25%, 98.6% 37.5%, 100% 50%, 98.6% 62.5%, 100% 75%, 98.6% 87.5%, 100% 100%, 0 100%, 1.4% 87.5%, 0 75%, 1.4% 62.5%, 0 50%, 1.4% 37.5%, 0 25%, 1.4% 12.5%); }
+/* Its shade: the same strip, a little lower and dark, under it. */
+.hud.boss::before { z-index: -2; inset: 3px -4px -3px; width: auto; height: auto; border-radius: 0; box-shadow: none; background: #00000024;
+  clip-path: polygon(0 0, 100% 0, 98.6% 12.5%, 100% 25%, 98.6% 37.5%, 100% 50%, 98.6% 62.5%, 100% 75%, 98.6% 87.5%, 100% 100%, 0 100%, 1.4% 87.5%, 0 75%, 1.4% 62.5%, 0 50%, 1.4% 37.5%, 0 25%, 1.4% 12.5%); }
+/* The back of a strip of tape where it meets the paper, curled up, as it goes on or comes off. */
+.tcurl { position: absolute; z-index: 6; width: 12px; border-radius: 3px 7px 7px 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--rib) 62%, #fff), color-mix(in srgb, var(--rib) 40%, #fff));
+  box-shadow: 3px 2px 6px #0000003a; pointer-events: none; }
+/* Strips of tape with torn ends, ridged like the edge of a tape dispenser: JEFE on a boss level's title, VENCIDO across
+   a beaten boss. */
+.jtape, .vtape { position: absolute; display: grid; place-items: center; background: #f6e391e6; color: #7a5a14; font-style: normal; font-weight: 800; line-height: 1; letter-spacing: 1.5px;
+  box-shadow: 0 1px 2px #00000018; pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 97% 14%, 100% 28%, 97% 42%, 100% 57%, 97% 71%, 100% 85%, 97% 100%, 0 100%, 3% 85%, 0 71%, 3% 57%, 0 42%, 3% 28%, 0 14%); }
+.jtape { z-index: 3; right: -18px; bottom: -9px; padding: 5px 16px 6px; font-size: 14px; rotate: -7deg; }
+.vtape { z-index: 12; left: 50%; top: 50%; width: 74%; height: 30px; translate: -50% -50%; rotate: -8deg; font-size: 19px; background: #f6e391; }
+.vtape b { font-weight: 800; }
+.hud.boss .spit { color: #fff; }
+/* Its adhesive grip: three strips of clear tape with torn ends, like JEFE's; where one came off, a dashed mark of where it was. */
+.adh { position: relative; display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 4px; width: 100%; }
+.adh .strip { position: relative; height: 15px; border-radius: 2px; outline: 1.5px dashed #ffffff66; outline-offset: -1.5px; }
+.adh .strip > i { position: absolute; inset: 0 auto 0 0; transition: width 480ms var(--ease-out);
+  clip-path: polygon(0 0, 100% 0, 96% 20%, 100% 40%, 96% 60%, 100% 80%, 96% 100%, 0 100%, 4% 80%, 0 60%, 4% 40%, 0 20%); }
+.adh .paper { background: #eef3fbe6; }
+.adh .lift { background: #eef3fb66; transition-delay: 380ms !important; }
+.adh .strip.gone { outline-color: #ffffff4d; }
+.adh b { min-width: 18px; font-size: 14px; color: #fff; text-align: center; }
+.hud.boss .gi.pcs > i { background: #ffffffb0; }
+.hud.boss .pieces b { color: #fff; }
+.hud.boss .pieces.low b { padding: 1px 7px 3px; border-radius: 12px; background: var(--hot); }
+/* The boss comes in: its face big over the board with its name, then it flies to the sticker. */
+.boss-in { position: absolute; z-index: 30; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.boss-in svg { overflow: visible; }
+.boss-in b { padding: 2px 14px 5px; border-radius: 12px; background: var(--rib); color: #fff; font-weight: 800; font-size: 24px; box-shadow: 0 4px 0 #0000002a; }
 /* Tutorial: no sticker. Mochi peeks from behind the board and talks in a bubble next to him. His box reaches down to the
    board's top edge and clips him there, so he is always behind it (the room under him is the board's own air, given
    back with a negative margin: the board stays where it is in every game). */
@@ -275,13 +328,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .tutor.hop .art { animation: peekHop 520ms var(--ease-out); }
 @keyframes peekHop { 40% { transform: translateY(-10px) scale(1.04, 0.97); } 70% { transform: translateY(2px); } }
 /* A game opened from test mode: a dark tag on the sticker says it does not count. */
-/* Test tools: small dark round buttons stacked in the bottom left corner, out of the way of the board, the tray and the helps. */
-.dev-bar { position: fixed; z-index: 7; left: calc(6px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
-.dev-bar button { width: 36px; height: 36px; border-radius: 50%; background: #2b3140b3; color: #fff; font-weight: 800; font-size: 13px; line-height: 1; }
-.dev-bar button[data-k="prev"], .dev-bar button[data-k="next"] { font-size: 22px; padding-bottom: 3px; }
+/* Test tools: one small dark round button in the bottom left corner (it opens the Lab), out of the way of the board, the tray and the helps. */
+.dev-bar { position: fixed; z-index: 7; left: calc(6px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 5px; }
+.dev-bar button { width: 44px; height: 44px; border-radius: 50%; background: #2b3140d9; color: #fff; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: 0 3px 0 #00000033; }
 .dev-bar button.on { background: var(--green); }
 .dev-n { width: 120px; margin: 4px auto 18px; display: block; padding: 8px 12px; border-radius: 12px; border: 2px solid #e1e5eb; font: 800 26px 'Baloo 2', sans-serif; text-align: center; color: var(--fg); }
-.dev-tag { position: absolute; z-index: 4; left: 50%; top: -12px; translate: -50% 0; font-weight: 800; font-size: 13px; line-height: 1; color: #fff; padding: 3px 9px 5px; border-radius: 10px; background: var(--fg); rotate: -4deg; pointer-events: none; }
+/* Test mode: a red sticker that says nothing is saved, over the level's title and on the logo (white letters with a deeper edge, like the buttons). */
+.dev-tag { position: absolute; z-index: 4; left: 50%; top: -18px; translate: -50% 0; white-space: nowrap; font-weight: 800; font-size: 14px; line-height: 1; color: #fff; text-shadow: 0 2px 0 var(--red-d); padding: 5px 11px 7px; border-radius: 12px; background: var(--red); box-shadow: 0 0 0 3px #fff, 0 6px 0 1px var(--red-d); rotate: -5deg; pointer-events: none; }
+/* In a game it sits over the level's title; at home, on the logo. */
+.topbar { position: relative; }
+/* In test mode the game comes down a little so the tag sits over the title without covering it (fit() counts it). */
+#game.dev { padding-top: calc(var(--st) + 28px); }
+#game .dev-tag { top: -22px; z-index: 7; }
+#logo .dev-tag { top: 35%; font-size: 16px; }
 
 /* ---------- The board and the tray are drawn on the canvas (stage.js); the page keeps their empty boxes for the layout and the touches. ---------- */
 /* --tabroom: how far a tab sticks out of the board (the room kept on its sides); --tabgap: the air above and below it,
@@ -355,29 +414,70 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .help.undo, .help.rainbow { border-radius: 22%; box-shadow: inset 0 -0.08em 0 #00000024; }
 .help.undo { display: grid; place-items: center; background: #ad97d9; color: #fff; }
 .help.undo .icon { width: 72%; height: 72%; }
+.help.rotate { display: grid; place-items: center; border-radius: 22%; background: #e98fb3; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.rotate .icon { width: 74%; height: 74%; }
+.help.scissors { display: grid; place-items: center; border-radius: 22%; background: #f0a96a; color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.scissors .icon { width: 74%; height: 74%; }
 .help.rainbow { background: linear-gradient(45deg, #ee6b7d 0 17%, #f5a04e 17% 33%, #f2cf4a 33% 50%, #6cc46a 50% 67%, #5aaee8 67% 83%, #a98be6 83%); }
 .help.more .pipo { --c: #6fb5a8; }
 .help.more > i:not(.plus) { position: absolute; inset: 0; border-radius: 22%; background: #a9d6cd; box-shadow: 0 0 0 0.05em #fff; }
 .help.more > i:nth-child(1) { translate: 18% -14%; rotate: 12deg; background: #8fc8bd; }
 .help.more > i:nth-child(2) { translate: 6% -8%; rotate: 5deg; }
-.help.more .plus { position: absolute; z-index: 4; right: -14%; bottom: -10%; padding: 0.04em 0.12em 0.06em; border-radius: 0.14em; background: #fff; color: #4f9488;
+.help.more .plus { position: absolute; z-index: 4; right: -14%; bottom: -10%; padding: 0.04em 0.12em 0.06em; border-radius: 0.14em; background: #fff; color: #3a786d;
   font-style: normal; font-weight: 800; font-size: 0.34em; line-height: 1; box-shadow: 0 0.06em 0 #0000001c; }
-/* The helps bar: a white sticker under the tray, as wide as it, with the helps the player has (each with its count). Its
-   bottom right corner peels up; the «?» sticks on its top right corner. It is not there until there is a help. */
-.helps { position: relative; z-index: 3; flex: none; width: var(--bw); height: calc(var(--cell) + 16px); margin: 10px 0 auto; padding: 0 40px 0 14px; display: flex; align-items: center;
-  border-radius: 18px; background: #fff; box-shadow: 0 3px 8px -3px #00000033; }
+/* The helps: round white coin stickers on the screen's own color, not a card (as a white card under the tray it read as
+   a second tray), low in the thumb's reach; the board above never moves. Each coin a little tilted, with a hard shadow
+   of the screen's dark tone; its count on a dark pill, the «?» after them in the same row. */
+.helps { --coin: 60px; --cgap: 20px; position: relative; z-index: 3; flex: none; width: var(--bw); margin: auto 0 calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: center; gap: var(--cgap); }
+@media (max-width: 360px) { .helps { --coin: 54px; --cgap: 16px; } }
 .helps.hide { display: flex; visibility: hidden; }
-.helps::before { content: ''; position: absolute; z-index: 5; right: 0; bottom: 0; width: 20px; height: 20px; border-radius: 8px 0 18px 0;
-  background: linear-gradient(315deg, var(--bg) 50%, #dde2ea 50%); box-shadow: -2px -3px 4px -1px #00000030; }
-.hslots { display: flex; align-items: center; gap: 16px; height: 100%; }
-.hslot { position: relative; display: grid; place-items: center; touch-action: none; transition: transform 120ms var(--ease-out); }
+.hslots { display: flex; align-items: center; gap: var(--cgap); }
+.hslot { position: relative; display: grid; place-items: center; width: var(--coin); height: var(--coin); border-radius: 50%; background: #fff;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent); touch-action: none; transition: transform 120ms var(--ease-out); }
+.hslot:nth-child(3n + 1) { rotate: -4deg; }
+.hslot:nth-child(3n + 2) { rotate: 3deg; }
+.hslot:nth-child(3n) { rotate: -2deg; }
 .hslot:active { transform: scale(0.9); }
-.hslot .help { font-size: var(--cell); }
-.hslot > b { position: absolute; z-index: 5; right: -9px; top: -7px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px 1px; border-radius: 9px;
-  background: #fff; color: var(--fg); font-weight: 800; font-size: 12px; line-height: 1; rotate: 10deg; box-shadow: 0 1.5px 0 #0000001c, 0 0 0 1px #0000000d; }
+.hslot .help { font-size: calc(var(--coin) * 0.56); }
+.hslot > b { position: absolute; z-index: 5; right: -6px; top: -6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px 1px; border-radius: 12px;
+  background: var(--rib); color: #fff; font-weight: 800; font-size: 13px; line-height: 1; rotate: 10deg; box-shadow: 0 0 0 2px #fff; }
 .hslot.no { animation: hno 360ms var(--ease-out); }
+/* Coming into a level from another screen (Seguir, Jugar): the coins stick on one by one like the title's «?». */
+.hslot.enter { animation: askIn 420ms var(--spring) var(--d, 0ms) backwards; }
+/* Girar or Tijeras is on: they work on the tray's pieces, so the board fades back and the tray gets a ring. */
+#game.tool:not(.dragging) #board::after { content: ''; position: absolute; z-index: 8; inset: -6px; border-radius: 22px; background: color-mix(in srgb, var(--bg) 62%, transparent); pointer-events: none; animation: fade 200ms ease;
+  /* (A gap in the middle of its bottom edge: the tape that holds the board and the tray stays clear.) */
+  -webkit-mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) 50% 100% / 46px 40px no-repeat; -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0), linear-gradient(#000 0 0) 50% 100% / 46px 40px no-repeat; mask-composite: exclude; }
+/* The tray: a soft white halo (no hard ring), a pill on its top edge saying what to do and four sparkles that pop once. */
+#game.tool:not(.dragging) #tray::after { content: ''; position: absolute; inset: -2px; border-radius: 24px; pointer-events: none; animation: fade 200ms ease;
+  box-shadow: 0 0 0 5px #fff, 0 0 0 9px color-mix(in srgb, #fff 45%, transparent), 0 0 26px 12px color-mix(in srgb, #fff 70%, transparent); }
+#game.tool .sheet { z-index: 9; } /* (over the board's fade, so the pill on its edge reads) */
+.toolcue { position: absolute; z-index: 9; inset: 0; pointer-events: none; }
+#game.dragging .toolcue { visibility: hidden; }
+.toolcue .pill { position: absolute; left: 50%; top: 0; translate: -50% calc(-100% + 6px); display: flex; align-items: center; gap: 7px; padding: 5px 16px 6px 6px; border-radius: 999px;
+  background: #fff; color: var(--rib); font-weight: 800; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 color-mix(in srgb, var(--rib) 35%, transparent);
+  animation: cueIn 380ms var(--spring) backwards; }
+.toolcue .ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
+.toolcue .ic.rotate { background: #e98fb3; } .toolcue .ic.scissors { background: #f0a96a; }
+.toolcue .ic .icon { width: 18px; height: 18px; }
+@keyframes cueIn { from { scale: 0.4; opacity: 0; } }
+.toolcue .pill.swap { animation: cueSwap 320ms var(--spring); }
+.toolcue.out .pill, .toolcue.out .spark { scale: 0.6; opacity: 0; transition: scale 200ms var(--ease-out), opacity 200ms ease; }
+@keyframes cueSwap { 40% { scale: 1.08; } }
+/* (Four-point stars, white, just off the tray's corners: they pop in and stay still.) */
+.toolcue .spark { position: absolute; width: 14px; height: 14px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: sparkIn 460ms var(--spring) backwards; }
+.toolcue .spark:nth-child(2) { left: -18px; top: 30%; animation-delay: 80ms; }
+.toolcue .spark:nth-child(3) { left: -12px; top: 52%; width: 9px; height: 9px; animation-delay: 160ms; }
+.toolcue .spark:nth-child(4) { right: -18px; top: 46%; animation-delay: 120ms; }
+.toolcue .spark:nth-child(5) { right: -11px; top: 26%; width: 9px; height: 9px; animation-delay: 200ms; }
+@keyframes sparkIn { from { scale: 0; rotate: -45deg; } }
+/* Girar or Tijeras is on: its coin stands up off the paper until it is used or tapped again. */
+.hslot.on { transform: translateY(-7px) scale(1.08); box-shadow: 0 9px 0 color-mix(in srgb, var(--rib) 45%, transparent), 0 0 0 4px var(--rib); }
 @keyframes hno { 25% { transform: translateX(-4px) rotate(-6deg); } 50% { transform: translateX(3px) rotate(4deg); } 75% { transform: translateX(-2px); } }
-.ask.hask { z-index: 6; left: auto; right: -13px; top: -11px; background: var(--rib); color: #fff; rotate: 12deg; }
+.ask.hask { position: relative; z-index: 6; left: auto; top: auto; flex: none; width: 34px; height: 34px; background: var(--rib); color: #fff; rotate: 12deg; }
 /* With no helps left it goes in a puff (fx.js) and waits hidden. */
 .ask.hask.gone { visibility: hidden; }
 /* A gift opens: the whole screen dims like behind a card, the box comes out, its lid flies off and the help jumps out
@@ -402,7 +502,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gbox .spark { left: 50%; top: -44px; width: 16px; height: 16px; margin: -8px; opacity: 0; background: #fff3c4;
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   translate: calc(cos(var(--a)) * var(--r)) calc(sin(var(--a)) * var(--r)); }
-.peeler.up { z-index: 9; }
 /* Grandote: in the cards and the goal box it is one big pipo, so its face sits smaller in its body. */
 .intro-cell:has(.grand) { width: 124px; height: 124px; font-size: 124px; }
 /* Masking tape: pale yellow paper tape with fine lines across it and a soft shadow (the look of the idea pages), its ends
@@ -466,7 +565,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* In its card: two tabs side by side, the second a little over the first, each a little crooked. */
 .intro-art.tabs { gap: 0; }
 /* The lines card: the goal's little board, big. Help cards: the help's tile, big. */
-.intro-art .gi.lines { transform: scale(3.2); margin: 30px 0 34px; }
+.intro-art .gi.lines { transform: scale(3); margin: 30px 0 34px; }
 .intro-art .help { font-size: 84px; margin-top: 6px; }
 .intro-art.tabs .tab + .tab { margin-left: -10px; translate: 0 8px; }
 /* Level blocks. */
@@ -587,13 +686,20 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .dev-mech { grid-template-columns: 1fr 1fr; }
 .dev-lv { grid-template-columns: repeat(6, 1fr); }
 .card.dev .btn { min-height: 46px; padding: 2px 6px 7px; border-radius: 14px; font-size: 16px; box-shadow: inset 0 -5px 0 var(--bd); }
-/* A mechanic that also comes up in Infinito says so in a small tag on its button. */
-.card.dev .btn small.inf { position: absolute; right: -4px; top: -7px; padding: 2px 6px 3px; border-radius: 8px; background: var(--fg); color: #fff; font-size: 11px; rotate: 6deg; }
 .dev-lv .btn.grey { --b: var(--grey); --bd: var(--grey-d); }
 .dev-log { margin: 0 0 10px; padding: 0; list-style: none; text-align: left; font-size: 14px; line-height: 1.35; color: var(--fg); }
 .dev-log li { padding: 5px 0; border-bottom: 1px solid #eef0f3; overflow-wrap: anywhere; }
 .dev-log i { font-style: normal; color: var(--muted); }
 #dev-clear { width: 100%; margin-bottom: 14px; }
+/* The search box and a chip per type that jumps to it; each mechanic says the level that brings it in, in a corner. */
+.dev-find { display: block; width: 100%; height: 44px; margin-bottom: 10px; padding: 0 14px; border: 0; border-radius: 14px; background: #eef0f3;
+  font: inherit; font-weight: 700; font-size: 16px; color: var(--fg); outline: none; }
+.dev-find:focus { box-shadow: 0 0 0 3px var(--b); }
+.dev-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.dev-chips button { padding: 5px 11px 7px; border-radius: 12px; background: var(--rib); color: #fff; font: inherit; font-weight: 800; font-size: 14px; box-shadow: inset 0 -3px 0 #00000026; }
+.dev-chips button.red { background: var(--hot); }
+.card.dev .btn small.lv { position: absolute; left: -4px; top: -7px; min-width: 20px; padding: 2px 5px 3px; border-radius: 8px; background: #fff; color: var(--fg); font-size: 11px; rotate: -6deg; box-shadow: 0 0 0 1.5px #0000001a; text-shadow: none; }
+.card.dev section[hidden], .card.dev [data-q][hidden], .dev-chips[hidden] { display: none; }
 /* A script error in test mode: a red bar at the bottom for a few seconds. */
 .dev-err { position: fixed; z-index: 99; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding: 10px 14px; border-radius: 14px; background: #d94c4c; color: #fff; font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; pointer-events: none; }
 .set-confirm { display: none; padding: 8px 2px 2px; }
@@ -664,7 +770,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #game .topbar .key { width: 44px; height: 44px; }
   #game .board-wrap { grid-area: board; align-self: center; margin: var(--tabroom) 0; }
   #game .sheet { grid-area: sheet; align-self: start; margin: 14px 0 0; }
-  #game .helps { grid-area: helps; align-self: start; }
+  #game .helps { grid-area: helps; align-self: end; margin: 10px 0 calc(8px + env(safe-area-inset-bottom)); }
+  @media (max-height: 400px) { #game .helps { --coin: 54px; --cgap: 16px; } }
   /* Cards: the drawing (or the medals) on the left, the words and the buttons on the right. */
   .overlay { padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 12px calc(env(safe-area-inset-left, 0px) + 12px); }
   .card { max-height: 100%; overflow-y: auto; }
@@ -683,8 +790,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Reduced motion: no loops, no shakes, no flights; things still appear with a soft fade. */
 @media (prefers-reduced-motion: reduce) {
   .hop-in, .card.in, .bubble.pop, .medals i.on, .headline, .tab.enter { animation: fade 200ms ease backwards; }
-  .pipo .bub, .pipo.in, .ask.enter, .ask.nudge,
+  .pipo .bub, .pipo.in, .ask.enter, .ask.nudge, .hslot.enter,
   .hero-art *, .tutor.hop .art, .bface.hurt, .bface.acts, .gv.tick, .gulp, .stat b.bump, .combo.pop,
-  .trail, .field b, .card.win.in { animation: none; }
+  .trail, .field b, .card.win.in, .toolcue .pill, .toolcue .pill.swap, .toolcue .spark { animation: none; }
   .trail { opacity: 0.9; }
 }

@@ -159,8 +159,8 @@ export function bits(r, color, n = 7) {
     ], { duration: rnd(650, 900), easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)', fill: 'both' }).onfinish = () => d.remove();
   }
 }
-// Costume change: a cloud of dust puffs out of him and a little «¡Puf!» pops up.
-export function puff(el) {
+// Costume change: a cloud of dust puffs out of him and a little «¡Puf!» pops up (label false: only the dust).
+export function puff(el, label = true) {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.62;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let k = 0; k < 11; k++) {
     const d = document.createElement('i'); d.className = 'dust'; const s = rnd(16, 30);
@@ -169,5 +169,5 @@ export function puff(el) {
     d.animate([{ transform: 'translate(-50%,-50%) scale(0.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * v}px), calc(-50% + ${Math.sin(a) * v * 0.7}px)) scale(1.2)`, opacity: 0.95, offset: 0.5 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * v * 1.3}px), calc(-50% + ${Math.sin(a) * v * 0.9 - 10}px)) scale(0.6)`, opacity: 0 }], { duration: rnd(560, 760), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }).onfinish = () => d.remove();
   }
-  sticker(x + r.width * 0.42, y - r.height * 0.3, '¡Puf!', { tone: 'plain', hold: 420 });
+  if (label) sticker(x + r.width * 0.42, y - r.height * 0.3, '¡Puf!', { tone: 'plain', hold: 420 });
 }

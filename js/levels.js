@@ -1,10 +1,10 @@
 // Level data. A book is a world: its levels, then its boss.
 // board: up to 9 rows of 9 (see levelState tokens; '_' is a hole outside the shape, missing rows are holes).
 // moves: pieces available. stickers: chances for special pieces.
-// intro: mechanic explained with a card the first time it shows up (see INTROS in main.js).
+// intro: mechanic explained with a card the first time it shows up (its card is in catalog.js).
 // roll: tape pipos on the roll (one drops after every piece). strips: masking tape
 // sticks itself on every that many pieces. paper: the notebook's paper (board and cover).
-// From the level that brings in the gifts on, a few pieces come with one (GIFTS in main.js) unless the level says otherwise.
+// From the level that brings in the gifts on, a few pieces come with one (gift.params.chance in catalog.js) unless the level says otherwise.
 const E = '.........';
 
 // Shaped boards: daily challenge, bosses and a few levels.
@@ -76,27 +76,30 @@ export const BOOKS = [
       // The roll drops a tape pipo after every piece.
       { intro: 'roll', moves: 24, roll: 4, goals: [{ kind: 'tape', need: 4 }],
         board: [E, E, E, E, E, E, 'r..g..y..', '.b..o..g.', 'y.r..b..o'] },
-      { moves: 28, stickers: { star: 0.3 }, goals: [{ kind: 'star', need: 6 }, { kind: 'old', need: 2 }],
-        board: [E, '..O......', E, '.....O...', '..S......', '.O.....S.', 'b...S....', 'go.y..b..', '..r..y..g'] },
+      // Pure lines: rows of one color, almost full.
+      { intro: 'pure', moves: 22, goals: [{ kind: 'pure', need: 2 }],
+        board: [E, E, E, E, E, 'yyyy.yyyy', 'bbbb.bbbb', 'rrrrrr.rr', 'gg.gggggg'] },
       // A house with a door.
       { moves: 28, crates: ['g', 'D', '.'], stickers: { arrow: 0.3 }, goals: [{ kind: 'rescue', need: 3 }],
         board: ['____.____', '___...___', '__.X...__', '_......._', '..X......', '_o.y..g._', '_X.b_H.._', '_gy_.ob._'] },
-      { moves: 28, roll: 5, goals: [{ kind: 'tape', need: 5 }, { kind: 'tab', row: 7, side: 'R', c: 'g', need: 4 }],
-        board: [E, E, E, E, E, E, 'b..r..o..', '.g..g..y.', 'r.y..b..g'] },
+      // Combo: lines one after another, with no more than 2 pieces between them.
+      { intro: 'combo', moves: 26, goals: [{ kind: 'combo', need: 4 }],
+        board: [E, E, E, E, 'yb.oyrg.b', 'r.gbyo.gr', 'go.rb.yoy', 'b.yg.rgb.', 'oryb.go.r'] },
       // A star with short tips.
       { moves: 28, stickers: { star: 0.3, layers: 0.15 }, goals: [{ kind: 'star', need: 8 }],
         board: ['____.____', '___...___', '..DD.S...', '_.S..S.D_', '__yg.b.__', '_or._.gy_', '_b.___.y_'] },
       { moves: 28, roll: 6, stickers: { arrow: 0.2 }, goals: [{ kind: 'tape', need: 6 }, { kind: 'color', c: 'r', need: 12 }],
         board: [E, E, E, E, E, E, '..r..r...', '.yV.o.g.r', 'r.b..H.y.'] },
     ],
-    boss: { costume: 'hero', name: 'Grumo', color: '#b7aab5', moves: 36, every: 3, spit: 2, stickers: { arrow: 0.2, star: 0.1 },
+    // Urraca (Mau, 8 dic 2026): steals a pipo from the fullest row every 2 turns.
+    boss: { intro: 'urraca', kind: 'urraca', costume: 'hero', name: 'Urraca', color: '#4a4a68', moves: 40, every: [3, 5], spit: 1, stickers: { arrow: 0.2, star: 0.1 },
       goals: [{ kind: 'boss', need: 100 }], board: ['__.....__', '_......._', E, E, E, '...H.....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
   },
   {
     id: 'dots', name: 'Puntos', color: '#ff8fab', paper: 'dots', costume: 'artist',
     levels: [
-      // Grandotes: two on the board; more come as 2×2 pieces.
-      { intro: 'big', moves: 26, stickers: { big: 0.5 }, goals: [{ kind: 'big', need: 3 }],
+      // Grandotes: two on the board, two to clear; more come as 2×2 pieces (Mau: waiting for the 2×2 piece lost the level).
+      { intro: 'big', moves: 26, stickers: { big: 0.5 }, goals: [{ kind: 'big', need: 2 }],
         board: [E, E, E, E, E, '.BB...BB.', '.BB...BB.', 'y..g.r..o', 'b.o..y.g.'] },
       // The painter paints its eight neighbors when it is put down.
       { intro: 'painter', moves: 24, stickers: { painter: 0.35 }, goals: [{ kind: 'color', c: 'b', need: 18 }],
@@ -113,17 +116,18 @@ export const BOOKS = [
       // A painter next to a mom paints her babies too.
       { moves: 28, stickers: { painter: 0.3 }, goals: [{ kind: 'mom', need: 2 }, { kind: 'color', c: 'g', need: 14 }],
         board: [E, '.M.......', E, E, '.....P...', E, '...M.....', 'y.o..r.b.', '.b..y..o.'] },
-      // Grandotes, gum and rush.
-      { moves: 28, stickers: { big: 0.4, gum: 0.2 }, goals: [{ kind: 'big', need: 2 }, { kind: 'color', c: 'r', need: 12 }],
-        board: [E, E, '..BB.....', '..BB..P..', E, '.P.......', 'r..g.y..r', '.o.r..b.g', 'g.y..r.o.'] },
+      // Grandotes, gum and rush. Both grandotes on the board, down by the pipos (Mau: waiting for the 2×2 piece lost it).
+      { moves: 30, stickers: { big: 0.4, gum: 0.2 }, goals: [{ kind: 'big', need: 2 }, { kind: 'color', c: 'r', need: 12 }],
+        board: [E, E, E, '.....P...', '.BB...BB.', '.BB...BB.', 'r..g.y..r', '.o.r..b.g', 'g.y..r.o.'] },
       // Mom, arrows and masking tape.
       { moves: 30, strips: 7, stickers: { arrow: 0.25 }, goals: [{ kind: 'mom', need: 2 }, { kind: 'lines', need: 6 }],
         board: [E, '......M..', E, E, '.M.......', '....H....', 'b..y.g..o', '.g..o..r.', 'y.r..b.g.'] },
     ],
-    boss: { costume: 'hero', name: 'Grumo', color: '#b7aab5', moves: 36, every: 3, spit: 2, stickers: { painter: 0.15, big: 0.2 },
+    // Cucú (Mau, 8 dic 2026): a row of masking tape from below every 6 turns, then 5, 4, down to 3.
+    boss: { intro: 'cucu', kind: 'cucu', costume: 'hero', name: 'Cucú', color: '#ff9f1c', moves: 36, every: 6, min: 3, spit: 0, stickers: { painter: 0.15, big: 0.2 },
       goals: [{ kind: 'boss', need: 110 }], board: ['__.....__', '_......._', E, E, E, '....M....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
   },
 ];
 
 // Level list of a book in play order: its levels, then the boss.
-export const bookLevels = book => [...book.levels, { ...book.boss, isBoss: true, boss: { every: book.boss.every, spit: book.boss.spit } }];
+export const bookLevels = book => [...book.levels, { ...book.boss, isBoss: true, boss: { kind: book.boss.kind, every: book.boss.every, spit: book.boss.spit, min: book.boss.min } }];
