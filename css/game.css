@@ -511,27 +511,32 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .ask.hask { position: relative; z-index: 6; left: auto; top: auto; flex: none; width: 34px; height: 34px; background: var(--rib); color: #fff; rotate: 12deg; }
 /* With no helps left it goes in a puff (fx.js) and waits hidden. */
 .ask.hask.gone { visibility: hidden; }
-/* A gift opens: the whole screen dims like behind a card, the box comes out, its lid flies off and the help jumps out
-   of the light. */
+/* A gift opens: the whole screen dims like behind a card and the help comes out of the gift as a big sticker: a white
+   edge, its bottom right corner peeled over, a +1 on its top right, light rays and sparkles behind it, its name under it. */
 .gift-fx { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .gift-dim { position: absolute; inset: 0; background: #2b314066; }
 .gift-flash { position: absolute; inset: 0; background: #fffbe8; opacity: 0; }
-.gbox { position: absolute; width: 120px; height: 110px; translate: -50% -50%; }
-.gbox > * { position: absolute; left: 0; }
-.gpack { top: 0; width: 120px; height: 110px; transform-origin: 50% 100%; }
-.gpack > * { position: absolute; left: 0; }
-.gbox .gbody { top: 36px; }
-.gbox .glid { left: -6px; top: 0; transform-origin: 30% 100%; }
-.gbox .glow { left: 50%; top: 40px; width: 240px; height: 240px; translate: -50% -50%; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle closest-side, #fff7d6 0 30%, #ffe08ab0 45%, #ffe08a00 100%); }
-.gbox .ring { left: 50%; top: 40px; width: 120px; height: 120px; translate: -50% -50%; border-radius: 50%; opacity: 0; box-shadow: inset 0 0 0 6px #fff3c4; }
-.gbox .rays { left: 50%; top: 40px; width: 0; height: 0; opacity: 0; }
-.gbox .rays i { position: absolute; left: -5px; top: -110px; width: 10px; height: 30px; border-radius: 5px; background: #f6d365; transform-origin: 5px 110px; rotate: var(--a); }
-.gbox .rays i:nth-child(even) { top: -96px; height: 18px; transform-origin: 5px 96px; background: #fff3c4; }
-.gbox .help { left: 50%; top: 40px; translate: -50% -50%; font-size: 64px; }
-/* Sparkles round the help as it comes out: small four-pointed stars, once. */
-.gbox .spark { left: 50%; top: -44px; width: 16px; height: 16px; margin: -8px; opacity: 0; background: #fff3c4;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+.greveal { --hc: #f0a96a; position: absolute; width: 0; height: 0; }
+.greveal > * { position: absolute; }
+/* Wide soft rays, cream and pale, fading out towards their ends. */
+.grays { left: -160px; top: -174px; width: 320px; height: 320px; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(#fff4daa8 0 12deg, transparent 12deg 30deg);
+  mask: radial-gradient(circle closest-side, transparent 0 30%, #000 42% 64%, transparent 100%); }
+.gcard { --u: 112px; --fold: 30px; left: calc(var(--u) / -2); top: calc(var(--u) / -2 - 14px); width: var(--u); height: var(--u);
+  filter: drop-shadow(0 6px 0 #0000001f); }
+.gsheet { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 26%; background: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, 0 100%); }
+.gsheet .help { font-size: calc(var(--u) - 14px); }
+/* The peeled corner: the back of the sticker, paler, folded over with a soft shadow on the face. */
+.gfold { position: absolute; right: 0; bottom: 0; width: var(--fold); height: var(--fold); border-radius: 12px 0 22px 0;
+  background: linear-gradient(315deg, transparent 50%, #fbf0d8 50%); filter: drop-shadow(-2px -2px 3px #00000030); }
+.gplus { position: absolute; right: -22px; top: -22px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+  background: var(--rib); box-shadow: 0 0 0 5px #fff; color: #fff; font-size: 24px; font-weight: 900; transform: scale(0); }
+.gname { left: 0; top: 66px; translate: -50% 0; padding: 8px 20px 9px; border-radius: 16px; background: #fff; white-space: nowrap;
+  box-shadow: 0 4px 0 #00000024; color: color-mix(in srgb, var(--hc) 68%, #000); font-size: 28px; font-weight: 900; line-height: 1; opacity: 0; }
+/* Sparkles round the sticker: four-pointed stars, once. */
+.greveal .spark { left: 0; top: -14px; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); opacity: 0; background: #fff8e6;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
   translate: calc(cos(var(--a)) * var(--r)) calc(sin(var(--a)) * var(--r)); }
 /* Grandote: in the cards and the goal box it is one big pipo, so its face sits smaller in its body. */
 .intro-cell:has(.grand) { width: 124px; height: 124px; font-size: 124px; }

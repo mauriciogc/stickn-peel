@@ -143,20 +143,21 @@ const BURST_COLORS = ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8', '#e
 let stickerBurst = () => {};
 export const burstWith = f => { stickerBurst = f; };
 // A cleared block turns into confetti of its own color: a few flat bits burst out of its square, spin and fall away.
-export function bits(r, color, n = 7) {
+// size: the bits' own size, as paper strips and dots (by default square bits that go with the square); ms: how long they fly.
+export function bits(r, color, n = 7, { size, ms = [650, 900] } = {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const x = r.left + r.width / 2, y = r.top + r.height / 2, u = r.width;
   for (let k = 0; k < n; k++) {
     const d = document.createElement('i'); d.className = 'bit' + (k % 3 === 0 ? ' dot' : '');
     d.style.setProperty('--c', k % 4 === 3 ? '#fff' : color); d.style.left = x + 'px'; d.style.top = y + 'px';
-    const s = rnd(0.5, 0.9) * u / 24; d.style.width = d.style.height = 11 * s + 'px';
+    const s = rnd(0.5, 0.9) * (size || 11 * u / 24); d.style.width = s + 'px'; d.style.height = (size && k % 3 ? s * 0.6 : s) + 'px';
     layer.append(d);
     const a = (k / n) * Math.PI * 2 + rnd(-0.4, 0.4), v = rnd(0.7, 1.3) * u, bx = Math.cos(a) * v, by = Math.sin(a) * v - u * 0.4, spin = rnd(-360, 360);
     d.animate([
       { transform: 'translate(-50%,-50%) scale(0.4) rotate(0deg)', opacity: 1 },
       { transform: `translate(calc(-50% + ${bx}px), calc(-50% + ${by}px)) scale(1) rotate(${spin * 0.5}deg)`, opacity: 1, offset: 0.4 },
       { transform: `translate(calc(-50% + ${bx * 1.2}px), calc(-50% + ${by + u * 1.1}px)) scale(0.8) rotate(${spin}deg)`, opacity: 0 },
-    ], { duration: rnd(650, 900), easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)', fill: 'both' }).onfinish = () => d.remove();
+    ], { duration: rnd(...ms), easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)', fill: 'both' }).onfinish = () => d.remove();
   }
 }
 // Costume change: a cloud of dust puffs out of him and a little «¡Puf!» pops up (label false: only the dust).

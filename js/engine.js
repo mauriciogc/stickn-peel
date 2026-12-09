@@ -666,8 +666,18 @@ export function brush(state, x, y, c) {
   emit(state, 'help', { kind: 'brush', x, y, c });
   return cells;
 }
-// Of the helps given (Girar, Tijeras, Borrador), the ones that would make one of the tray's pieces fit.
-const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased, peeler: fitsPeeled, repaper: grid => grid.some(r => r.some(c => !c)) };
+// Arcoíris: put down on an empty square, it fills a line and the line makes room (only where it fills one).
+const fitsRainbow = (grid, p) => grid.some((row, y) => row.some((c, x) => {
+  if (c) return false;
+  const g = structuredClone(grid); g[y][x] = { rainbow: true };
+  const { rows, cols } = fullLines(g);
+  if (!rows.length && !cols.length) return false;
+  g[y][x] = null;
+  play({ grid: g, combo: 0, sinceClear: 0, score: 0 }, RAINBOW, x, y);
+  return fitsAnywhere(g, p.shape);
+}));
+// Of the helps held, the ones that would make one of the tray's pieces fit.
+const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased, peeler: fitsPeeled, rainbow: fitsRainbow, repaper: grid => grid.some(r => r.some(c => !c)) };
 export const rescues = (grid, tray, kinds) => kinds.filter(k => RESCUE[k] && tray.some(t => t && RESCUE[k](grid, t)));
 // Endless: arrows now and then, and a strip of masking tape every 15 to 20 pieces.
 export const ENDLESS_STICKERS = { arrow: P.arrow.endless };
@@ -706,8 +716,8 @@ export function refill(state, keep) {
 // never ahead of what is on screen), and a replay just runs through them.
 // a: { i, x, y } the tray's piece i at (x, y), with turn: the quarter turns Girar gave it, or cut: the cells of the half
 // Tijeras cut off (the other half stays in the tray; the two count as one piece, so the first costs none and the board
-// waits for the second), and hold: the helps the player still holds after it (with a Girar, Tijeras or Borrador, a
-// piece that only fits turned, cut or with a pipo erased keeps the game going) · { help: 'rainbow', x, y } (costs no piece; the board takes no turn).
+// waits for the second), and hold: the helps the player still holds after it (a piece that only fits turned, cut, with
+// a pipo erased or peeled, with new pieces or after a rainbow fills a line keeps the game going) · { help: 'rainbow', x, y } (costs no piece; the board takes no turn).
 // Steps: play { res } (res.helps: the help each gift brings) · win · boss { cells } · roll { cell } · rush { ticked, taped }
 // · mom { kids } · strip { cells } · tray · lose { why: 'moves' | 'room' }.
 export function* move(state, a) {

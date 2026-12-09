@@ -180,17 +180,6 @@ export function medalSvg(rank = 3, on = true, size = 64) {
     + `<path d="${s}" ${line}/></svg>`;
 }
 
-// ---------- The gift box a gift pipo turns into when its line goes: the box and its lid with the bow, apart, so the lid
-// can fly off. Coral with a cream ribbon and a yellow bow. ----------
-export const giftBody = (w = 120) => `<svg class="art gbody" width="${w}" height="${w * 0.62}" viewBox="0 0 120 74" aria-hidden="true">`
-  + '<rect x="8" y="0" width="104" height="74" rx="10" fill="#ec7f7a"/><rect x="8" y="62" width="104" height="12" rx="8" fill="#d7666a"/>'
-  + '<rect x="51" y="0" width="18" height="74" fill="#fbe3bf"/><rect x="51" y="62" width="18" height="12" fill="#e9c9a0"/></svg>';
-export const giftLid = (w = 132) => `<svg class="art glid" width="${w}" height="${w * 0.48}" viewBox="0 0 132 64" aria-hidden="true">`
-  + '<ellipse cx="44" cy="20" rx="22" ry="14" fill="#f6c445" transform="rotate(-16 44 20)"/><ellipse cx="88" cy="20" rx="22" ry="14" fill="#f6c445" transform="rotate(16 88 20)"/>'
-  + '<ellipse cx="48" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(-16 48 23)"/><ellipse cx="84" cy="23" rx="9" ry="5" fill="#e3a52f" transform="rotate(16 84 23)"/>'
-  + '<rect x="0" y="32" width="132" height="30" rx="9" fill="#f08e88"/><rect x="57" y="32" width="18" height="30" fill="#fbe3bf"/>'
-  + '<rect x="56" y="16" width="20" height="20" rx="7" fill="#f2b937"/></svg>';
-
 // ---------- Bosses ----------
 // Each boss's own face, flat (no outlines, no shine), in a 100×100 box. o.mood: calm, angry, mad (its three moods, by
 // the life it has left), beat (beaten). Its warning pose, the turn before it acts (o.warn): Grumo blows his bubble,

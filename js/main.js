@@ -6,7 +6,7 @@ import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
 import { sfx, audio, sticker, floatPts, restart, flyMini, stamp, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
 import { haptic } from './haptics.js';
-import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, giftBody, giftLid, bossSvg } from './art.js';
+import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = iconSvg(el.dataset.icon, +(el.dataset.size || 48));
@@ -1502,8 +1502,8 @@ async function useUndo(b) {
 }
 // Only the helps that would really make a piece fit: each one's coin jumps; one says what to do, more than one
 // just say to use one.
-const RESCUERS = ['rotate', 'scissors', 'eraser', 'peeler', 'repaper'];
-const STUCK = { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!', peeler: '¡Despega algo!', repaper: '¡Cambia tus piezas!' };
+const RESCUERS = ['rotate', 'scissors', 'eraser', 'peeler', 'rainbow', 'repaper'];
+const STUCK = { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!', peeler: '¡Despega algo!', rainbow: '¡Pon el Arcoíris!', repaper: '¡Cambia tus piezas!' };
 function stuckHint() {
   if (!isOver(G.grid, G.tray)) return;
   const ks = rescues(G.grid, G.tray, RESCUERS.filter(h => bag()[h] > 0));
@@ -1638,65 +1638,46 @@ async function giftsOpen(list, kinds) {
     await giftOpen(x, y, kind);
   }
 }
-// The whole screen dims (like behind a card) and a gift box jumps out of where the gift pipo was to the middle of the
-// board, lands with a squash and shakes three times, harder each time, with more light getting out of it. It squats, the
-// lid flies off with a flash, a ring and confetti, and the help jumps out of the light, its name over it, sparkling. The
-// screen clears and the help flies down into the helps bar (Mochi brings the bar if it is not there yet).
+// The help comes straight out of the gift's square: the screen dims and the help jumps to the middle of the board as a
+// big sticker (white edge, its bottom right corner peeled, a +1 on its corner), with a burst of light, rays, sparkles
+// and confetti, its name under it. Then the screen clears and the sticker goes down into its coin.
 async function giftOpen(x, y, kind) {
   const br = inGame(board.getBoundingClientRect()), c = inGame(slotRect(x, y)), layer = document.createElement('div');
   const mid = { x: br.x + br.w / 2, y: br.y + br.h / 2 };
   layer.className = 'gift-fx';
   layer.innerHTML = '<i class="gift-dim"></i><i class="gift-flash"></i>'
-    + `<div class="gbox" style="left:${mid.x}px;top:${mid.y}px"><i class="glow"></i><i class="ring"></i><i class="rays">${[...Array(12).keys()].map(k => `<i style="--a:${k * 30}deg"></i>`).join('')}</i>`
-    + `<div class="gpack">${giftBody(120)}${giftLid(132)}</div>${helpEl(kind)}${[...Array(6).keys()].map(k => `<i class="spark" style="--a:${k * 60 + 20}deg;--r:${k % 2 ? 62 : 82}px"></i>`).join('')}</div>`;
+    + `<div class="greveal" style="left:${mid.x}px;top:${mid.y}px"><i class="grays"></i>`
+    + `${[...Array(6).keys()].map(k => `<i class="spark" style="--a:${k * 60 - 50}deg;--r:${k % 2 ? 122 : 100}px;--s:${k % 2 ? 28 : 40}px"></i>`).join('')}`
+    + `<div class="gcard"><div class="gsheet">${helpEl(kind)}</div><i class="gfold"></i><b class="gplus">+1</b></div>`
+    + `<div class="gname">¡${CATALOG[kind].name}!</div></div>`;
   $('#game').append(layer);
-  const dim = layer.firstChild, flash = layer.children[1], box = layer.querySelector('.gbox'), pack = box.querySelector('.gpack');
-  const lid = box.querySelector('.glid'), help = box.querySelector('.help'), glow = box.querySelector('.glow');
+  const dim = layer.firstChild, flash = layer.children[1], box = layer.querySelector('.greveal'), card = box.querySelector('.gcard');
+  const rays = box.querySelector('.grays'), plus = box.querySelector('.gplus'), name = box.querySelector('.gname');
+  // The name in a deeper tone of the help's own color (a striped or stacked tile has none of its own).
+  const tile = box.querySelector('.help'), bg = getComputedStyle(tile).backgroundColor;
+  box.style.setProperty('--hc', { rainbow: '#a98be6', more: '#6fb5a8' }[kind] || bg);
   const at = (el, frames, ms, o = {}) => el.animate(frames, { duration: ms, easing: EASE_OUT, fill: 'both', ...o });
-  sfx.tray(); haptic.snap();
-  if (calm()) { help.style.translate = '-50% -110%'; await wait(700); }
+  sfx.pure(); haptic.clear(2);
+  if (calm()) { await at(box, { opacity: [0, 1] }, 200).finished; await wait(900); }
   else {
-    at(dim, { opacity: [0, 1] }, 200, { easing: 'ease-out' });
-    help.style.opacity = 0;
-    // Out of its square along an arc, turning once, onto the middle of the board.
+    at(dim, { opacity: [0, 1] }, 180, { easing: 'ease-out' });
+    at(flash, [{ opacity: 0 }, { opacity: 0.6, offset: 0.2 }, { opacity: 0 }], 380, { easing: 'ease-out' });
+    // Out of its square, turning, onto the middle with a little overshoot.
     const fx = c.x + c.w / 2 - mid.x, fy = c.y + c.h / 2 - mid.y;
-    await at(box, [{ transform: `translate(${fx}px, ${fy}px) scale(0.25) rotate(-200deg)` }, { transform: `translate(${fx * 0.4}px, ${fy * 0.4 - 90}px) scale(0.8) rotate(-60deg)`, offset: 0.55 },
-      { transform: 'none' }], 440, { easing: 'cubic-bezier(0.3, 0, 0.4, 1)' }).finished;
-    sfx.place(); haptic.place();
-    await at(pack, [{ transform: 'scale(1.16, 0.8)' }, { transform: 'scale(0.94, 1.08)', offset: 0.45 }, { transform: 'none' }], 220).finished;
-    // Two quick shakes, the second harder, with a little hop, the light getting out (Mau: it took too long to open).
-    for (const [k, a] of [[1, 8], [2, 12]]) {
-      sfx.count(3 + k * 2); haptic.snap();
-      at(glow, [{ transform: `scale(${0.3 + k * 0.15})`, opacity: 0.25 + k * 0.2 }, { transform: `scale(${0.4 + k * 0.15})`, opacity: 0.35 + k * 0.25 }], 300, { easing: 'ease-out' });
-      await at(pack, [{ transform: 'none' }, { transform: `translateY(-${6 + k * 4}px) rotate(-${a}deg) scale(${1 + k * 0.03})` }, { transform: `translateY(-${4 + k * 3}px) rotate(${a}deg) scale(${1 + k * 0.03})` },
-        { transform: `rotate(-${a / 2}deg)` }, { transform: 'none' }], 230, { easing: 'ease-in-out' }).finished;
-      await wait(40);
-    }
-    // It squats, then bursts open.
-    await at(pack, [{ transform: 'none' }, { transform: 'scale(1.12, 0.84)' }], 110, { easing: 'ease-in' }).finished;
-    sfx.pure(); haptic.clear(2);
-    at(pack, [{ transform: 'scale(1.12, 0.84)' }, { transform: 'scale(0.92, 1.1)', offset: 0.35 }, { transform: 'none' }], 380);
-    at(lid, [{ transform: 'none', opacity: 1 }, { transform: 'translate(70px, -170px) rotate(160deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(90px, -150px) rotate(220deg)', opacity: 0 }], 700, { easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' });
-    at(flash, [{ opacity: 0 }, { opacity: 0.75, offset: 0.15 }, { opacity: 0 }], 420, { easing: 'ease-out' });
-    at(glow, [{ transform: 'scale(0.7)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1 }], 500);
-    at(box.querySelector('.ring'), [{ transform: 'scale(0.2)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], 620, { easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' });
-    at(box.querySelector('.rays'), [{ transform: 'scale(0.4) rotate(0deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(20deg)', opacity: 1, offset: 0.25 }, { transform: 'scale(1.2) rotate(70deg)', opacity: 1, offset: 0.8 }, { transform: 'scale(1.3) rotate(90deg)', opacity: 0 }], 1900, { easing: 'linear' });
-    const o = box.getBoundingClientRect(), from = { left: o.left + o.width / 2 - 30, top: o.top + 10, width: 60, height: 60 };
-    ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8', '#a98be6'].forEach(col => bits(from, col, 5));
-    await at(help, [{ transform: 'translateY(10px) scale(0.2) rotate(-20deg)', opacity: 0 }, { transform: 'translateY(-96px) scale(1.3) rotate(6deg)', opacity: 1, offset: 0.6 },
-      { transform: 'translateY(-80px) scale(0.95) rotate(-3deg)', opacity: 1, offset: 0.8 }, { transform: 'translateY(-84px) scale(1.05)', opacity: 1 }], 480).finished;
-    const h = help.getBoundingClientRect();
-    sticker(h.left + h.width / 2, h.top - 36, '¡' + CATALOG[kind].name + '!', { tone: 'gold', tilt: -5, hold: 900 });
+    at(card, [{ transform: `translate(${fx}px, ${fy}px) scale(0.2) rotate(-40deg)` }, { transform: 'translateY(-10px) scale(1.14) rotate(-2deg)', offset: 0.65 },
+      { transform: 'rotate(-8deg)' }], 460, { easing: 'cubic-bezier(0.3, 0, 0.3, 1)' });
+    await wait(240);
+    at(rays, [{ transform: 'scale(0.4) rotate(0deg)', opacity: 0 }, { transform: 'scale(1) rotate(14deg)', opacity: 1, offset: 0.2 }, { transform: 'scale(1.08) rotate(40deg)', opacity: 1 }], 1300, { easing: 'linear' });
+    // Two bursts of paper confetti, wide and slow enough to be seen falling past the sticker.
+    const o = card.getBoundingClientRect(), from = { left: o.left + o.width / 2 - 90, top: o.top + o.height / 2 - 90, width: 180, height: 180 };
+    const confetti = n => ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8', '#a98be6'].forEach(col => bits(from, col, n, { size: 16, ms: [1500, 2100] }));
+    confetti(6); setTimeout(() => confetti(3), 260);
+    box.querySelectorAll('.spark').forEach((sp, k) => at(sp, [{ transform: 'scale(0) rotate(0deg)', opacity: 1 }, { transform: 'scale(1.1) rotate(45deg)', opacity: 1, offset: 0.4 },
+      { transform: 'scale(0.9) rotate(70deg)', opacity: 1, offset: 0.7 }, { transform: 'scale(0) rotate(90deg)', opacity: 0 }], 900, { delay: k * 60, easing: 'ease-out' }));
+    at(plus, [{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'none' }], 300, { delay: 120 });
+    await at(name, [{ transform: 'translateY(14px) scale(0.6) rotate(2deg)', opacity: 0 }, { transform: 'scale(1.06) rotate(2deg)', opacity: 1, offset: 0.6 }, { transform: 'rotate(2deg)', opacity: 1 }], 320).finished;
     sfx.record(); haptic.snap();
-    box.querySelectorAll('.spark').forEach((sp, k) => at(sp, [{ transform: 'scale(0) rotate(0deg)', opacity: 1 }, { transform: 'scale(1.1) rotate(90deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
-      520, { delay: k * 70, easing: 'ease-out' }));
-    at(help, [{ transform: 'translateY(-84px) scale(1.05)' }, { transform: 'translateY(-84px) scale(1.05) rotate(-7deg)' }, { transform: 'translateY(-84px) scale(1.05) rotate(6deg)' }, { transform: 'translateY(-84px) scale(1.05)' }],
-      420, { delay: 120, easing: 'ease-in-out' });
-    await wait(560);
-    // The screen clears, so the helps show.
-    at(pack, { opacity: [1, 0], transform: ['none', 'translateY(30px) scale(0.6)'] }, 220, { easing: 'ease-in' });
-    at(glow, { opacity: [1, 0] }, 220, { easing: 'ease-in' });
-    await at(dim, { opacity: [1, 0] }, 220, { easing: 'ease-in' }).finished;
+    await wait(650);
   }
   // A help the player did not have yet comes in with a puff where it lands.
   const fresh = !(bag()[kind] > 0);
@@ -1706,15 +1687,14 @@ async function giftOpen(x, y, kind) {
   helpsUI();
   const slot = $(`.hslot[data-k="${kind}"]`), n = slot.querySelector('b');
   n.textContent = bag()[kind] - 1 || ''; slot.style.visibility = bag()[kind] > 1 ? '' : 'hidden';
-  // Down into its place in the bar.
+  // The screen clears and the sticker goes down into its place in the bar, on the coin's own tilt.
   if (!calm()) {
-    const h = help.getBoundingClientRect(), to = slot.getBoundingClientRect(), k = to.width / h.width;
-    const fly = help.cloneNode(true), a = inGame(h);
-    Object.assign(fly.style, { position: 'absolute', left: a.x + 'px', top: a.y + 'px', translate: 'none', transform: 'none', opacity: 1, fontSize: a.w + 'px' });
-    help.style.visibility = 'hidden'; layer.append(fly);
-    at(box, { opacity: [1, 0] }, 200, { easing: 'ease-in' });
-    await fly.animate([{ transform: 'none' }, { transform: `translate(${to.left - h.left}px, ${to.top - h.top}px) scale(${k})` }],
-      { duration: 440, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }).finished;
+    for (const el of [dim, rays, name, plus]) at(el, { opacity: [1, 0] }, 200, { easing: 'ease-in' });
+    const h = card.getBoundingClientRect(), to = slot.getBoundingClientRect(), k = to.width * 0.62 / h.width;
+    const dx = to.left + to.width / 2 - (h.left + h.width / 2), dy = to.top + to.height / 2 - (h.top + h.height / 2);
+    await card.animate([{ transform: 'rotate(-8deg)' }, { transform: 'translateY(-16px) scale(1.04) rotate(-10deg)', offset: 0.2 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(${TILT[kind] || 0}deg)` }],
+      { duration: 520, easing: 'cubic-bezier(0.5, 0, 0.6, 1)', fill: 'forwards' }).finished;
   }
   layer.remove();
   slot.style.visibility = ''; n.textContent = bag()[kind]; restart(slot, 'gulp'); sfx.snap(); haptic.snap();
