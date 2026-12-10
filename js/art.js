@@ -35,6 +35,10 @@ const COSTUMES = {
   wizard: { noHorns: true, front: `<path d="M22 34 Q60 22 98 34 Q98 41 60 41 Q22 41 22 34 Z" fill="#5b5fb0"/><path d="M36 34 L58 -4 Q61 -8 64 -3 L84 34 Z" fill="#6c70c8"/><path d="M61 -6 L84 34 H61 Z" fill="#5b5fb0"/><path d="M53 14 A7 7 0 1 0 61 22 A5 5 0 1 1 53 14 Z" fill="#f6c445"/>` },
   cowboy: { noHorns: true, front: `<ellipse cx="60" cy="33" rx="50" ry="8" fill="#a8693d"/><path d="M36 33 Q36 11 60 11 Q84 11 84 33 Z" fill="#b97a48"/><path d="M60 11 Q84 11 84 33 H60 Z" fill="#a8693d"/><rect x="36" y="25" width="48" height="5" fill="#7a4a28"/>` },
   artist: { noHorns: true, front: `<g transform="rotate(-8 58 30)"><ellipse cx="56" cy="30" rx="38" ry="12" fill="#3a4150"/><circle cx="60" cy="16" r="4.5" fill="#3a4150"/><ellipse cx="44" cy="26" rx="12" ry="3" fill="#ffffff" opacity=".14"/></g>` },
+  // Mi pequeño escritorio: a yellow pencil lying across his head, pink eraser on one end, sharpened tip on the other.
+  pencil: { noHorns: true, front: `<g transform="rotate(-10 60 28)"><rect x="30" y="21" width="52" height="13" rx="2" fill="#f6c445"/><rect x="30" y="21" width="52" height="5" fill="#f9d66b"/><rect x="30" y="21" width="6" height="13" fill="#c7ccd6"/><rect x="20" y="21" width="12" height="13" rx="4" fill="#f29bb0"/><path d="M82 21 L99 27.5 L82 34Z" fill="#e8c39a"/><path d="M93 25.2 L99 27.5 L93 29.8Z" fill="#3a4150"/></g>` },
+  // Papel por todas partes: a hat folded out of a sheet of paper, with a few lines printed on it.
+  paperhat: { noHorns: true, front: `<g transform="rotate(-6 60 26)"><path d="M30 33 L60 -4 L90 33Z" fill="#f5f1e6"/><path d="M60 -4 L90 33 H60Z" fill="#e6dfcc"/><path d="M47 16 H62 M43 21 H66 M52 11 H62" stroke="#c9c2ae" stroke-width="2.4" stroke-linecap="round"/><rect x="24" y="27" width="72" height="10" rx="2" fill="#ebe5d4"/><rect x="60" y="27" width="36" height="10" rx="2" fill="#ddd5c0"/></g>` },
   hero: { back: `<path d="M24 46 Q6 90 18 112 L60 100 L102 112 Q114 90 96 46 Z" fill="#ee6b7d"/>`,
     mask: `<rect x="26" y="48" width="68" height="17" rx="8.5" fill="#5aaee8"/><rect x="60" y="48" width="34" height="17" rx="8.5" fill="#4592cc"/>`,
     front: `<path d="M55 86 L67 86 L59 95 L67 95 L53 106 L57 97 L51 97 Z" fill="#f6c445"/>` },
@@ -224,10 +228,113 @@ const BOSS_FACES = {
     ${warn || mood === 'mad' ? '<circle cx="50" cy="30" r="5" fill="#f2cf4a"/><circle cx="51.5" cy="28.5" r="1.3" fill="' + BINK + '"/>' : ''}
     <rect x="40" y="20" width="${warn || mood === 'mad' ? 8 : 20}" height="18" rx="3" fill="#b98250"/>
     ${bEyes(58, mood === 'beat')}${bBrows(mood, 14)}${bCheeks(mood, 72)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 10)}${bSweat(mood)}`,
+  // Don Borrón: a pink eraser, a little tilted, in its blue sleeve, with crumbs under it; it leans in to rub before it acts.
+  borron: ({ mood, warn }) => `<g transform="rotate(${warn ? -14 : -6} 50 56)">
+    <rect x="12" y="22" width="76" height="62" rx="14" fill="#f29bb0"/>
+    <rect x="12" y="68" width="76" height="16" rx="8" fill="#e5849b"/>
+    <path d="M58 22 H74 Q88 22 88 36 V70 Q88 84 74 84 H58Z" fill="#7aa6e0"/>
+    <path d="M58 72 H88 V70 Q88 84 74 84 H58Z" fill="#6690cc"/>
+    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}</g>
+    <circle cx="18" cy="94" r="3" fill="#f29bb0"/><circle cx="27" cy="97" r="2" fill="#f29bb0"/><circle cx="84" cy="95" r="2.5" fill="#f29bb0"/>`,
+  // Matasellos: a rubber stamp with a wooden knob; the turn before he stamps he rises, ready to press.
+  matasellos: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -8 : 0})">
+    <circle cx="50" cy="12" r="11" fill="#b98250"/><path d="M41 18 Q50 26 59 18 V30 H41Z" fill="#9a6a45"/>
+    <rect x="14" y="28" width="72" height="54" rx="12" fill="#e98a9c"/>
+    <rect x="14" y="68" width="72" height="14" rx="7" fill="#d9798b"/>
+    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}</g>
+    <rect x="18" y="${warn ? 78 : 84}" width="64" height="9" rx="3" fill="#8e3d52"/>`,
 };
+// A broche (a binder clip, «broche mariposa»), in units of a cell, centered on the seam between its two pipos: a dark
+// body, wider at its jaws, a light line along its top, and its two wire handles opening up behind it, like wings. stage.js draws
+// the board's from the same points; clipSvg is the page's (cards, goals).
+export const CLIP = {
+  body: [-0.18, 0.14, -0.12, -0.08, 0.12, -0.08, 0.18, 0.14], shade: '#232833', fill: '#353b49', line: [-0.09, -0.03, 0.09, -0.03], lineC: '#69728a',
+  back: [-0.07, -0.07, -0.14, -0.22, 0.14, -0.22, 0.07, -0.07], backC: '#8d96a8', front: [-0.1, -0.07, -0.21, -0.3, 0.21, -0.3, 0.1, -0.07], frontC: '#d3d9e2', wire: 0.04,
+  // Where it sits: side by side, on their seam a little under the middle (clear of the eyes); one over the other, on
+  // their seam, lying down with its handles to the right.
+  at: 0.64,
+};
+export function clipSvg() {
+  const pts = a => a.map(v => +(v * 100).toFixed(1)).join(' '), w = CLIP.wire * 100, [x1, y1, x2, y2] = CLIP.line.map(v => v * 100);
+  const wire = (a, c) => `<polyline points="${pts(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `<svg viewBox="-25 -40 50 66" aria-hidden="true">${wire(CLIP.back, CLIP.backC)}${wire(CLIP.front, CLIP.frontC)}`
+    + `<polygon points="${pts(CLIP.body)}" fill="${CLIP.shade}" transform="translate(0 4)" stroke="${CLIP.shade}" stroke-width="3" stroke-linejoin="round"/>`
+    + `<polygon points="${pts(CLIP.body)}" fill="${CLIP.fill}" stroke="${CLIP.fill}" stroke-width="3" stroke-linejoin="round"/>`
+    + `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CLIP.lineC}" stroke-width="3" stroke-linecap="round"/></svg>`;
+}
 export function bossSvg(kind, { mood = 'calm', warn = false, size = 64 } = {}) {
   const draw = BOSS_FACES[kind] || BOSS_FACES.grumo;
   const art = draw({ mood, warn });
   // A die-cut sticker: the same shapes drawn fat in white underneath make the border, and once more below in shade.
   return `<svg class="bsvg" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true"><g class="bshade">${art}</g><g class="brim">${art}</g>${art}</svg>`;
 }
+
+// ---------- The paper's squares and the special pipos, for the page (cards, goals); stage.js draws the board's ----------
+// The same shapes as the board's, in a 100 × 100 square.
+const svg = (body, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+// Bordado (it was the Troquel): stripes in a deeper tone and a thick stitched edge in its strong tone; a closed square
+// is the same in grey (embroidered and shut in stage.js).
+const STRIPES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => { const w = 72, m = 14, a = k * w / 6;
+  return `M${m + Math.min(a, w)} ${m + Math.max(0, a - w)}L${m + Math.max(0, a - w)} ${m + Math.min(a, w)}`; }).join('');
+const STITCH = [0, 1, 2, 3].map(k => { const t = 11 + k * 19.5 + 4.1; return `<rect x="${t}" y="7.75" width="11.3" height="6.5" rx="3.25"/><rect x="${t}" y="85.75" width="11.3" height="6.5" rx="3.25"/><rect x="7.75" y="${t}" width="6.5" height="11.3" rx="3.25"/><rect x="85.75" y="${t}" width="6.5" height="11.3" rx="3.25"/>`; }).join('');
+const stitched = (stripe, thread, alpha = 1) => `<path d="${STRIPES}" stroke="${stripe}" stroke-opacity="${alpha}" stroke-width="3.5" stroke-linecap="round"/><g fill="${thread}">${STITCH}</g>`;
+export const stampSvg = () => svg(`<rect width="100" height="100" rx="20" fill="#dfe3ea"/>${stitched('#f6f7f9', '#a3aab6')}`);
+// Over a pipo: white satin lines and stitches in its strong tone (--c).
+export const dieSvg = () => svg(stitched('#ffffff', 'color-mix(in srgb, var(--c) 62%, #000)', 0.28).replace(/fill="(color-mix[^"]+)"/, 'style="fill:$1"'), 'die');
+// Pipo Cangrejo: its two claws, each on a short arm (claws in stage.js).
+function claw(cx, cy, r, a, half) {
+  const p = [[cx + Math.cos(a) * 0.12 * r, cy + Math.sin(a) * 0.12 * r]];
+  for (let t = 0; t <= 18; t++) { const b = a + half + (2 * Math.PI - 2 * half) * t / 18; p.push([cx + Math.cos(b) * r, cy + Math.sin(b) * r]); }
+  return `<polygon points="${p.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ')}"/>`;
+}
+export const crabSvg = () => svg(`<path d="M38 86L23 80M62 86L77 80" fill="none" stroke="#c9566b" stroke-width="8" stroke-linecap="round"/>`
+  + `<g fill="#00000033">${claw(19, 76, 16, -2.25, 0.6)}${claw(81, 76, 16, -0.89, 0.6)}</g><g fill="#e8707f">${claw(19, 73, 16, -2.25, 0.6)}${claw(81, 73, 16, -0.89, 0.6)}</g>`, 'crab');
+// Stains, as the board draws them (stainMark and skinInk in stage.js): a seeded random blot, a pale halo round it and
+// drops; on a pipo, part of its skin (clipped to it, under its face).
+function seeded(n) {
+  let a = (n * 2654435761) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function inkBlob(cx, cy, r, rnd, fill) {
+  const p1 = rnd() * 6.28, p2 = rnd() * 6.28, k1 = 0.1 + 0.1 * rnd(), k2 = 0.06 + 0.08 * rnd(), pts = [];
+  for (let j = 0; j < 30; j++) { const a = j / 30 * 2 * Math.PI, q = r * (1 + k1 * Math.sin(3 * a + p1) + k2 * Math.sin(5 * a + p2)); pts.push((cx + Math.cos(a) * q).toFixed(1) + ',' + (cy + Math.sin(a) * q * 0.9).toFixed(1)); }
+  return `<polygon points="${pts.join(' ')}" fill="${fill}"/>`;
+}
+const drops = (cx, cy, n, d0, rnd, r0, r1, fill) => Array.from({ length: n }, (_, j) => { const a = rnd() * 6.28, d = d0 * (1 + 0.33 * rnd()); return `<circle cx="${(cx + Math.cos(a) * d).toFixed(1)}" cy="${(cy + Math.sin(a) * d).toFixed(1)}" r="${(r0 + r1 * rnd()).toFixed(1)}" fill="${typeof fill === 'function' ? fill(j) : fill}"/>`; }).join('');
+export function stainSvg(seed = 4) {
+  const rnd = seeded(seed + 7), cx = 44 + 12 * rnd(), cy = 44 + 12 * rnd();
+  return svg(inkBlob(cx, cy, 30, rnd, '#dcd0ef') + inkBlob(cx + 3, cy, 19, rnd, '#b9a3e2') + drops(cx, cy, 4 + Math.floor(rnd() * 3), 30, rnd, 2, 3, j => j % 2 ? '#dcd0ef' : '#b9a3e2'));
+}
+export function inkSvg(seed = 2) {
+  const rnd = seeded(seed + 3), [fx, fy] = [[84, 84], [16, 86], [90, 50], [55, 95], [10, 55]][Math.floor(rnd() * 5)], c = 'color-mix(in srgb, #a58bd6 78%, var(--c))';
+  const id = 'sk' + uid++;
+  return svg(`<clipPath id="${id}"><rect width="100" height="93" rx="20"/></clipPath><g clip-path="url(#${id})" style="fill:${c}">`
+    + inkBlob(fx, fy, 26 + 8 * rnd(), rnd, '').replace(' fill=""', '') + drops(fx, fy, 2 + Math.floor(rnd() * 3), 30, rnd, 2.5, 2.5, '').replace(/ fill=""/g, '') + '</g>', 'ink');
+}
+// Carbon paper: a sheet on another, the one under it deeper, a light streak along its top.
+export const carbonSvg = () => svg('<rect x="12" y="12" width="86" height="86" rx="18" fill="#928da6"/><rect x="2" y="2" width="86" height="84" rx="18" fill="#b4afc4"/><rect x="14" y="12" width="60" height="7" rx="3.5" fill="#d6d3e2"/>');
+// A print: the face a pipo of color c left on the carbon, pale.
+export const printSvg = c => svg(`<rect x="8" y="8" width="84" height="84" rx="17" fill="${tint(c, 0.5)}"/>`
+  + [31, 69].map(x => `<ellipse cx="${x}" cy="43" rx="12" ry="13.5" fill="${tint(c, -0.25)}"/><circle cx="${x}" cy="45" r="6" fill="${tint(c, -0.45)}"/>`).join('')
+  + `<path d="M43 65a7 5 0 0 0 14 0" fill="none" stroke="${tint(c, -0.25)}" stroke-width="4" stroke-linecap="round"/>`);
+// Torn paper: the screen's color (back) shows through, a ragged white flap over the hole.
+export const tornSvg = (back = 'var(--bg)') => {
+  const top = [0, 1, 2, 3, 4, 5, 6].map(j => [j * 100 / 6, 36 + (j % 2 ? 6 : -4)]), low = [6, 5, 4, 3, 2, 1, 0].map(j => [j * 100 / 6, 74 + (j % 2 ? 7 : -2)]);
+  const P = a => a.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+  return svg(`<polygon points="${P([...top, ...low])}" style="fill:${back}"/><polygon points="${P([...top, ...top.slice().reverse().map(([x, y]) => [x, y + 6])])}" fill="#aab2c0"/>`
+    + `<polygon points="${P([...top.map(([x, y], j) => [x, y - (j % 2 ? 8 : 15)]), ...top.slice().reverse()])}" fill="#fff"/>`);
+};
+
+// ---------- Goal icons with no faces (Mau, 10 dic 2026): each one is just what marks it ----------
+const sq = (x, y, w, c, r = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="${r}" fill="${tint(c, -0.12)}"/><rect x="${x}" y="${y}" width="${w}" height="${w - 3}" rx="${r}" fill="${c}"/>`;
+// Mom: a bow, two loops from a knot and two tails.
+export const bowSvg = c => svg(`<g transform="rotate(-8 50 50)"><path d="M46 56L30 86L40 84L44 94ZM54 56L70 86L60 84L56 94Z" fill="${tint(c, -0.35)}"/>`
+  + `<path d="M50 50C36 26 10 20 8 36C6 52 30 66 50 50ZM50 50C64 26 90 20 92 36C94 52 70 66 50 50Z" fill="${tint(c, -0.2)}"/>`
+  + `<path d="M50 50C40 38 22 34 20 40C24 46 38 52 50 50ZM50 50C60 38 78 34 80 40C76 46 62 52 50 50Z" fill="${tint(c, -0.4)}" opacity="0.5"/>`
+  + `<rect x="40" y="38" width="20" height="24" rx="8" fill="${tint(c, -0.05)}"/></g>`);
+// Grandote: four squares of its color, 2 by 2, as one.
+export const bigSvg = c => svg(sq(6, 6, 42, c, 9) + sq(52, 6, 42, c, 9) + sq(6, 52, 42, c, 9) + sq(52, 52, 42, c, 9));
+// Diurex: a grey square with its two strips crossed.
+export const tapedSvg = () => svg(sq(10, 10, 80, '#c3cad6', 18) + '<g fill="#f4dc8c" opacity="0.9"><rect x="-6" y="40" width="112" height="20" transform="rotate(32 50 50)"/><rect x="-6" y="40" width="112" height="20" transform="rotate(-32 50 50)"/></g>');
+// Layers: one square over another that peeks out below.
+export const layersSvg = (c, under) => svg(`<g transform="rotate(10 62 62)">${sq(26, 26, 66, under, 14)}</g>` + sq(6, 6, 66, c, 14));

@@ -20,7 +20,7 @@
   font-family: 'Baloo 2', ui-rounded, system-ui, sans-serif;
 }
 [data-skin='flat'] {
-  --fg: #3a4150; --muted: #7b8494; --pupil: #2b3140;
+  --fg: #3a4150; --muted: #7b8494; --pupil: #2b3140; --ink: #d9798b;
   --gold: #f6c445; --hot: #d96262;
   /* Buttons by meaning: green play / next, blue info / home, yellow again, red delete, grey locked or cancel. */
   --green: #7cc46f; --green-d: #5ea653; --blue: #6fa8e8; --blue-d: #4f88c8; --orange: #f2a65a; --orange-d: #d4863c;
@@ -514,8 +514,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* A gift opens: the whole screen dims like behind a card and the help comes out of the gift as a big sticker: a white
    edge, its bottom right corner peeled over, a +1 on its top right, light rays and sparkles behind it, its name under it. */
 .gift-fx { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
-.gift-dim { position: absolute; inset: 0; background: #2b314066; }
-.gift-flash { position: absolute; inset: 0; background: #fffbe8; opacity: 0; }
+.gift-dim { position: absolute; inset: 0; background: #2b314066; opacity: 0; will-change: opacity; }
 .greveal { --hc: #f0a96a; position: absolute; width: 0; height: 0; }
 .greveal > * { position: absolute; }
 /* Wide soft rays, cream and pale, fading out towards their ends. */
@@ -559,6 +558,38 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pipo.f-happy .eye i, .pipo.f-wink .eye.r i { display: none; }
 .pipo.f-grin .mo, .pipo.f-happy .mo { left: 41%; width: 18%; height: 13%; top: 66%; border-radius: 30% 30% 50% 50%; background: var(--pupil); border: 0; }
 
+/* Dormilón: closed eyes that hang down, a small round mouth and two still z's (whatever face it had). */
+.pipo.asleep .eye { box-sizing: border-box; height: 10%; top: 40%; background: none; border: 0.045em solid var(--pupil); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; animation: none; }
+.pipo.asleep .eye i { display: none; }
+.pipo.asleep .mo { left: 45.5%; width: 9%; height: 11%; top: 66%; border-radius: 50%; background: var(--pupil); border: 0; }
+.pipo.asleep::before, .pipo.asleep::after { display: none; }
+/* Camaleón negro: its mouth in white, to read on the black. */
+.pipo.black .mo { border-color: #fff; }
+/* Don Borrón's mark: a white badge with a small pink eraser (as the arrows' and rush's badge). */
+/* Don Borrón's mark: half rubbed out already (rubMark in stage.js): a bleached corner and three eraser strokes. */
+.pipo .rub { position: absolute; z-index: 4; inset: 0; border-radius: 20%; background: no-repeat center / 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M38 0H100V62Z' fill='%23fff' fill-opacity='.5'/%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 8l17 7 1 15 18 9'/%3E%3Cpath d='M62 20l13 6 1 12 14 7'/%3E%3Cpath d='M76 34l9 4 1 9 10 5'/%3E%3C/g%3E%3C/svg%3E"); }
+.pipo .zz { position: absolute; z-index: 4; right: 8%; top: 5%; width: 30%; height: 24%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2 12h8L2 20h8M16 3h7l-7 7h7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* Pipo Cangrejo (its claws), Troquel (a stamp's white perforated frame) and a pipo on a stain (ink on its front): the
+   same drawings as the board's (art.js). */
+.pipo > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* A broche: a binder clip on the second pipo's seam with the first (clipSvg, centered 0.05em out of its edge; CLIP.at). */
+.pipo .clip { position: absolute; z-index: 5; left: -0.3em; top: 0.24em; width: 0.5em; height: 0.66em; transform-origin: 0.25em 0.4em; }
+.pipo .clip.v { left: 0.25em; top: -0.45em; rotate: 90deg; }
+.pipo .clip svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.intro-art:has(.clip) { gap: 6px; }
+/* Squares of paper on the cards: torn, closed, a stain, a seal, carbon paper and its print (art.js, like the board's). */
+.intro-cell.paper { border-radius: 20%; background: #e7eaef; }
+.intro-cell.paper::before { content: ''; position: absolute; }
+.intro-cell.paper > svg, .gi.clean > svg, .gi.clipg > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gi.clean.carbon { background: none; }
+.gi.clean:not(.carbon) > svg { scale: 1.4; }
+/* Goals with no faces: each one a drawing of what marks it (art.js). */
+.gi.art > svg { width: 100%; height: 100%; overflow: visible; }
+.gi.clipg > svg { inset: -2px 0 0; overflow: visible; }
+/* A seal: a postmark (two rings, a star, three wavy cancel lines), like the board's (seal in stage.js). */
+.intro-cell.paper.seal::before, .gi.clean.seal::before { inset: 4%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg transform='rotate%28-15 20 20%29' fill='none' stroke='%23d9798b' stroke-linecap='round'%3E%3Ccircle cx='14' cy='20' r='10' stroke-width='2.2'/%3E%3Ccircle cx='14' cy='20' r='6.6' stroke-width='1.1'/%3E%3Cpath d='M14 15.5l1.3 3h3.2l-2.6 2 1 3.2-2.9-1.9-2.9 1.9 1-3.2-2.6-2h3.2z' fill='%23d9798b' stroke='none'/%3E%3Cpath d='M25 15q2-2 4 0t4 0t4 0M25 20q2-2 4 0t4 0t4 0M25 25q2-2 4 0t4 0t4 0' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E"); }
+.gi.clean { position: relative; width: 22px; height: 22px; border-radius: 6px; background: #e7eaef; }
+.gi.clean::before { content: ''; position: absolute; }
 .pipo.f-o .mo { width: 12%; left: 44%; height: 12%; top: 67%; border-radius: 50%; border: 0.035em solid var(--pupil); }
 .pipo.f-tongue .mo::after { content: ''; position: absolute; left: 25%; top: 40%; width: 50%; height: 120%; border-radius: 0 0 50% 50%; background: #f28fa6; }
 
@@ -604,6 +635,34 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .intro-art .gi.lines { transform: scale(3); margin: 30px 0 34px; }
 .intro-art .help { font-size: 84px; margin-top: 6px; }
 .intro-art.tabs .tab + .tab { margin-left: -10px; translate: 0 8px; }
+.intro-art.goal .gi { transform: scale(2.6); margin: 26px 0 30px; }
+/* A boss presents itself as its own poster: no title on the bar and both its top corners peeled; the poster, of the
+   bar's color with a ridged edge (like the boss's tape in the sticker), goes up to the card's top edge, its face big and
+   a strip of diurex with its name stuck over the foot of the face. Then, one under the other, what it does and how to
+   beat it, each with its subtitle. */
+.card.boss-card .body { padding-top: 0; }
+.card.peel.boss-card .bar { min-height: var(--fold); padding: 0; clip-path: polygon(var(--fold) 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%, 0 var(--fold)); }
+.card.peel.boss-card .bar::before { content: none; }
+/* Its button in its own color, a step deeper than the poster so it stands out. */
+.boss-card .btn.go { --b: color-mix(in srgb, var(--rib) 78%, #24161c); --bd: color-mix(in srgb, var(--rib) 52%, #24161c); }
+/* The poster goes up to the card's top edge, over the bar (cut at both corners like it); the folds lie on the card. */
+.card.peel.boss-card::before, .card.peel.boss-card::after { content: ''; position: absolute; z-index: 3; top: 0; width: var(--fold); height: var(--fold); }
+.card.peel.boss-card::before { left: 0; border-radius: 22px 0 12px 0; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: 2px 3px 5px -1px #00000038; }
+.card.peel.boss-card::after { right: 0; border-radius: 0 22px 0 12px; background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: -2px 3px 5px -1px #00000038; }
+.bhero { position: relative; display: grid; justify-items: center; gap: 12px; margin: calc(-1 * var(--fold)) -20px 18px; padding: 10px 0 24px; background: var(--rib);
+  clip-path: polygon(var(--fold) 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%, 0 var(--fold));
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; }
+.bport { position: relative; animation: bport 460ms var(--spring) 160ms both; }
+.bport svg { display: block; overflow: visible; }
+@keyframes bport { from { transform: scale(1.5) rotate(-10deg); opacity: 0; } }
+.bhero .bname { position: relative; right: auto; bottom: auto; margin-top: -30px; padding: 7px 24px 8px; font-size: 21px; letter-spacing: 1px; rotate: -4deg; animation: btape 300ms var(--spring) 520ms both; }
+@keyframes btape { from { transform: scale(1.8); opacity: 0; } }
+.brow { margin: 0 4px 14px; }
+.card .brow h4 { margin: 0 0 3px; color: var(--rib); font-weight: 800; font-size: 15px; letter-spacing: 0.5px; }
+.card .brow p { display: block; margin: 0; font-weight: 700; font-size: 16px; line-height: 1.3; color: var(--fg); }
+.brow + .brow { margin-bottom: 20px; }
+
 /* Level blocks. */
 .pipo .under { position: absolute; inset: 0; border-radius: 20%; background: var(--uc); box-shadow: inset 0 -0.07em 0 #0000001c; transform: translate(14%, 11%) rotate(10deg); }
 .pipo .under.u2 { transform: translate(26%, 22%) rotate(20deg); }
@@ -714,28 +773,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .set-row b { display: block; font-weight: 800; font-size: 19px; line-height: 1.15; }
 .set-row small { display: block; margin-top: 2px; font-weight: 600; font-size: 14px; line-height: 1.25; color: var(--muted); }
 .set-row + .set-row { margin-top: 10px; }
-/* Test mode (8 taps on the settings title): mechanics and levels in a scrolling card. */
-.card.dev .body { max-height: min(560px, 72dvh); overflow-y: auto; touch-action: pan-y; }
-.card.dev p { margin-bottom: 12px; font-size: 15px; }
-.card.dev h3 { margin: 4px 0 8px; font-weight: 800; font-size: 17px; text-align: left; color: var(--fg); }
-.dev-mech, .dev-lv { display: grid; gap: 8px; margin-bottom: 14px; }
-.dev-mech { grid-template-columns: 1fr 1fr; }
-.dev-lv { grid-template-columns: repeat(6, 1fr); }
-.card.dev .btn { min-height: 46px; padding: 2px 6px 7px; border-radius: 14px; font-size: 16px; box-shadow: inset 0 -5px 0 var(--bd); }
-.dev-lv .btn.grey { --b: var(--grey); --bd: var(--grey-d); }
-.dev-log { margin: 0 0 10px; padding: 0; list-style: none; text-align: left; font-size: 14px; line-height: 1.35; color: var(--fg); }
-.dev-log li { padding: 5px 0; border-bottom: 1px solid #eef0f3; overflow-wrap: anywhere; }
-.dev-log i { font-style: normal; color: var(--muted); }
-#dev-clear { width: 100%; margin-bottom: 14px; }
-/* The search box and a chip per type that jumps to it; each mechanic says the level that brings it in, in a corner. */
-.dev-find { display: block; width: 100%; height: 44px; margin-bottom: 10px; padding: 0 14px; border: 0; border-radius: 14px; background: #eef0f3;
-  font: inherit; font-weight: 700; font-size: 16px; color: var(--fg); outline: none; }
-.dev-find:focus { box-shadow: 0 0 0 3px var(--b); }
-.dev-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.dev-chips button { padding: 5px 11px 7px; border-radius: 12px; background: var(--rib); color: #fff; font: inherit; font-weight: 800; font-size: 14px; box-shadow: inset 0 -3px 0 #00000026; }
-.dev-chips button.red { background: var(--hot); }
-.card.dev .btn small.lv { position: absolute; left: -4px; top: -7px; min-width: 20px; padding: 2px 5px 3px; border-radius: 8px; background: #fff; color: var(--fg); font-size: 11px; rotate: -6deg; box-shadow: 0 0 0 1.5px #0000001a; text-shadow: none; }
-.card.dev section[hidden], .card.dev [data-q][hidden], .dev-chips[hidden] { display: none; }
 /* A script error in test mode: a red bar at the bottom for a few seconds. */
 .dev-err { position: fixed; z-index: 99; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); padding: 10px 14px; border-radius: 14px; background: #d94c4c; color: #fff; font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; pointer-events: none; }
 .set-confirm { display: none; padding: 8px 2px 2px; }
@@ -821,6 +858,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .card .body > .medals:first-child { z-index: 0; }
   .card .body:has(> .medals:first-child) > :not(:first-child) { position: relative; z-index: 1; }
   .card .body:has(> :is(.icon-big, .medals, .intro-art):first-child) > :not(:first-child) { grid-column: 2; }
+  /* A boss: its poster is the left column, its ridged edge on the right; the rows and the button on the right. */
+  .card.boss-card { width: min(540px, 100%); }
+  .card.boss-card .body { display: grid; grid-template-columns: 196px 1fr; column-gap: 22px; align-items: center; padding: 14px 22px 16px 0; }
+  /* Lying down the bar is white over the words; the poster goes up to the top edge, its own corner cut. */
+  .card.peel.boss-card .bar { background: #fff; }
+  .bhero { grid-row: span 3; align-self: stretch; align-content: center; gap: 10px; margin: calc(-14px - var(--fold)) 0 -16px; padding: 10px 14px 12px 6px;
+    clip-path: polygon(var(--fold) 0, 100% 0, 100% 100%, 0 100%, 0 var(--fold));
+    -webkit-mask: conic-gradient(from 225deg at right, #0000, #000 1deg 89deg, #0000 90deg) 0 50% / 100% 12px;
+    mask: conic-gradient(from 225deg at right, #0000, #000 1deg 89deg, #0000 90deg) 0 50% / 100% 12px; }
+  .bport svg { width: 104px; height: 104px; }
+  .bhero .bname { margin-top: -24px; font-size: 17px; padding: 6px 18px 7px; }
+  .brow { margin-bottom: 10px; } .brow + .brow { margin-bottom: 14px; }
 }
 
 /* Reduced motion: no loops, no shakes, no flights; things still appear with a soft fade. */
@@ -828,7 +877,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .hop-in, .card.in, .bubble.pop, .medals i.on, .headline, .tab.enter { animation: fade 200ms ease backwards; }
   .pipo .bub, .pipo.in, .ask.enter, .ask.nudge, .hslot.enter,
   .hero-art *, .tutor.hop .art, .bface.hurt, .bface.acts, .gv.tick, .gulp, .stat b.bump, .combo.pop,
-  .trail, .field b, .card.win.in, .toolcue .pill, .toolcue .pill.swap { animation: none; }
+  .trail, .field b, .card.win.in, .bport, .bhero .bname, .toolcue .pill, .toolcue .pill.swap { animation: none; }
   .hfan, .hfan.out, .hfan .hslot { animation: none; }
   .trail { opacity: 0.9; }
 }

@@ -52,16 +52,18 @@ export const BOOKS = [
         board: [E, E, E, E, E, '.gX.y.X..', '..b...o..', 'rX.gy.b..', 'gy.o.b.ry'] },
       { intro: 'gum', moves: 24, stickers: { gum: 0.3 }, goals: [{ kind: 'color', c: 'g', need: 20 }],
         board: [E, E, E, E, E, E, '..g..g...', '.ggy.og.g', 'g.b..gygb'] },
-      // Gifts: a line that takes one gives a help.
-      { intro: 'gift', moves: 24, goals: [{ kind: 'color', c: 'o', need: 14 }],
-        board: [E, E, E, E, E, E, 'o.W..o.y.', '.yo.b..o.', 'ob.o..goW'] },
+      // Gifts: a line that takes one gives a help. One gift, Deshacer; the other helps come one at a time (Mau, 9 dic
+      // 2026: 10 Arcoíris, 16 Multipipo), each with its card the first time it comes out of a gift.
+      { intro: 'gift', giftHelp: 'undo', moves: 24, goals: [{ kind: 'color', c: 'o', need: 14 }],
+        board: [E, E, E, E, E, E, 'o.W..o.y.', '.yo.b..o.', 'ob.o..gob'] },
       // A heart: its top row has two halves.
       { intro: 'shape', moves: 28, stickers: { layers: 0.15 }, goals: [{ kind: 'old', need: 2 }, { kind: 'tab', row: 3, side: 'L', c: 'y', need: 4 }],
         board: ['_..___.._', E, '..O...O..', 'y..y..y..', '_b.g..o._', '__bg.yo__', '___r.y___', '____.____'] },
-      { moves: 28, crates: ['O', 'r'], stickers: { layers: 0.15, gum: 0.15 }, goals: [{ kind: 'rescue', need: 2 }, { kind: 'color', c: 'y', need: 12 }],
-        board: [E, '..X......', E, E, '.....X...', '..D..D...', 'y.oy.b.g.', '.gy.ry.oy', 'b..y..r..'] },
+      // Arcoíris comes in: the gift on the board brings it.
+      { giftHelp: 'rainbow', moves: 28, crates: ['O', 'r'], stickers: { layers: 0.15, gum: 0.15 }, goals: [{ kind: 'rescue', need: 2 }, { kind: 'color', c: 'y', need: 12 }],
+        board: [E, '..X......', E, E, '.....X...', '..D..D...', 'y.oy.W.g.', '.gy.ry.oy', 'b..y..r..'] },
     ],
-    boss: { intro: 'boss', costume: 'hero', name: 'Grumo', color: '#b7aab5', moves: 34, every: 3, spit: 2, stickers: { layers: 0.15, gum: 0.15 },
+    boss: { intro: 'boss', costume: 'hero', name: 'Grumo', color: '#b7aab5', moves: 34, every: 3, spit: 2, phases: [[3, 2], [3, 3], [2, 3]], stickers: { layers: 0.15, gum: 0.15 },
       goals: [{ kind: 'boss', need: 80 }], board: ['__.....__', '_......._', E, E, E, '....O....', 'g..y.b...', '_r..o..y_', '__.....__'] },
   },
   {
@@ -79,9 +81,9 @@ export const BOOKS = [
       // Pure lines: rows of one color, almost full.
       { intro: 'pure', moves: 22, goals: [{ kind: 'pure', need: 2 }],
         board: [E, E, E, E, E, 'yyyy.yyyy', 'bbbb.bbbb', 'rrrrrr.rr', 'gg.gggggg'] },
-      // A house with a door.
-      { moves: 28, crates: ['g', 'D', '.'], stickers: { arrow: 0.3 }, goals: [{ kind: 'rescue', need: 3 }],
-        board: ['____.____', '___...___', '__.X...__', '_......._', '..X......', '_o.y..g._', '_X.b_H.._', '_gy_.ob._'] },
+      // A house with a door. Multipipo comes in: the gift on the board brings it.
+      { giftHelp: 'more', moves: 28, crates: ['g', 'D', '.'], stickers: { arrow: 0.3 }, goals: [{ kind: 'rescue', need: 3 }],
+        board: ['____.____', '___...___', '__.X...__', '_......._', '..X......', '_o.y..W._', '_X.b_H.._', '_gy_.ob._'] },
       // Combo: lines one after another, with no more than 2 pieces between them.
       { intro: 'combo', moves: 26, goals: [{ kind: 'combo', need: 4 }],
         board: [E, E, E, E, 'yb.oyrg.b', 'r.gbyo.gr', 'go.rb.yoy', 'b.yg.rgb.', 'oryb.go.r'] },
@@ -92,7 +94,7 @@ export const BOOKS = [
         board: [E, E, E, E, E, E, '..r..r...', '.yV.o.g.r', 'r.b..H.y.'] },
     ],
     // Urraca (Mau, 8 dic 2026): steals a pipo from the fullest row every 2 turns.
-    boss: { intro: 'urraca', kind: 'urraca', costume: 'hero', name: 'Urraca', color: '#4a4a68', moves: 40, every: [3, 5], spit: 1, stickers: { arrow: 0.2, star: 0.1 },
+    boss: { intro: 'urraca', kind: 'urraca', costume: 'hero', name: 'Urraca', color: '#4a4a68', moves: 42, every: [3, 5], spit: 1, phases: [[[3, 5], 1], [[3, 4], 1], [[2, 4], 1]], stickers: { arrow: 0.2, star: 0.1 },
       goals: [{ kind: 'boss', need: 100 }], board: ['__.....__', '_......._', E, E, E, '...H.....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
   },
   {
@@ -124,10 +126,101 @@ export const BOOKS = [
         board: [E, '......M..', E, E, '.M.......', '....H....', 'b..y.g..o', '.g..o..r.', 'y.r..b.g.'] },
     ],
     // Cucú (Mau, 8 dic 2026): a row of masking tape from below every 6 turns, then 5, 4, down to 3.
-    boss: { intro: 'cucu', kind: 'cucu', costume: 'hero', name: 'Cucú', color: '#ff9f1c', moves: 36, every: 6, min: 3, spit: 0, stickers: { painter: 0.15, big: 0.2 },
-      goals: [{ kind: 'boss', need: 110 }], board: ['__.....__', '_......._', E, E, E, '....M....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
+    boss: { intro: 'cucu', kind: 'cucu', costume: 'hero', name: 'Cucú', color: '#ff9f1c', moves: 34, every: 6, spit: 0, phases: [[5, 0], [3, 0], [2, 0]], stickers: { painter: 0.15, big: 0.2 },
+      goals: [{ kind: 'boss', need: 130 }], board: ['__.....__', '_......._', E, E, E, '....M....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
+  },
+  {
+    // Mi pequeño escritorio (Mau, 9 dic 2026). Levels proposed by the generator (lab/gen.js, Lab › Nuevos) and picked
+    // by the bots' numbers; 35 brings in Broche and 37 Pipo Cangrejo.
+    id: 'desk', name: 'Mi pequeño escritorio', color: '#9b5de5', paper: 'plain', costume: 'pencil',
+    levels: [
+      // 30 · Dormilón: asleep, its line is not one color; a line beside it wakes it.
+      { intro: 'sleepy', moves: 30,
+        goals: [{ kind: 'pure', need: 1 }, { kind: 'color', c: 'g', need: 10 }],
+        board: [E, E, E, E, E, '........Z', E, 'gZor.yZ.r', '.oorrgyyb'] },
+      // 31 · Girar comes in: the gift on the board brings it.
+      { intro: 'rotate', giftHelp: 'rotate', moves: 20, stickers: { layers: 0.25, arrow: 0.3 },
+        goals: [{ kind: 'color', c: 'y', need: 26 }],
+        board: [E, E, E, '...D.....', 'D.....H..', 'H........', 'oDro.....', '.yryroby.', 'WD..oyg..'] },
+      // 32 · Layers: each top sticker that comes off counts.
+      { intro: 'peel', moves: 22, stickers: { layers: 0.25 },
+        goals: [{ kind: 'peel', need: 9 }],
+        board: [E, E, E, '.......D.', E, '..D......', 'Dgg.gorD.', 'Dg.gy.rrb', '.or.g....'] },
+      // 33 · Camaleón negro: the first piece beside it gives it its color.
+      { intro: 'black', moves: 34,
+        goals: [{ kind: 'pure', need: 1 }, { kind: 'color', c: 'g', need: 8 }],
+        board: [E, E, E, E, '...K.....', E, '....Kr..r', '.r.K.bror', '..g..Ko..'] },
+      // 34 · Moms and stars.
+      { moves: 34, stickers: { star: 0.15 },
+        goals: [{ kind: 'mom', need: 2 }, { kind: 'star', need: 7 }],
+        board: [E, '..M......', '..M......', 'S........', 'S...S....', E, '.gb...b.o', '.y.r.g.bo', '.bor.gyr.'] },
+      // 35 · Broche: its two pipos go only in the same move (generator, n35b: Normal 72%, Casual 23%).
+      { intro: 'clip', moves: 20,
+        goals: [{ kind: 'clip', need: 3 }, { kind: 'color', c: 'y', need: 16 }],
+        board: [E, E, E, E, E, E, '........L', '.bb.o..gL', '.LLbLL..o'] },
+      // 36 · Rush, masking tape and gum.
+      { moves: 20, strips: 7, stickers: { gum: 0.25 },
+        goals: [{ kind: 'lines', need: 6 }],
+        board: [E, E, E, E, E, E, E, '.y.y.y.Pb', 'Pr..y.r.g'] },
+      // 37 · Pipo Cangrejo: when it goes it cuts its neighbors' tape (generator n37c: Normal 74%, Casual 15%).
+      { intro: 'snip', moves: 32, goals: [{ kind: 'old', need: 3 }, { kind: 'color', c: 'r', need: 12 }],
+        board: [E, E, E, E, E, '........T', E, '.Obo.bgOg', '.o.TOT.g.'] },
+      // 38 · Tijeras comes in: the gift on the board brings it.
+      { intro: 'scissors', giftHelp: 'scissors', moves: 26, stickers: { big: 0.5, painter: 0.15 },
+        goals: [{ kind: 'big', need: 2 }, { kind: 'color', c: 'y', need: 12 }],
+        board: [E, E, E, '...BB....', '.BBBB....', '.BB......', '.ybrryobo', '..gyryr.g', 'W.o.r.o..'] },
+    ],
+    // Don Borrón (Mau, 9 dic 2026): marks 3 plain pipos the turn before; rubs out the ones still marked. Each marked one
+    // the player peels first takes 1 off him (by: 'marks'). Resistance 5: Normal bot 73%, Casual 3% (like Urraca).
+    boss: { intro: 'borron', kind: 'borron', costume: 'hero', name: 'Don Borrón', color: '#f29bb0', moves: 38, every: 3, spit: 3, phases: [[3, 3], [3, 4], [3, 4]], stickers: { layers: 0.15 },
+      goals: [{ kind: 'boss', need: 5, by: 'marks' }], board: ['__.....__', '_......._', E, E, E, '..y.Z..b.', 'g..r.K.o.', '_b.y..g._', '__.o.r.__'] },
+  },
+  {
+    // Papel por todas partes (the plan's name, 9 dic 2026). Levels proposed by the generator and picked by the bots'
+    // numbers: 40 torn paper, 42 Borrador comes in, 43 Bordado, 44 clean the paper, 47 carbon paper.
+    id: 'paper', name: 'Papel por todas partes', color: '#f4a261', paper: 'plain', costume: 'paperhat',
+    levels: [
+      // 40 · Papel rasgado: a line beside it mends it (generator n40b: Normal 79%, Casual 26%).
+      { intro: 'torn', moves: 22, goals: [{ kind: 'color', c: 'g', need: 16 }, { kind: 'lines', need: 6 }],
+        board: [E, '.....R...', E, '...R....R', '........R', 'R....R...', 'r..o...o.', '.g.y..rg.', 'boo......'] },
+      // 41 · Torn paper, broches and gum (n41b: Normal 72%).
+      { moves: 34, stickers: { gum: 0.25 }, goals: [{ kind: 'clip', need: 4 }, { kind: 'lines', need: 7 }],
+        board: [E, '........R', 'R........', E, 'R.R......', 'L..LLR.LL', 'L..R.....', 'r.b.ry.r.', '.byybgLL.'] },
+      // 42 · Borrador comes in: the gift on the board brings it (n42b: Normal 77%).
+      { intro: 'eraser', giftHelp: 'eraser', moves: 34, goals: [{ kind: 'old', need: 3 }, { kind: 'color', c: 'b', need: 12 }],
+        board: [E, 'R........', 'RR.R.....', E, '.......RR', '.R.......', '..g.yOOoy', 'bby.bOb..', 'W..TT.o.y'] },
+      // 43 · Bordado (it was the Troquel): each one opens the closed square nearest to it (n43b: Normal 72%).
+      { intro: 'die', moves: 22, goals: [{ kind: 'lines', need: 7 }, { kind: 'color', c: 'b', need: 18 }],
+        board: ['C....C.CC', 'CCCC.CC.C', E, E, E, '..Q......', 'rQ.rybb.y', 'QQ.g.g.o.', 'bg..gg...'] },
+      // 44 · Clean the paper: a pipo that goes off a stain cleans it (n44b: Normal 67%).
+      { intro: 'clean', moves: 24, goals: [{ kind: 'clean', need: 7 }],
+        board: [E, E, E, E, E, E, E, 'orb.b.rbr', '.o.g....g'],
+        sheet: [E, E, E, E, '..n...n..', '....n...n', 'n...n....', E, 'n........'] },
+      // 45 · Practice: stains (the Pipo Sello was here; Mau dropped it on 10 dic 2026: the seal is the boss's). Normal 77%, Casual 14%.
+      { moves: 26, goals: [{ kind: 'clean', need: 7 }, { kind: 'color', c: 'y', need: 14 }],
+        board: [E, E, E, E, '.y.......', '..g...b..', '..br.boob', 'yr...ryg.', '...r.o.o.'],
+        sheet: [E, E, E, 'n........', '.n.......', '.......nn', '..n......', 'n........', '...n.....'] },
+      // 46 · Bordado, torn paper and stains. Normal 76%, Casual 13%.
+      { moves: 27, goals: [{ kind: 'clean', need: 3 }, { kind: 'lines', need: 9 }],
+        board: ['C..CCCCCC', E, 'R........', '..R......', E, '....o....', '.RQ.....R', '..ryb.bQg', '..y.g....'],
+        sheet: [E, E, E, E, E, '....n....', E, '....n...n', E] },
+      // 47 · Papel carbón: what goes off it leaves a print of its color; only that color cleans it (n47b: Normal 67%).
+      { intro: 'carbon', moves: 34, goals: [{ kind: 'clean', need: 3 }, { kind: 'color', c: 'o', need: 16 }],
+        board: [E, E, E, E, E, E, '.g.yrrgb.', 'yy...o...', 'g..oo.o..'],
+        sheet: [E, E, E, E, E, 'c........', '......c.c', '....cc.cc', E] },
+      // 48 · Everything: carbon, stains, broches and Pipo Cangrejo (n48b: Normal 77%).
+      { moves: 34, goals: [{ kind: 'clean', need: 8 }, { kind: 'clip', need: 4 }],
+        board: [E, E, E, E, '...TLL...', 'L......LL', 'L...Lo...', 'gTgrL..by', 'T...o.rry'],
+        sheet: [E, E, E, 'n.n...nnn', E, '.....cc..', '.c.c..c..', '.cc......', '..cc....n'] },
+    ],
+    // Matasellos (Mau, 9 dic 2026): stamps seals on the paper, 3 every 3 turns, then 4 every 3, then 5 every 2; each
+    // mark cleaned takes 1 off him, each of his seals still there when he stamps again gives him 1 back. Resistance 9:
+    // Normal bot 77%, Casual 0% (with 8, 88%; with 10, 50%).
+    boss: { intro: 'matasellos', kind: 'matasellos', costume: 'hero', name: 'Matasellos', color: '#e98a9c', moves: 34, every: 3, spit: 3, phases: [[3, 3], [3, 4], [2, 5]],
+      goals: [{ kind: 'boss', need: 9, by: 'clean' }], board: ['__.....__', '_......._', E, E, E, '..y...b..', 'g..r...o.', '_b.y..g._', '__.o.r.__'],
+      sheet: [E, E, E, E, E, '...m.....', '.....m...', '..m......', E] }, // he starts with 3 of his seals down (Mau: so it is clear what he does)
   },
 ];
 
 // Level list of a book in play order: its levels, then the boss.
-export const bookLevels = book => [...book.levels, { ...book.boss, isBoss: true, boss: { kind: book.boss.kind, every: book.boss.every, spit: book.boss.spit, min: book.boss.min } }];
+export const bookLevels = book => [...book.levels, { ...book.boss, isBoss: true, boss: { kind: book.boss.kind, every: book.boss.every, spit: book.boss.spit, phases: book.boss.phases } }];

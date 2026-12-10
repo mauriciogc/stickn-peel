@@ -4,7 +4,8 @@
 //  name: what the player sees. type: one of TYPES. modes: where it comes up (levels, endless, daily).
 //  can: what it does, to search by behavior (CAN). params: its values, the one place they are set (levels.js changes
 //  them per level where it can: stickers chances, roll, strips, boss).
-//  text and art: its «?» card (art: cells drawn on the card, or a word for a drawing of its own; null: none). No text:
+//  text and art: its «?» card (a boss: text says what it does and beat how to win) (art: cells drawn on the card, { slot } for a square of paper: torn, shut, stain, seal,
+//  carbon, print with c; or a word for a drawing of its own; null: none). No text:
 //  no card (it is explained by another one, or by playing).
 // The level that introduces each one is the level with intro: key in levels.js.
 export const TYPES = {
@@ -36,6 +37,10 @@ export const CATALOG = {
     text: 'Haz líneas seguidas, sin dejar pasar más de 2 piezas entre una y otra: cada una sube el combo. Llega al combo que pide el nivel.', art: 'combo' },
   tab: { name: 'Etiquetas', type: 'goals', modes: ['levels'], can: [],
     text: 'Señalan una fila o una columna. Despega ahí pipos de su color hasta que su número llegue a cero.', art: 'tab' },
+  peel: { name: 'Capas', type: 'goals', modes: ['levels'], can: [],
+    text: 'Es una meta: cuenta cada capa que despegas. Cada vez que una línea le quita la de arriba a un pipo de doble capa, suma una.', art: 'goal' },
+  clean: { name: 'Limpiar papel', type: 'goals', modes: ['levels'], can: [],
+    text: 'Pon un pipo sobre una mancha y se mancha. Despégalo con una línea y la mancha se va. Las huellas del papel carbón también cuentan.', art: [{ slot: 'stain' }, { c: 'b', stained: true }] },
   daily: { name: 'Reto del día', type: 'goals', modes: ['daily'], can: [] },
 
   // ---------- Adhesivos ----------
@@ -50,12 +55,22 @@ export const CATALOG = {
   strip: { name: 'Cinta', type: 'stickers', modes: ['levels', 'endless'], can: ['arrives'],
     params: { lengths: [1, 2, 2, 3, 3, 4], endless: [15, 20] },
     text: 'Cada pocas piezas se pega sola una tira de cinta de 1 a 4 casillas. No tiene color. Una línea la quita, pero no cuenta como línea.', art: 'strip' },
+  clip: { name: 'Broche', type: 'stickers', modes: ['levels'], can: ['color', 'paint', 'tough', 'dependents', 'board'],
+    text: 'Une a dos pipos: solo se despegan si se van en la misma jugada. Si una línea se lleva a uno solo, el broche lo detiene. El Pipo Cangrejo y el Despegador lo quitan.', art: [{ c: 'r', clip: [1, 0] }, { c: 'b', clip: [-1, 0] }] },
   roll: { name: 'Rollo de diurex', type: 'stickers', modes: ['levels'], can: ['color', 'paint', 'pure', 'arrives'],
     text: 'Cada pieza que pones baja el rollo y pega un pipo de diurex donde está marcado. Despégalos todos.', art: [{ c: 'g', tape: true }, { c: 'r', tape: true }, { c: 'y', tape: true }] },
 
   // ---------- Pipos especiales ----------
   gum: { name: 'Chicle', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'],
     text: 'Al despegarse se lleva a sus vecinos de su mismo color.', art: [{ c: 'g' }, { c: 'g', gum: true }, { c: 'g' }] },
+  sleepy: { name: 'Dormilón', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'board'],
+    text: 'Está dormido: su fila o columna no cuenta como de un solo color. Limpia una línea junto a él y despierta.', art: [{ c: 'b' }, { c: 'b', asleep: true }, { c: 'b' }] },
+  black: { name: 'Camaleón negro', type: 'pipos', modes: ['levels'], can: ['board'],
+    text: 'No tiene color. Lo primero que pongas a su lado le da su color, y se queda con él.', art: [{ c: 'b' }, { black: true }, { c: 'b' }] },
+  snip: { name: 'Pipo Cangrejo', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
+    text: 'Al despegarse, sus tenazas cortan a sus vecinos de arriba, abajo y los lados: un broche, una tira de diurex o una capa.', art: [{ old: 2 }, { c: 'g', snip: true }, { c: 'b', layers: ['y'] }] },
+  die: { name: 'Bordado', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
+    text: 'Por cada pipo bordado que despegas se abre una casilla bordada: la más cercana. El tablero crece.', art: [{ c: 'y', die: true }, { slot: 'shut' }, { slot: 'shut' }] },
   star: { name: 'Estrellas', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'piece', 'board'],
     text: 'Despega los pipos estrella. También llegan dentro de tus piezas.', art: [{ c: 'b', star: true }, { c: 'y', star: true }] },
   arrow: { name: 'Flechas', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'],
@@ -79,6 +94,10 @@ export const CATALOG = {
   shape: { name: 'Tablero con figura', type: 'paper', modes: ['levels', 'daily'], can: [],
     text: 'Los huecos de afuera no cuentan: una fila se despega cuando sus casillas están llenas.', art: null },
   themes: { name: 'Colores nuevos', type: 'paper', modes: ['endless'], can: [] },
+  torn: { name: 'Papel rasgado', type: 'paper', modes: ['levels'], can: [],
+    text: 'Ahí el papel está roto: no se pone nada y las líneas se llenan sin esa casilla. Una línea que pase junto a ella la repara.', art: [{ c: 'g' }, { slot: 'torn' }, { c: 'r' }] },
+  carbon: { name: 'Papel carbón', type: 'paper', modes: ['levels'], can: [],
+    text: 'Lo que despegas ahí deja una huella de su color. Solo la limpia otro pipo del mismo color despegado encima.', art: [{ slot: 'carbon' }, { slot: 'print', c: 'r' }, { c: 'r' }] },
 
   // ---------- Ayudas y recompensas ----------
   gift: { name: 'Regalos', type: 'helps', modes: ['levels'], can: ['color', 'paint', 'pure', 'piece', 'board'],
@@ -86,12 +105,12 @@ export const CATALOG = {
     text: 'Despega un pipo regalo con una línea y te da una ayuda. Se guardan abajo, y las que ganes en un nivel son tuyas cuando lo ganas.', art: [{ c: 'r', gift: true }, { c: 'b', gift: true }] },
   undo: { name: 'Deshacer', type: 'helps', modes: ['levels'], can: [],
     text: 'Regresa tu último movimiento: la última pieza que pusiste o la última ayuda que usaste.', art: 'help' },
-  rainbow: { name: 'Arcoíris', type: 'helps', modes: ['levels'], can: ['pure'],
+  // from: the level number its gifts start bringing it in (Deshacer with the gifts, 8; then one new help at a time).
+  rainbow: { name: 'Arcoíris', type: 'helps', modes: ['levels'], can: ['pure'], from: 10,
     text: 'Un pipo de todos los colores. Arrástralo a cualquier casilla: en una línea cuenta como el color que más tenga.', art: 'help' },
-  more: { name: 'Multipipo', type: 'helps', modes: ['levels'], can: [],
+  more: { name: 'Multipipo', type: 'helps', modes: ['levels'], can: [], from: 16,
     params: { pieces: 2 },
     text: 'Te da 2 piezas más.', art: 'help' },
-  // from: the level number its gifts start bringing it in (Girar: the book after the third boss).
   rotate: { name: 'Girar', type: 'helps', modes: ['levels'], can: [], from: 31,
     text: 'Toca Girar y luego una pieza: cada toque la gira un cuarto de vuelta. Se gasta al poner la pieza girada.', art: 'help' },
   scissors: { name: 'Tijeras', type: 'helps', modes: ['levels'], can: [], from: 38,
@@ -99,7 +118,7 @@ export const CATALOG = {
   eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 42,
     text: 'Toca Borrador y luego un pipo normal del tablero: se borra y su casilla queda vacía. No gasta pieza ni da puntos. Los pipos especiales y lo que tiene protección no se borran.', art: 'help' },
   peeler: { name: 'Despegador', type: 'helps', modes: ['levels'], can: [], from: 54,
-    text: 'Toca Despegador y luego algo protegido del tablero: pierde una protección, como si una línea lo tocara. Diurex, doble capa, cajas, cinta y pipos de diurex. Lo que queda libre se queda en su casilla.', art: 'help' },
+    text: 'Toca Despegador y luego algo protegido del tablero: pierde una protección, como si una línea lo tocara. Diurex, doble capa, cajas, cinta, pipos de diurex y broches. Lo que queda libre se queda en su casilla.', art: 'help' },
   repaper: { name: 'Repapel', type: 'helps', modes: ['levels'], can: [], from: 64,
     text: 'Cambia las piezas que te quedan por otras nuevas. No gasta pieza.', art: 'help' },
   brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 72,
@@ -107,11 +126,15 @@ export const CATALOG = {
 
   // ---------- Jefes de papelería ----------
   boss: { name: 'Jefe', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],
-    text: 'Cada pocos turnos escupe grumos al tablero. Despega pipos para quitarle su resistencia.', art: [{ blob: true }, { blob: true }] },
+    text: 'Cada pocos turnos escupe grumos al tablero.', beat: 'Cada pipo que despegas le quita resistencia.', art: [{ blob: true }, { blob: true }] },
   urraca: { name: 'Jefe Urraca', type: 'bosses', modes: ['levels'], can: ['counter'],
-    text: 'Cada 3 a 5 turnos se roba un pipo de tu fila más llena. No dejes filas a medias mucho tiempo. Despega pipos para quitarle su resistencia.', art: [{ c: 'y' }, { c: 'b' }] },
+    text: 'Cada 3 a 5 turnos se roba un pipo de tu fila más llena. No dejes filas a medias.', beat: 'Cada pipo que despegas le quita resistencia.', art: [{ c: 'y' }, { c: 'b' }] },
   cucu: { name: 'Jefe Cucú', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns'],
-    text: 'Cuando su cuenta llega a 0 mete una fila de cinta por abajo y empuja todo hacia arriba. Cada vez canta más seguido. Despega pipos para quitarle su resistencia.', art: 'strip' },
+    text: 'Cuando su cuenta llega a 0, mete una fila de cinta por abajo y sube todo. Cada vez canta más seguido.', beat: 'Cada pipo que despegas le quita resistencia.', art: 'strip' },
+  borron: { name: 'Jefe Don Borrón', type: 'bosses', modes: ['levels'], can: ['counter'],
+    text: 'Marca 3 pipos de tus filas más llenas. Si no los despegas en tu siguiente turno, los borra.', beat: 'Cada pipo marcado que despegas le quita resistencia.', art: [{ c: 'r', marked: true }, { c: 'b' }] },
+  matasellos: { name: 'Jefe Matasellos', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Estampa sellos en el papel cada pocos turnos.', beat: 'Cada sello que limpias le quita resistencia y, en combo, lo retrasa un turno. Si dejas sellos cuando vuelve a sellar, recupera&nbsp;1.', art: [{ slot: 'seal' }, { c: 'g' }, { slot: 'seal' }] },
 };
 // The values, by mechanic.
 export const P = Object.fromEntries(Object.entries(CATALOG).map(([k, m]) => [k, m.params || {}]));
