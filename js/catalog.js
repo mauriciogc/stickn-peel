@@ -46,7 +46,7 @@ export const CATALOG = {
   orders: { name: 'Pedidos que llegan', type: 'goals', modes: ['levels'], can: [],
     text: 'Arriba sale un pedido a la vez: una fila roja, dos líneas de golpe... Cúmplelo y llega el siguiente; el que sigue se ve chiquito. Cada jugada solo cumple el pedido de ahora.', art: 'goal' },
   trace: { name: 'Calcar', type: 'goals', modes: ['levels'], can: [],
-    text: 'Cubre toda la figura punteada a la vez. Tus piezas ya vienen contadas y siempre alcanzan; puedes poner fuera, pero eso no cuenta. Se revisa al poner la pieza, antes de que se vayan las líneas.', art: [{ slot: 'trace' }, { c: 'g' }, { slot: 'trace' }] },
+    text: 'Cubre toda la figura con tus pipos. ¡No importa si sobresalen! Lo importante es cubrir todas las casillas marcadas al mismo tiempo.', art: [{ slot: 'trace' }, { c: 'g' }, { slot: 'trace' }] },
   daily: { name: 'Reto del día', type: 'goals', modes: ['daily'], can: [] },
 
   // ---------- Adhesivos ----------

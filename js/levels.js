@@ -285,9 +285,10 @@ export const BOOKS = [
       // 66 · tide and orders (Normal 72%, gold 60%, Casual 5%).
       { moves: 36, tide: { every: 3, strips: [[7, 2, 1, 'l']] }, goals: [{ kind: 'orders', list: [{ o: 'pure' }, { o: 'double' }, { o: 'cross' }] }],
         board: [E, E, E, E, E, E, 'g..b.o.y.', 'yyyy.yyyy', '.r.gb.r.o'] },
-      // 67 · Calcar: fixed pieces from a checked cover, 4 ways (generator n67 #2; the bots solve it every time).
-      { intro: 'trace', moves: 7, pieces: ['.x/xx', 'xx', 'xxx/x..', 'xxx/x..', 'x/x/x/x', 'x', 'xx./.xx'], goals: [{ kind: 'trace' }],
-        board: [E, E, E, E, E, E, 'b.y.yyo..', '..g..y.bo', '..g.rgggr'], sheet: [E, E, '..ttt.t..', '..t.tttt.', '.......tt', E, E, E, E] },
+      // 67 · Calcar: a heart, covered by two pairs, four corners and a four (with three pieces that do not fit it; gold
+      // leaves those three over).
+      { intro: 'trace', moves: 10, pieces: ['xx/.x', 'xxx', 'xx', 'xx/x.', 'x/x/x/x', 'xx/xx', 'xx/.x', 'xx', 'x/x/x', 'xx/x.'], goals: [{ kind: 'trace' }],
+        board: [E, E, E, E, E, E, 'b.y.yyo..', '..g..y.bo', '..g.rgggr'], sheet: [E, '..tt.tt..', '.ttttttt.', '..ttttt..', '...ttt...', '....t....', E, E, E] },
       // 68 · two carteros and broches (Normal 67%, gold 65%, Casual 7%).
       { moves: 34, goals: [{ kind: 'mail', need: 2 }, { kind: 'clip', need: 2 }],
         board: [E, E, E, E, E, '....A....', 'A.LL..b.y', 'g.ob.yLL.', 'r.byg.or.'], sheet: [E, '......x..', '.x.......', E, E, E, E, E, E] },

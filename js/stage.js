@@ -170,7 +170,7 @@ class Pipo {
   build() {
     const { u, cell, root } = this;
     if (this.obj) { root.addChild(cell.blob ? blob(u) : cell.strip ? maskTape(u, cell) : crate(u)); return; }
-    const c = this.color = cell.rainbow ? RAINBOW[5] : cell.old ? mix(color(cell.shade), '#b9bfca', 0.4) : cell.tape ? mix(color(cell.c), '#f6f2e8', 0.55)
+    const c = this.color = cell.tint ? cell.tint : cell.rainbow ? RAINBOW[5] : cell.old ? mix(color(cell.shade), '#b9bfca', 0.4) : cell.tape ? mix(color(cell.c), '#f6f2e8', 0.55)
       : cell.baby ? mix(color(cell.c), '#ffffff', 0.55) : cell.black ? BLACK : cell.mail ? MAIL : color(cell.c);
     // Layered: the deeper sticker peeks out further.
     this.unders = (cell.layers || []).map((lc, k) => {
@@ -231,7 +231,7 @@ class Pipo {
     if (cell.asleep) root.addChild(zzz(u));
     if (cell.marked) root.addChild(rubMark(u));
     if (cell.mail) root.addChild(postCap(u), letter(u));
-    if (cell.blown) root.addChild(gustMark(u));
+    if (cell.blown) root.addChild(gustMark(u, c));
     if (cell.snip) root.addChild(claws(u, c));
     // A broche: drawn by the second of the two (it is drawn over the first), across the gap between them.
     if (cell.clip && cell.clip[0] + cell.clip[1] < 0) root.addChild(clipOn(u, cell.clip));
@@ -424,8 +424,8 @@ function crate(u) {
 }
 // A round white badge on its top right corner (arrows, rush), over a hard shadow in the pipo's own deep tone, so it reads
 // on the white board and on the pipo. Returns it and its center.
-function badge(u, c) {
-  const d = 0.44 * u, cx = 0.86 * u, cy = 0.12 * u;
+function badge(u, c, left = false) {
+  const d = 0.44 * u, cx = (left ? 0.14 : 0.86) * u, cy = 0.12 * u;
   const g = new Graphics().circle(cx, cy + 0.06 * u, d / 2).fill(mix(c, '#2b3140', 0.55)).circle(cx, cy, d / 2).fill('#ffffff');
   return { g, cx, cy, d };
 }
@@ -547,11 +547,16 @@ function letter(u) {
   return g;
 }
 // Blown by Jefe Ventilador: a little white swirl of wind on its top left corner.
-function gustMark(u) {
-  const g = new Graphics();
-  g.circle(0.14 * u, 0.12 * u, 0.13 * u).fill({ color: '#000000', alpha: 0.12 }).circle(0.14 * u, 0.1 * u, 0.13 * u).fill('#ffffff');
-  g.moveTo(0.06 * u, 0.08 * u).lineTo(0.17 * u, 0.08 * u).arc(0.17 * u, 0.05 * u, 0.03 * u, Math.PI / 2, -Math.PI / 2, true)
-    .moveTo(0.06 * u, 0.14 * u).lineTo(0.2 * u, 0.14 * u).stroke({ width: 0.03 * u, color: '#7f9bc4', cap: 'round' });
+// Moved by the wind (Jefe Ventilador): three white gusts on its top left corner, the top and middle ones curling at
+// their ends, on a hard shade of its own deep tone.
+function gustMark(u, c) {
+  const g = new Graphics(), cx = 0.22 * u, cy = 0.15 * u, k = 0.2 * u;
+  for (const [color, o] of [[mix(c, '#2b3140', 0.55), 0.035 * u], ['#ffffff', 0]]) {
+    g.moveTo(cx - 0.55 * k, cy - 0.32 * k + o).lineTo(cx + 0.2 * k, cy - 0.32 * k + o).arc(cx + 0.2 * k, cy - 0.5 * k + o, 0.18 * k, Math.PI / 2, -Math.PI / 2 - 0.6, true)
+      .moveTo(cx - 0.6 * k, cy + 0.02 * k + o).lineTo(cx + 0.45 * k, cy + 0.02 * k + o).arc(cx + 0.45 * k, cy + 0.24 * k + o, 0.22 * k, -Math.PI / 2, Math.PI / 2 + 0.6)
+      .moveTo(cx - 0.45 * k, cy + 0.36 * k + o).lineTo(cx + 0.05 * k, cy + 0.36 * k + o)
+      .stroke({ width: 0.17 * k, color, cap: 'round', join: 'round' });
+  }
   return g;
 }
 function beret(u) {
@@ -695,6 +700,18 @@ let rollAt = -1;
 // Ahead of time: where a growing strip goes next (tide, like the roll's square) and where Pegamento glues (glueAim).
 let tideAt = new Set(), glueAim = new Set(), windAim = [];
 let targets = [], targetColor = '#fff';
+// Calcar's figure: is (x, y) one of its squares; its squares and the gaps between them, filled in one color.
+const inFig = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !!paperAt[y * N + x]?.trace;
+function figure(g, fill, alpha = 1) {
+  for (let i = 0; i < N * N; i++) {
+    const x = i % N, y = Math.floor(i / N);
+    if (!inFig(x, y) || !grow[i]) continue;
+    tile(g, i, 0, grow[i], 0.2).fill({ color: fill, alpha });
+    if (inFig(x + 1, y)) g.rect(sx(x) + U - 0.25 * U, sx(y), 0.5 * U + GAP, U).fill({ color: fill, alpha });
+    if (inFig(x, y + 1)) g.rect(sx(x), sx(y) + U - 0.25 * U, U, 0.5 * U + GAP).fill({ color: fill, alpha });
+    if (inFig(x + 1, y) && inFig(x, y + 1) && inFig(x + 1, y + 1)) g.rect(sx(x) + U - 0.25 * U, sx(y) + U - 0.25 * U, 0.5 * U + GAP, 0.5 * U + GAP).fill({ color: fill, alpha });
+  }
+}
 function drawSlots(now) {
   slotsG.clear();
   const pulse = targets.length && !calm() ? (k => k < 0.52 ? 0 : k < 0.64 ? (k - 0.52) / 0.12 : 1 - (k - 0.64) / 0.36)((now % 2800) / 2800) : 1;
@@ -704,15 +721,45 @@ function drawSlots(now) {
     if (!grow[i]) continue;
     const c = will.has(i) || waiting.has(i) ? mix(GOLD, '#ffffff', 0.45) : ghost.has(i) ? mix(ghost.get(i), SLOT, 0.4)
       : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : i === rollAt || tideAt.has(i) ? mix(YTAPE.color, SLOT, 0.55)
-      : glueAim.has(i) ? mix(GLUE, SLOT, 0.4) : windAt(i) ? mix(TRACE, SLOT, 0.4) : SLOT;
+      : glueAim.has(i) ? mix(GLUE, SLOT, 0.4) : SLOT;
     tile(slotsG, i, 0, grow[i], 0.2).fill(c);
     if (paperAt[i] || heal.has(i)) paperSlot(i, paperAt[i] || {});
+  }
+  // Calcar: its squares in a soft tint of the screen's color, each with a lighter ring inside, so they read as squares
+  // to fill (its dashed outline goes with the marks).
+  for (let i = 0; i < N * N; i++) {
+    if (!grow[i] || !inFig(i % N, Math.floor(i / N))) continue;
+    // (markK: it fades back to a plain square with the paper's wave when the level ends, and in with the next one.)
+    tile(slotsG, i, 0, grow[i], 0.2).fill(mix(mix(BACK, SLOT, 0.5), SLOT, markK[i]));
+    tile(slotsG, i, -0.08 * U, grow[i], 0.16).stroke({ width: 0.05 * U, color: mix(BACK, '#ffffff', 0.25), alpha: markK[i] });
   }
   // The roll's next square: tinted like the tape, with a short strip across it, so it reads before the pipo lands.
   for (const i of [rollAt, ...tideAt]) {
     if (i < 0 || !grow[i]) continue;
     const x = sx(i % N) + U / 2, y = sx(Math.floor(i / N)) + U / 2, w = U * 0.62 * grow[i], h = U * 0.2 * grow[i];
     slotsG.roundRect(x - w / 2, y - h / 2, w, h, h * 0.2).fill(YTAPE.color);
+  }
+  // Jefe Ventilador's next lines (cinta de viento): one light blue band over the whole line, its gaps too, under the
+  // pipos, with wavy gusts that flow along it the way the wind will blow (for the turn he warns; still if calm).
+  const flow = calm() ? 0.3 : (now % 1100) / 1100;
+  for (const { k, i, d } of windAim) {
+    const g = Math.min(...Array.from({ length: N }, (_, a) => grow[k === 'row' ? i * N + a : a * N + i]));
+    if (!g) continue;
+    const len = sx(N - 1) + U - sx(0), at = (along, across) => {
+      const a = d > 0 ? along : len - along;
+      return k === 'row' ? [sx(0) + a, sx(i) + U / 2 + across] : [sx(i) + U / 2 + across, sx(0) + a];
+    };
+    const x0 = k === 'row' ? sx(0) : sx(i), y0 = k === 'row' ? sx(i) : sx(0);
+    slotsG.roundRect(x0, y0, k === 'row' ? len : U, k === 'row' ? U : len, 0.24 * U).fill({ color: mix(TRACE, '#ffffff', 0.55), alpha: g });
+    const w = 0.26 * len;
+    for (let j = 0; j < 4; j++) for (const [o, f, ph] of [[-0.22, 0.7, 0.5], [0.02, 1, 0], [0.24, 0.5, 0.3]]) {
+      const head = ((j / 4 + ph / 4 + flow) % 1) * (len + w), a = Math.max(0, head - w * f), b = Math.min(len, head);
+      if (b - a < 0.1 * U) continue;
+      const fade = Math.min(1, head / (0.4 * len), (len + w - head) / (0.4 * len)), steps = 10, h = 0.035 * U, dd = o * U;
+      slotsG.moveTo(...at(a, dd + Math.sin(a / U * 2.4) * h));
+      for (let t = 1; t <= steps; t++) { const p = a + (b - a) * t / steps; slotsG.lineTo(...at(p, dd + Math.sin(p / U * 2.4) * h)); }
+      slotsG.stroke({ width: Math.max(1.5, 0.035 * U), color: '#ffffff', alpha: 0.85 * g * fade, cap: 'round', join: 'round' });
+    }
   }
   // Pegamento's next squares: a drop of glue in the middle (over a pipo it hangs from its top edge, drawn with the marks).
   for (const i of glueAim) if (grow[i] && !views[i]) slotsG.circle(sx(i % N) + U / 2, sx(Math.floor(i / N)) + U / 2, 0.14 * U * grow[i]).fill(GLUE_DROP);
@@ -730,15 +777,16 @@ function markWave(i, from, to, delay) {
 const STAIN = '#b9a3e2', STAIN_HALO = '#dcd0ef', STAIN_INK = '#a58bd6', SHUT = '#dfe3ea', SHUT_LINE = '#f6f7f9', SHUT_STITCH = '#a3aab6';
 const CARBON_BACK = '#928da6', CARBON = '#b4afc4', CARBON_LINE = '#d6d3e2';
 // The screen's own color (paint() in main.js): it shows through torn paper.
-let BACK = '#dfe6f0';
-export function setBackdrop(c) { BACK = c; drawSlots(performance.now()); kick(); }
+let BACK = '#dfe6f0', FIG = '#8fb0dc';
+// c: the screen's background; mo: its own strong color (the pipos on Calcar's figure take it).
+export function setBackdrop(c, mo = FIG) { BACK = c; FIG = mo; drawSlots(performance.now()); kick(); }
 // heal: torn squares being mended (1 open to 0 shut), still drawn while their paper closes up.
 const heal = new Map();
 function paperSlot(i, p) {
   const k = grow[i] * markK[i], s = U * k, x0 = sx(i % N) + (U - s) / 2, y0 = sx(Math.floor(i / N)) + (U - s) / 2;
   if (!k) return;
   if (p.torn || heal.has(i)) return torn(slotsG, x0, y0, s, heal.get(i) ?? 1);
-  if (p.trace) traceSlot(slotsG, i, x0, y0, s);
+  if (p.trace) return;
   if (p.mailbox) return mailbox(slotsG, x0, y0, s);
   if (p.glue) glueSpot(slotsG, x0, y0, s);
   // Closed: grey, striped and stitched like the Bordado, so the two read as one thing.
@@ -750,18 +798,6 @@ function paperSlot(i, p) {
   if (p.mark) mark(slotsG, p, x0 + s / 2, y0 + s / 2, 0.36 * s);
 }
 // Calcar: the figure tinted, with dashes along its outline (only the sides that border a square outside it).
-function traceSlot(g, i, x, y, s) {
-  g.roundRect(x, y, s, s, 0.2 * s).fill(mix(TRACE, SLOT, 0.28));
-  const X = i % N, Y = Math.floor(i / N), inFig = (a, b) => a >= 0 && b >= 0 && a < N && b < N && paperAt[b * N + a]?.trace;
-  const d = 0.13 * s, t = 0.06 * s, m = 0.07 * s;
-  const dashes = (x1, y1, x2, y2) => { for (let k = 0; k < 3; k++) { const a = (k + 0.25) / 3, b = (k + 0.75) / 3; g.moveTo(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a).lineTo(x1 + (x2 - x1) * b, y1 + (y2 - y1) * b); } };
-  if (!inFig(X, Y - 1)) dashes(x + m, y + m, x + s - m, y + m);
-  if (!inFig(X, Y + 1)) dashes(x + m, y + s - m, x + s - m, y + s - m);
-  if (!inFig(X - 1, Y)) dashes(x + m, y + m, x + m, y + s - m);
-  if (!inFig(X + 1, Y)) dashes(x + s - m, y + m, x + s - m, y + s - m);
-  g.stroke({ width: t, color: TRACE, cap: 'round' });
-  return d;
-}
 // A mailbox on the paper: a red box with a round top, its slot and a little flag.
 function mailbox(g, x, y, s) {
   g.roundRect(x + 0.2 * s, y + 0.14 * s, 0.6 * s, 0.74 * s, 0.24 * s).fill(mix(MAILBOX, '#000000', 0.8));
@@ -816,15 +852,18 @@ function drawMarks() {
   markG.clear();
   views.forEach((v, i) => { v?.sealed(paperAt[i]?.mark === 'seal'); v?.stained(paperAt[i]?.mark === 'stain', i, !inked.has(i)); });
   inked.clear(); views.forEach((v, i) => { if (v && paperAt[i]?.mark === 'stain') inked.add(i); });
-  // Jefe Ventilador's next lines: a chevron on each square, pointing the way the wind will blow (over the pipos too).
-  for (const { k, i, d } of windAim) for (let a = 0; a < N; a++) {
-    const [x, y] = k === 'row' ? [a, i] : [i, a];
+  // Jefe Ventilador's next lines: an arrow at the end the wind blows to, on a hard shade: on the free square nearest
+  // that end, over a pipo only when the line is full.
+  for (const { k, i, d } of windAim) {
+    const sq = a => k === 'row' ? [a, i] : [i, a], ends = Array.from({ length: N }, (_, a) => d > 0 ? N - 1 - a : a);
+    const [x, y] = sq(ends.find(a => { const [X, Y] = sq(a); return !views[Y * N + X]; }) ?? ends[0]);
     if (!grow[y * N + x]) continue;
-    const cx = sx(x) + U / 2, cy = sx(y) + U / 2, r = 0.13 * U, [dx, dy] = k === 'row' ? [d, 0] : [0, d];
-    for (const [w, c] of [[0.11 * U, { color: '#000000', alpha: 0.16 }], [0.07 * U, '#ffffff']]) {
-      const o = c === '#ffffff' ? 0 : 0.03 * U;
-      markG.moveTo(cx - dx * r - dy * r, cy - dy * r - dx * r + o).lineTo(cx + dx * r, cy + dy * r + o).lineTo(cx - dx * r + dy * r, cy - dy * r + dx * r + o)
-        .stroke({ width: w, color: c, cap: 'round', join: 'round' });
+    const cx = sx(x) + U / 2, cy = sx(y) + U / 2, r = 0.2 * U, [dx, dy] = k === 'row' ? [d, 0] : [0, d];
+    for (const [w, color, alpha, o] of [[0.13 * U, '#000000', 0.16, 0.035 * U], [0.09 * U, '#ffffff', 1, 0]]) {
+      markG.moveTo(cx - dx * r, cy - dy * r + o).lineTo(cx + dx * r, cy + dy * r + o)
+        .moveTo(cx + dx * 0.2 * r - dy * 0.8 * r, cy + dy * 0.2 * r - dx * 0.8 * r + o).lineTo(cx + dx * r, cy + dy * r + o)
+        .lineTo(cx + dx * 0.2 * r + dy * 0.8 * r, cy + dy * 0.2 * r + dx * 0.8 * r + o)
+        .stroke({ width: w, color, alpha, cap: 'round', join: 'round' });
     }
   }
   // Pegamento aims at a pipo: goo drips down from its top edge.
@@ -957,7 +996,8 @@ export function put(x, y, cell, how) {
   const i = y * N + x;
   views[i]?.kill(); views[i] = null;
   if (!cell || voids[i] || isPart(cell)) { drawMarks(); return kick(); }
-  const p = views[i] = new Pipo(dress(cell), cell.big ? 2 * U + GAP : U, i).at(sx(x), sx(y));
+  // On Calcar's figure a pipo takes the screen's strong color, so the shape fills in as it is covered.
+  const p = views[i] = new Pipo(dress(inFig(x, y) && !cell.big ? { ...cell, tint: FIG } : cell), cell.big ? 2 * U + GAP : U, i).at(sx(x), sx(y));
   p.sweat && (p.sweat.visible = crowded);
   p.root.zIndex = i; pipoL.addChild(p.root);
   if (how?.born) {
@@ -1217,30 +1257,57 @@ export function setAims({ tide = [], glue = [], wind = [] }) {
   tideAt = new Set(tide.map(([x, y]) => y * N + x)); glueAim = new Set(glue.map(([x, y]) => y * N + x)); windAim = wind;
   drawSlots(performance.now()); drawMarks(); kick();
 }
-const windAt = i => windAim.some(({ k, i: j }) => (k === 'row' ? Math.floor(i / N) : i % N) === j);
-// A gust down a line (Jefe Ventilador): white streaks rush along it the way it blows.
+// Calcar done (Mau): every pipo off the figure goes, only the figure's colored ones stay, and they give a short shine in
+// a wave from its middle.
+export function traced() {
+  if (calm()) return;
+  const cells = [];
+  for (let i = 0; i < N * N; i++) if (inFig(i % N, Math.floor(i / N))) cells.push([i % N, Math.floor(i / N)]);
+  const mx = cells.reduce((s, [x]) => s + x, 0) / cells.length, my = cells.reduce((s, [, y]) => s + y, 0) / cells.length;
+  // (Once gone they are taken off the canvas, or the level change would show them again for a blink.)
+  views.forEach((v, i) => {
+    const x = i % N, y = Math.floor(i / N);
+    if (v && !inFig(x, y)) v.move('gone', { delay: Math.hypot(x - mx, y - my) * 30, done: () => { if (views[i] === v) put(x, y, null); } });
+  });
+  const shine = new Graphics(); lightL.addChild(shine);
+  tween(900, e => {
+    shine.clear();
+    for (const [x, y] of cells) {
+      const k = Math.min(1, Math.max(0, (e - 0.25 - Math.hypot(x - mx, y - my) * 0.06) / 0.35));
+      if (k > 0 && k < 1) tile(shine, y * N + x, 0, 1, 0.2).fill({ color: '#ffffff', alpha: 0.75 * Math.sin(k * Math.PI) });
+    }
+    kick();
+  }, { done: () => shine.destroy() });
+}
+// The gust down a line (Jefe Ventilador): the line flashes blue and five streaks rush down it, each a white core on a
+// blue edge so it shows on the white board too, with a few puffs blown out of its far end.
 export function wind({ k, i, d }) {
   if (calm()) return;
-  const g = new Graphics(), s = U + GAP, len = N * s, ms = 520;
-  const lanes = [0.25, 0.5, 0.75].map((o, j) => ({ o, lag: j * 0.12, w: (j === 1 ? 0.12 : 0.08) * U }));
+  const g = new Graphics(), s = U + GAP, len = N * s, ms = 820;
+  const lanes = [0.14, 0.32, 0.5, 0.68, 0.86].map((o, j) => ({ o, lag: [0.2, 0.08, 0, 0.12, 0.24][j], w: (j === 2 ? 0.14 : j % 2 ? 0.1 : 0.07) * U }));
+  const rect = (lo, o, L, w) => k === 'row' ? [sx(0) + lo, sx(i) + o * U - w / 2, L, w] : [sx(i) + o * U - w / 2, sx(0) + lo, w, L];
   lightL.addChild(g);
   tween(ms, e => {
     g.clear();
+    const flash = 0.35 * Math.sin(Math.min(1, e * 1.4) * Math.PI);
+    if (flash > 0.01) g.roundRect(...(k === 'row' ? [sx(0), sx(i), len - GAP, U] : [sx(i), sx(0), U, len - GAP]), 0.24 * U).fill({ color: TRACE, alpha: flash });
     for (const { o, lag, w } of lanes) {
-      const t = Math.max(0, Math.min(1, (e - lag) / (1 - lag))), head = t * (len + 2 * s), tail = Math.max(0, head - 2.2 * s);
-      if (head - tail < 1) continue;
+      const t = Math.max(0, Math.min(1, (e - lag) / (1 - lag))), head = t * (len + 3 * s), tail = Math.max(0, head - 3 * s);
       const a = Math.min(head, len), b = Math.min(tail, len), lo = d > 0 ? b : len - a, L = a - b;
       if (L < 1) continue;
-      if (k === 'row') g.roundRect(sx(0) + lo, sx(i) + o * U - w / 2, L, w, w / 2).fill({ color: '#ffffff', alpha: 0.85 * (1 - t * 0.4) });
-      else g.roundRect(sx(i) + o * U - w / 2, sx(0) + lo, w, L, w / 2).fill({ color: '#ffffff', alpha: 0.85 * (1 - t * 0.4) });
+      const fade = 1 - t * 0.5;
+      g.roundRect(...rect(lo, o, L, w * 1.7), w).fill({ color: mix(TRACE, '#ffffff', 0.4), alpha: 0.8 * fade });
+      g.roundRect(...rect(lo, o, L, w), w / 2).fill({ color: '#ffffff', alpha: fade });
     }
     kick();
   }, { done: () => g.destroy() });
+  // Puffs out of the far end, as the streaks get there.
+  const end = d > 0 ? N - 1 : 0, [ex, ey] = k === 'row' ? [end, i] : [i, end], c = center(ex, ey);
+  setTimeout(() => bits(c.x + (k === 'row' ? d * U * 0.5 : 0), c.y + (k === 'row' ? 0 : d * U * 0.5), U * 0.8, mix(TRACE, '#ffffff', 0.4), 6), ms * 0.5);
 }
-// Pipos that moved on the board (the wind, the Pipo Cartero): each slides in from where it was; the cells are on their
-// new squares already. cells: [[from x, from y, to x, to y]].
-export function slide(cells, ms = 380) {
-  for (const [x, y, X, Y] of cells) views[Y * N + X]?.move({ ms, ease: EASE.out, before: true, f: [[0, { x: (x - X) * (U + GAP) / U, y: (y - Y) * (U + GAP) / U, r: (X - x) * 8 }], [0.75, { x: (X - x) * 0.06, y: (Y - y) * 0.06 }], [1, {}]] });
+// Blown pipos slide one square, leaning hard into the wind, overshoot a little and settle.
+export function slide(cells, ms = 560) {
+  for (const [x, y, X, Y] of cells) views[Y * N + X]?.move({ ms, ease: EASE.out, before: true, f: [[0, { x: (x - X) * (U + GAP) / U, y: (y - Y) * (U + GAP) / U, r: (X - x) * 16 }], [0.55, { x: (X - x) * 0.12, y: (Y - y) * 0.12, r: (X - x) * -6, sx: 1.06, sy: 0.94 }], [0.8, { x: (X - x) * -0.03, y: (Y - y) * -0.03 }], [1, {}]] });
   kick();
 }
 // Stuck no more: the goo under it stretches down and snaps, a few drops fly, and the pipo hops free (cell: as it is now).
@@ -1495,7 +1562,7 @@ function frame(now) {
     catch (e) { tweens.delete(t); reportError(e); }
   }
   for (const p of [...alive]) if (p.update(now)) live = true;
-  if (targets.length && !calm()) { drawSlots(now); live = true; }
+  if ((targets.length || windAim.length) && !calm()) { drawSlots(now); live = true; }
   renderer.render(root);
   if (live) kick();
   // Still: wake up for the next star's shine.

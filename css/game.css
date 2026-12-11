@@ -578,8 +578,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pipo.mail .cap::after { content: ''; position: absolute; left: 43%; top: 28%; width: 14%; aspect-ratio: 1; border-radius: 50%; background: #f6c445; }
 .pipo.mail .letter { position: absolute; z-index: 4; right: 4%; bottom: 8%; width: 40%; height: 28%; border-radius: 4px; background: #fff; rotate: -8deg; box-shadow: 0 2px 0 #b8c2dc; }
 .pipo.mail .letter::after { content: ''; position: absolute; left: 40%; top: 40%; width: 20%; aspect-ratio: 1; border-radius: 50%; background: #e8676b; }
-.pipo .gust { position: absolute; z-index: 4; left: -4%; top: -4%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.12); padding: 3%; box-sizing: border-box; }
+.pipo .gust { position: absolute; z-index: 4; left: 2%; top: -2%; width: 38%; aspect-ratio: 1; filter: drop-shadow(0 0.05em 0 color-mix(in srgb, var(--c) 45%, #2b3140)); padding: 3%; box-sizing: border-box; }
 .pipo .gust svg { width: 100%; height: 100%; display: block; }
+.pipo .gust svg path { stroke: #fff; }
 .pipo .zz { position: absolute; z-index: 4; right: 8%; top: 5%; width: 30%; height: 24%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2 12h8L2 20h8M16 3h7l-7 7h7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* Pipo Cangrejo (its claws), Troquel (a stamp's white perforated frame) and a pipo on a stain (ink on its front): the
    same drawings as the board's (art.js). */

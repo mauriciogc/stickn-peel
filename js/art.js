@@ -390,8 +390,9 @@ export function creaseSvg(which) {
 export const mailboxSvg = () => svg('<rect x="22" y="14" width="56" height="76" rx="24" fill="#c95357"/><rect x="22" y="8" width="56" height="74" rx="24" fill="#e8676b"/><rect x="34" y="30" width="32" height="8" rx="4" fill="#a8474a"/><rect x="74" y="18" width="5" height="30" fill="#3a4150"/><rect x="74" y="18" width="18" height="11" rx="2" fill="#f6c445"/><rect x="38" y="82" width="24" height="16" fill="#3a4150"/>');
 // Wind (Jefe Ventilador's turns, a blown pipo): three gusts, the middle one curling up at its end.
 export const windSvg = () => svg('<path d="M14 34 H58 M14 52 H72 Q86 52 86 40 Q86 30 76 30 M14 70 H52" stroke="#7f9bc4" stroke-width="10" stroke-linecap="round" fill="none"/>');
-// Calcar: a figure in dashes on the paper.
-export const traceSvg = () => svg('<rect x="6" y="6" width="88" height="88" rx="16" fill="#fff"/><path d="M22 22 H58 V46 H78 V78 H42 V54 H22Z" fill="#d6e3f3" stroke="#8fb0dc" stroke-width="6" stroke-dasharray="10 8" stroke-linejoin="round"/>');
+// Calcar: one of the figure's squares, a soft tint of the screen's color with a lighter ring inside.
+export const traceSvg = () => svg('<rect x="6" y="6" width="88" height="88" rx="18" style="fill:color-mix(in srgb, var(--bg) 50%, #e7eaef)"/>'
+  + '<rect x="16" y="16" width="68" height="68" rx="12" fill="none" stroke-width="6" style="stroke:color-mix(in srgb, var(--bg) 25%, #fff)"/>');
 // Pedidos: a little order note, its lines and a check box.
 export const orderSvg = () => svg('<rect x="18" y="10" width="66" height="84" rx="10" fill="#d9dde5"/><rect x="14" y="6" width="66" height="84" rx="10" fill="#fff"/><path d="M28 28 H66 M28 44 H66 M28 60 H52" stroke="#c9d1de" stroke-width="6" stroke-linecap="round"/><rect x="54" y="66" width="18" height="16" rx="4" fill="none" stroke="#7fb3d5" stroke-width="5"/>');
 export const tidySvg = () => svg('<rect x="6" y="10" width="84" height="84" rx="16" fill="#fff"/>'

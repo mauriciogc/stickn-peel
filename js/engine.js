@@ -6,7 +6,7 @@ import { rngOf, seeded, streams } from './rng.js';
 import { P, CATALOG as C } from './catalog.js';
 
 // Goes up when a rule changes how a game plays out: a replay only matches on the version it was played on.
-export const ENGINE_VERSION = 11;
+export const ENGINE_VERSION = 12;
 
 export const N = 9;
 export const isHole = c => !!c?.hole;
@@ -139,6 +139,13 @@ const at = list => list.map(([x, y]) => [x, y]);
 export function isPure(grid, cells) {
   const c = grid[cells[0][1]][cells[0][0]]?.c;
   return !!c && cells.every(([x, y]) => grid[y][x].c === c && !grid[y][x].asleep);
+}
+
+// Calcar: how many squares the figure has (need) and how many have a pipo on them (have).
+function traceCount(paper, g) {
+  let need = 0, have = 0;
+  paper?.forEach((row, y) => row.forEach((p, x) => { if (p?.trace) { need++; if (real(g[y][x])) have++; } }));
+  return { need, have };
 }
 
 // Entrega postal: each Pipo Cartero goes up `ups` squares, then right `rights`, onto empty squares only (blocked, it
@@ -434,7 +441,8 @@ export function play(state, piece, gx, gy) {
   state.score += points;
   emit(state, 'points', { points, score: state.score });
   const cleared = removed.length + peeled.length + torn.length + unstuck.length + freed.length + unglued.length + ironed.length;
-  return { points, lines: lines.length, rows, cols, pure, traced, post, chains, blownLines, unglued, ironed, stuck, removed, peeled, torn, unstuck, freed, woke, tinted, marks, clips, snipped, cut, repaired, opened, cleaned, inked, gumExtra, arrowExtra, arrowLines, colors, rowCount, colCount, cleared, holo, holos, pureLines, stars, tapes, bigs, moms, gifts, held, painted, tapedLines, boardClear, delayed, combo: state.combo };
+  const traceHave = traceCount(state.paper, g).have;
+  return { points, lines: lines.length, rows, cols, pure, traced, traceHave, post, chains, blownLines, unglued, ironed, stuck, removed, peeled, torn, unstuck, freed, woke, tinted, marks, clips, snipped, cut, repaired, opened, cleaned, inked, gumExtra, arrowExtra, arrowLines, colors, rowCount, colCount, cleared, holo, holos, pureLines, stars, tapes, bigs, moms, gifts, held, painted, tapedLines, boardClear, delayed, combo: state.combo };
 }
 
 // Gives a piece its cells: the piece color and, sometimes, one special sticker.
@@ -464,7 +472,7 @@ export function dressPiece(p, rng = Math.random, opts = {}) {
 // goes together), clean (marks cleaned off the paper: stains, seals and prints), tidy {max} (Limpieza profunda: at most
 // max squares taken once a whole move is done; need 1, and `over` says how many squares are still too many), mail
 // (letters delivered), orders {list} (Pedidos: one at a time, in order; have is how many are done), trace (Calcar:
-// need 1).
+// need is its squares, have how many are covered).
 // All have { need, have }. A tab is a sticky arrow flag at the end of a row (side 'L' / 'R') or a column ('T' / 'B'); it
 // fills with the pipos of its color peeled in that line.
 export function scoreGoals(state, res) {
@@ -491,7 +499,8 @@ export function scoreGoals(state, res) {
     if (goal.kind === 'boss') goal.have += goal.by === 'marks' ? res.marks || 0 : goal.by === 'clean' ? res.cleaned?.length || 0 : goal.by === 'glue' ? res.unglued?.length || 0 : goal.by === 'blown' ? res.blownLines || 0 : res.cleared;
     if (goal.kind === 'lines') goal.have += res.lines - res.tapedLines;
     if (goal.kind === 'mail') goal.have += res.post?.filter(m => m[4]).length || 0;
-    if (goal.kind === 'trace' && res.traced) goal.have = 1;
+    // (Calcar counts the figure's squares covered now: it goes down when a line takes some; reached, it stays.)
+    if (goal.kind === 'trace' && goal.have < goal.need) goal.have = res.traced ? goal.need : res.traceHave;
     // Pedidos: a move can only do the order of now; the next one counts from the next move.
     if (goal.kind === 'orders' && goal.have < goal.need && orderDone(goal.list[goal.have], res)) goal.have++;
     goal.have = Math.min(goal.have, goal.need);
@@ -583,7 +592,7 @@ export function levelState(def, rng = Math.random) {
     grid[cells[len - 1][1]][cells[len - 1][0]].grow = [dx, dy];
     stripEnds(grid, cells);
   }
-  const goals = def.goals.map(g => ({ ...g, have: 0, ...(g.kind === 'tidy' ? { need: 1, over: filledCount(grid) - g.max } : g.kind === 'orders' ? { need: g.list.length } : g.kind === 'trace' ? { need: 1 } : {}) }));
+  const goals = def.goals.map(g => ({ ...g, have: 0, ...(g.kind === 'tidy' ? { need: 1, over: filledCount(grid) - g.max } : g.kind === 'orders' ? { need: g.list.length } : g.kind === 'trace' ? traceCount(paper, grid) : {}) }));
   return {
     grid, paper, tray: [], score: 0, combo: 0, sinceClear: 0, movesLeft: def.moves, goals,
     boss: def.boss ? { kind: def.boss.kind || 'grumo', every: def.boss.every, left: bossCount(def.boss.every, rng), spit: def.boss.spit, ...(def.boss.min ? { min: def.boss.min } : {}), ...(def.boss.phases ? { phases: def.boss.phases } : {}) } : null,

@@ -50,7 +50,7 @@ function paint(mo, bg = tint(mo, 0.45)) {
   colors = { '--mo': mo, '--bg': bg, '--deep': deep, '--panel': forWhite(mixHex(deep, bg, 0.3)), '--rib': forWhite(mo) };
   for (const k in colors) document.documentElement.style.setProperty(k, colors[k]);
   document.querySelector('meta[name="theme-color"]').content = bg;
-  stage.setBackdrop(bg);
+  stage.setBackdrop(bg, mo);
 }
 const COLORS = { ...THEMES[0].pal };
 stage.usePalette(COLORS);
@@ -151,7 +151,7 @@ const seen = load('pipo-seen', {}); // tutorial steps and mechanic cards already
 const markSeen = k => { seen[k] = 1; store('pipo-seen', seen); };
 let best = +(localStorage.getItem('pipo-best') || 0);
 let G = null; // { mode: 'endless'|'level'|'tutorial', grid, tray, score, combo, sinceClear, ... } levels add { src, def, movesLeft, goals, boss, roll }
-let busy = false, over = false, shown = 0;
+let busy = false, over = false, shown = 0, cardDue = false; // cardDue: a level's card is on its way, pieces wait for it
 
 // ---------- Screens ----------
 // Changing screens: the new one rises whole over the old one, its color and all; going home, the old one drops away instead.
@@ -380,7 +380,7 @@ addEventListener('pointercancel', () => { pending = null; });
 // i: the tray's piece; help: a piece that comes from the helps bar instead (the rainbow; i is -1).
 // at: where the finger went down (a drag that waited to see it was not a tap).
 function startDrag(e, i, help, at = { x: e.clientX, y: e.clientY }) {
-  if (over || busy || drag) return;
+  if (over || busy || drag || cardDue) return;
   e.preventDefault(); audio(); sfx.pick(); haptic.pick();
   stopHint();
   let p = help || shownTray()[i], keep;
@@ -484,7 +484,7 @@ async function place(i, p, gx, gy) {
   if (res.lines) await celebrate(res, cx, cy);
   if (res.post.length) await postUI(res.post);
   // Calcar: the figure is covered.
-  if (res.traced) { const br = board.getBoundingClientRect(); sticker(br.left + br.width / 2, br.top + br.height * 0.4, '¡Calcada!', { tone: 'gold', big: true }); haptic.combo(3); }
+  if (res.traced) { stage.traced(); const br = board.getBoundingClientRect(); sticker(br.left + br.width / 2, br.top + br.height * 0.4, '¡Calcada!', { tone: 'gold', big: true, hold: 1500 }); haptic.combo(3); sfx.record(); await wait(1700); }
   crowdUI();
   if (level && res.gifts.length) await giftsOpen(res.gifts, res.helps);
   if (G.mode === 'tutorial') { busy = false; return tutorialNext(); }
@@ -1296,7 +1296,7 @@ async function bossBlow(moves) {
     await wait(160);
     for (const [x, y, X, Y] of moves) { drawCell(x, y); drawCell(X, Y); }
     stage.slide(moves); sfx.snap(); haptic.place();
-    await wait(520);
+    await wait(700);
   }
   bossUI();
 }
@@ -1351,7 +1351,8 @@ function startPlay(def, src) {
   if (show && !src.dev) markSeen('intro-' + intro);
   if (show && def.isBoss) G.bossCard = intro;
   begin(); freshTray();
-  if (show && !def.isBoss) setTimeout(() => { if (G === g && !over) introCard(intro); }, stay ? 1300 : 650);
+  // (Sooner than before, and no piece can be picked up until it shows: it used to land with a piece in hand.)
+  if (show && !def.isBoss) { cardDue = true; setTimeout(() => { cardDue = false; if (G === g && !over) introCard(intro); }, stay ? 1000 : 500); }
 }
 // A notebook level won before (test mode plays every level as new, to try its gifts).
 const isBeaten = src => src.src === 'book' && !src.dev && (progress[BOOKS[src.book].id]?.[src.level] || 0) > 0;
