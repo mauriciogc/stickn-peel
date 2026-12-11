@@ -6,7 +6,7 @@ import { rngOf, seeded, streams } from './rng.js';
 import { P, CATALOG as C } from './catalog.js';
 
 // Goes up when a rule changes how a game plays out: a replay only matches on the version it was played on.
-export const ENGINE_VERSION = 8;
+export const ENGINE_VERSION = 11;
 
 export const N = 9;
 export const isHole = c => !!c?.hole;
@@ -91,18 +91,35 @@ export const lineCells = (kind, i, grid) => [...Array(N)].map((_, k) => kind ===
 //  rainbow: the rainbow help, a pipo of every color: in a full line it takes the color that line has most of.
 //  clip: [dx, dy], a broche to its partner (always side by side). The two go only in the same move; if the move takes
 //    one, the broche keeps it on the board. A Pipo Cangrejo beside it and the Despegador take the broche off.
-//  snip: a Pipo Cangrejo (it was the Pipo Tijeras). When it goes it cuts each neighbor (side by side) the move did not touch: one strip of tape, one
-//    layer or a broche.
+//  snip: a Pipo Cangrejo (it was the Pipo Tijeras). When it goes it cuts each neighbor (side by side) the move did not touch: glue, a
+//    crease, a broche, one strip of tape, one layer, or a square of masking tape.
 //  die: a Bordado (it was the Troquel). When it goes it opens the closed square (shut) nearest to it.
+//  glue: it landed on a glue spot (Mancha de pegamento) and is stuck: the first hit only takes the glue off and it stays
+//    (its color and its ability wait: no color goal, no tab, no gum or arrow, until it goes). It keeps its line full and
+//    pure. Glue comes off before anything else it has (tape, layers, crease), never both in one move.
+//  crease: a Pipo Arrugado's creases still to iron, 'h' and/or 'v'. A row (or an across arrow) irons 'h', a column (or a
+//    down arrow) 'v'; ironed out it goes. Gum has no direction: it irons nothing. Only on the starting board.
+//  grow: [dx, dy] on the end of a strip of masking tape that grows (Marea de cinta): every few pieces it grows one square
+//    that way, onto an empty square only. Cut off, the rest of the strip stops.
+//  mail: the Pipo Cartero (Entrega postal). No color; nothing takes it off (lines, gum, arrows, helps). Each full row
+//    moves it one square up and each full column one to the right (up first; a line with masking tape moves nothing),
+//    onto empty squares only: blocked, it waits (the steps it missed are lost). On a mailbox it delivers and goes.
+//  blown: Jefe Ventilador moved it; a line that takes it for good hurts him (once per line, however many it holds).
 // Holes that are not the board's shape: torn (papel rasgado: a line through a square beside it mends it) and shut (a
 // closed square a Bordado opens). Like a shape's holes, nothing goes there and a line is full without them.
 // The paper under the pipos (state.paper, levels only): null | { mark, c?, carbon?, boss? }. mark: 'stain' (a stain to
 // clean), 'seal' (a seal on the level's paper, or Matasellos' with boss) or 'print' (carbon paper's, of color c). A mark is cleaned
 // when a pipo on it goes for good (not one that only loses a layer or a strip); a print only by a pipo of its color.
 // carbon: carbon paper; a pipo that goes off it leaves a print of its color, once: cleaned, it is plain paper again.
-// Never two marks on one square.
+// Never two marks on one square. glue: a glue spot (on its own or with a mark); a pipo the player puts on it takes it.
+// mailbox: where a Pipo Cartero delivers its letter (its square is closed on the board: { hole, mailbox }). trace: a square of the figure to trace (Calcar).
 const NEIGH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+// What glue can stick: any pipo, a crate or a taped pipo; not masking tape, blobs or babies.
+export const stickable = c => real(c) && !c.strip && !c.blob && !c.baby && !c.mail;
+// A help or a Pipo Cangrejo irons one crease of a Pipo Arrugado (the across one first); ironed out, it is a plain pipo
+// that stays.
+const iron = c => { c.crease = c.crease.includes('h') ? c.crease.replace('h', '') : c.crease.slice(1); if (!c.crease) delete c.crease; };
 const babiesOf = (g, mx, my) => g.flatMap((row, y) => row.flatMap((c, x) => c?.baby && c.baby[0] === mx && c.baby[1] === my ? [[x, y]] : []));
 const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 
@@ -124,6 +141,30 @@ export function isPure(grid, cells) {
   return !!c && cells.every(([x, y]) => grid[y][x].c === c && !grid[y][x].asleep);
 }
 
+// Entrega postal: each Pipo Cartero goes up `ups` squares, then right `rights`, onto empty squares only (blocked, it
+// waits and the steps it missed are lost); on a mailbox it delivers its letter and leaves the board. The top ones move
+// first going up and the right ones going right, so two carteros never block each other by turn order.
+// Returns [[from x, from y, to x, to y, delivered]].
+function deliver(state, ups, rights) {
+  const g = state.grid, out = [];
+  if (!ups && !rights) return out;
+  const carteros = [];
+  g.forEach((row, y) => row.forEach((c, x) => { if (c?.mail) carteros.push({ x, y, x0: x, y0: y }); }));
+  const step = (m, dx, dy, n) => {
+    for (let k = 0; k < n && !m.done; k++) {
+      const X = m.x + dx, Y = m.y + dy;
+      if (!inside(X, Y) || (g[Y][X] !== null && !g[Y][X].mailbox)) return;
+      // (Into the mailbox he hands in his letter and is gone; the mailbox stays.)
+      if (g[Y][X]?.mailbox) { g[m.y][m.x] = null; m.x = X; m.y = Y; m.done = true; return; }
+      g[Y][X] = g[m.y][m.x]; g[m.y][m.x] = null; m.x = X; m.y = Y;
+    }
+  };
+  for (const m of carteros.sort((a, b) => a.y - b.y)) step(m, 0, -1, ups);
+  for (const m of carteros.sort((a, b) => b.x - a.x)) step(m, 1, 0, rights);
+  for (const m of carteros) if (m.x !== m.x0 || m.y !== m.y0) out.push([m.x0, m.y0, m.x, m.y, !!m.done]);
+  return out;
+}
+
 // Places the piece and clears full lines. Returns everything the screen needs to animate.
 // state: { grid, combo, sinceClear, score }
 // Every move resolves in this fixed order (move() below runs the whole of it):
@@ -141,6 +182,16 @@ export function play(state, piece, gx, gy) {
   const g = state.grid;
   piece.shape.forEach(([x, y], k) => { g[gy + y][gx + x] = structuredClone(piece.cells?.[k] || { c: piece.c }); });
   emit(state, 'place', { cells: piece.shape.map(([x, y]) => [gx + x, gy + y]) });
+  // A pipo put on a glue spot is stuck.
+  const stuck = [];
+  if (state.paper) for (const [x, y] of piece.shape.map(([x, y]) => [gx + x, gy + y])) {
+    const p = state.paper[y][x];
+    if (!p?.glue || !stickable(g[y][x])) continue;
+    g[y][x].glue = true; stuck.push([x, y]);
+    const { glue, ...rest } = p;
+    state.paper[y][x] = Object.keys(rest).length ? rest : null;
+  }
+  if (stuck.length) emit(state, 'stick', { cells: stuck });
   // A Camaleón negro takes the color of the first pipo put beside it (side by side, from the player's piece) and keeps
   // it: a plain pipo of that color from then on (with the face of its color), before painters and lines (so its line
   // can be pure).
@@ -171,9 +222,14 @@ export function play(state, piece, gx, gy) {
     painted.push({ x, y, c: p.c, cells });
     emit(state, 'paint', { x, y, c: p.c, cells: at(cells) });
   }
+  // Calcar: the whole figure taken at once, looked at with the piece down and before any line takes part of it.
+  const traced = !!state.paper?.some((row, y) => row.some(p => p?.trace)) && state.paper.every((row, y) => row.every((p, x) => !p?.trace || real(g[y][x])));
   const { rows, cols } = fullLines(g);
   const lines = [...rows.map(i => ['row', i]), ...cols.map(i => ['col', i])];
-  const tapedLines = lines.filter(([k, i]) => lineCells(k, i, g).some(([x, y]) => g[y][x].strip)).length;
+  const taped = ([k, i]) => lineCells(k, i, g).some(([x, y]) => g[y][x].strip);
+  const tapedLines = lines.filter(taped).length;
+  // The Pipo Cartero's steps: full rows up, full columns right (a line with masking tape moves nothing).
+  const ups = rows.filter(i => !taped(['row', i])).length, rights = cols.filter(i => !taped(['col', i])).length;
   // A rainbow in a full line takes the color that line has most of (so the line can still be pure).
   for (const [k, i] of lines) {
     const cells = lineCells(k, i, g).map(([x, y]) => g[y][x]), count = {};
@@ -182,33 +238,57 @@ export function play(state, piece, gx, gy) {
     for (const c of cells) if (c.rainbow && !c.c) c.c = top;
   }
   let points = piece.shape.length, pure = 0, holo = 0, boardClear = false;
-  let stars = 0, tapes = 0, bigs = 0, moms = 0, marks = 0, clips = 0;
+  let stars = 0, tapes = 0, bigs = 0, moms = 0, marks = 0, clips = 0, chains = 0, blownLines = 0, post = [];
   const pureLines = [], holos = [];
   let delayed = false;
-  const removed = [], peeled = [], torn = [], unstuck = [], freed = [], woke = [], snipped = [], cut = [], repaired = [], opened = [], cleaned = [], inked = [], gifts = [], gumExtra = [], arrowExtra = [], arrowLines = [], held = [], colors = {}, rowCount = {}, colCount = {};
+  const unglued = [], ironed = [], removed = [], peeled = [], torn = [], unstuck = [], freed = [], woke = [], snipped = [], cut = [], repaired = [], opened = [], cleaned = [], inked = [], gifts = [], gumExtra = [], arrowExtra = [], arrowLines = [], held = [], colors = {}, rowCount = {}, colCount = {};
   if (lines.length) {
     state.combo++; state.sinceClear = 0;
-    for (const [k, i] of lines) if (isPure(g, lineCells(k, i, g))) { pure++; pureLines.push([k, i]); }
-    // What each full line holds, by color (tabs count it), before anything moves. (Taped pipos and crates have no color yet.)
-    const tally = cells => cells.reduce((t, cell) => (cell.c && !cell.baby ? { ...t, [cell.c]: (t[cell.c] || 0) + 1 } : t), {});
-    for (const r of rows) rowCount[r] = tally(g[r]);
-    for (const c of cols) colCount[c] = tally(g.map(row => row[c]));
+    for (const [k, i] of lines) { const cells = lineCells(k, i, g); if (isPure(g, cells)) { pure++; pureLines.push([k, i, g[cells[0][1]][cells[0][0]].c]); } }
     const set = new Map();
-    for (const [k, i] of lines) for (const [x, y] of lineCells(k, i, g)) if (!g[y][x].baby) set.set(y * N + x, [x, y]);
+    for (const [k, i] of lines) for (const [x, y] of lineCells(k, i, g)) if (!g[y][x].baby && !g[y][x].mail) set.set(y * N + x, [x, y]);
     // Gum and arrows take more cells along, and those can set off more gum and arrows.
     const queue = [...set.values()];
     const take = (X, Y, list) => {
-      if (!inside(X, Y) || !real(g[Y][X]) || g[Y][X].baby || set.has(Y * N + X)) return;
+      if (!inside(X, Y) || !real(g[Y][X]) || g[Y][X].baby || g[Y][X].mail || set.has(Y * N + X)) return;
       set.set(Y * N + X, [X, Y]); list.push([X, Y]); queue.push([X, Y]);
     };
+    // dirs: which ways each square is hit (a Pipo Arrugado irons a crease per way): rows and across arrows 'h', columns
+    // and down arrows 'v'; gum none.
+    const dirs = new Map(), hitWay = (x, y, d) => dirs.set(y * N + x, (dirs.get(y * N + x) || '') + d);
+    for (const r of rows) for (const [x, y] of lineCells('row', r, g)) hitWay(x, y, 'h');
+    for (const c of cols) for (const [x, y] of lineCells('col', c, g)) hitWay(x, y, 'v');
     while (queue.length) {
       const [x, y] = queue.shift(), cell = g[y][x];
+      // Stuck: its ability waits until it goes.
+      if (cell.glue) continue;
+      // chains: abilities that went off (gum that took someone, arrows), for Pedidos.
+      const had = gumExtra.length;
       if (cell.gum) for (const [dx, dy] of NEIGH) if (g[y + dy]?.[x + dx]?.c === cell.c) take(x + dx, y + dy, gumExtra);
+      if (gumExtra.length > had) chains++;
       if (cell.arrow) {
+        chains++;
         arrowLines.push(cell.arrow === 'h' ? ['row', y] : ['col', x]);
-        for (let k = 0; k < N; k++) cell.arrow === 'h' ? take(k, y, arrowExtra) : take(x, k, arrowExtra);
+        for (let k = 0; k < N; k++) { cell.arrow === 'h' ? take(k, y, arrowExtra) : take(x, k, arrowExtra); hitWay(...(cell.arrow === 'h' ? [k, y] : [x, k]), cell.arrow); }
       }
     }
+    // Glue first: the hit only takes it off and the pipo stays. Then a Pipo Arrugado irons the creases its hits cross;
+    // with one left, it stays. (Before grandotes and broches: what stays holds them too.)
+    const kept = new Set(); // what a hit reached but stays: nothing else touches it this move
+    for (const [k, [x, y]] of [...set]) {
+      const cell = g[y][x];
+      if (cell.glue) { delete cell.glue; unglued.push([x, y]); set.delete(k); kept.add(k); continue; }
+      if (!cell.crease) continue;
+      const left = [...cell.crease].filter(d => !dirs.get(k)?.includes(d)).join('');
+      if (!left) continue;
+      if (left !== cell.crease) { cell.crease = left; ironed.push([x, y]); }
+      set.delete(k); kept.add(k);
+    }
+    // What each full line holds, by color (tabs count it), before anything moves: what goes, not what stays (taped pipos
+    // and crates have no color yet).
+    const tally = cells => cells.reduce((t, [x, y]) => { const cell = g[y][x]; return cell?.c && !cell.baby && set.has(y * N + x) ? { ...t, [cell.c]: (t[cell.c] || 0) + 1 } : t; }, {});
+    for (const r of rows) rowCount[r] = tally(lineCells('row', r, g));
+    for (const c of cols) colCount[c] = tally(lineCells('col', c, g));
     // A grandote goes only whole: if the move does not take its four squares, it keeps all four.
     for (const [k, [x, y]] of [...set]) {
       const b = g[y][x].big;
@@ -232,6 +312,9 @@ export function play(state, piece, gx, gy) {
       const colors = new Set(mine.length ? mine.flatMap(([k, i]) => lineCells(k, i, g).map(([X, Y]) => g[Y][X]?.c).filter(Boolean)) : [g[y][x].c]);
       holos.push({ x, y, colors: [...colors] });
     }
+    // Jefe Ventilador: each full line that takes a pipo he moved for good (not one that only loses a protection).
+    const goes = c => !c.old && !c.crate && !c.layers?.length;
+    blownLines = lines.filter(([k, i]) => lineCells(k, i, g).some(([x, y]) => g[y][x]?.blown && set.has(y * N + x) && goes(g[y][x]))).length;
     // Don Borrón's marks the move takes: each one takes 1 off him.
     for (const [x, y] of set.values()) if (g[y][x].marked) marks++;
     // Points: masking tape is worth nothing, and a line it filled does not multiply.
@@ -261,6 +344,7 @@ export function play(state, piece, gx, gy) {
       if (cell.layers?.length) {
         const [c, ...rest] = cell.layers;
         g[y][x] = rest.length ? { c, layers: rest } : { c };
+        if (cell.blown) g[y][x].blown = true;
         peeled.push([x, y, cell]);
       } else { removed.push([x, y, cell]); g[y][x] = null; }
     }
@@ -271,11 +355,15 @@ export function play(state, piece, gx, gy) {
     }
     // A Pipo Cangrejo that went cuts each neighbor the move did not touch (side by side): a broche (both its pipos stay,
     // free), else one strip of tape, else one layer. One hit per move, like a line. cut: the squares its claws cut.
-    const hit = new Set(set.keys());
+    const hit = new Set([...set.keys(), ...kept]);
     for (const [x, y, cell] of removed) if (cell.snip) for (const [dx, dy] of NEIGH) {
       const X = x + dx, Y = y + dy, t = g[Y]?.[X];
       if (!real(t) || hit.has(Y * N + X)) continue;
-      if (t.clip) {
+      if (t.glue) { delete t.glue; unglued.push([X, Y]); }
+      else if (t.crease) { iron(t); ironed.push([X, Y]); }
+      // Masking tape beside it (a strip or the tide): that square goes.
+      else if (t.strip) { removed.push([X, Y, t]); g[Y][X] = null; }
+      else if (t.clip) {
         const px = X + t.clip[0], py = Y + t.clip[1];
         delete g[py][px].clip; delete t.clip; hit.add(py * N + px);
         snipped.push([X, Y], [px, py]);
@@ -318,10 +406,14 @@ export function play(state, piece, gx, gy) {
     // off one piece.
     if (state.boss?.kind === 'matasellos' && state.combo >= 2 && cleaned.some(([, , p]) => p.mark === 'seal')) { state.boss.left++; delayed = true; emit(state, 'delay'); }
     points += Math.round(base * (1 + (state.combo - 1) * 0.5)) + pure * base + holo * P.holo.points;
+    post = deliver(state, ups, rights);
+    if (post.length) emit(state, 'post', { moves: post });
     if (isEmptyBoard(g)) { boardClear = true; points += 300; }
     emit(state, 'lines', { rows, cols, pure, combo: state.combo, cells: set.size });
     if (gumExtra.length) emit(state, 'gum', { cells: at(gumExtra) });
     if (arrowLines.length) emit(state, 'arrow', { lines: arrowLines });
+    if (unglued.length) emit(state, 'unglue', { cells: unglued });
+    if (ironed.length) emit(state, 'iron', { cells: ironed });
     if (torn.length) emit(state, 'tear', { cells: at(torn) });
     if (unstuck.length) emit(state, 'unstick', { cells: at(unstuck) });
     if (freed.length) emit(state, 'crate', { cells: at(freed) });
@@ -341,8 +433,8 @@ export function play(state, piece, gx, gy) {
   }
   state.score += points;
   emit(state, 'points', { points, score: state.score });
-  const cleared = removed.length + peeled.length + torn.length + unstuck.length + freed.length;
-  return { points, lines: lines.length, rows, cols, pure, removed, peeled, torn, unstuck, freed, woke, tinted, marks, clips, snipped, cut, repaired, opened, cleaned, inked, gumExtra, arrowExtra, arrowLines, colors, rowCount, colCount, cleared, holo, holos, pureLines, stars, tapes, bigs, moms, gifts, held, painted, tapedLines, boardClear, delayed, combo: state.combo };
+  const cleared = removed.length + peeled.length + torn.length + unstuck.length + freed.length + unglued.length + ironed.length;
+  return { points, lines: lines.length, rows, cols, pure, traced, post, chains, blownLines, unglued, ironed, stuck, removed, peeled, torn, unstuck, freed, woke, tinted, marks, clips, snipped, cut, repaired, opened, cleaned, inked, gumExtra, arrowExtra, arrowLines, colors, rowCount, colCount, cleared, holo, holos, pureLines, stars, tapes, bigs, moms, gifts, held, painted, tapedLines, boardClear, delayed, combo: state.combo };
 }
 
 // Gives a piece its cells: the piece color and, sometimes, one special sticker.
@@ -369,7 +461,10 @@ export function dressPiece(p, rng = Math.random, opts = {}) {
 // Goal kinds: color {c}, old (taped pipos freed), rescue (crates opened), tab {row or col, side, c}, star, tape (dropped by
 // the roll), big (grandotes), mom (moms peeled), boss, lines, pure (lines of one color), combo (reach combo ×need),
 // peel (layers peeled off: each top sticker that comes off and shows the one underneath), clip (broches: each pair that
-// goes together), clean (marks cleaned off the paper: stains, seals and prints).
+// goes together), clean (marks cleaned off the paper: stains, seals and prints), tidy {max} (Limpieza profunda: at most
+// max squares taken once a whole move is done; need 1, and `over` says how many squares are still too many), mail
+// (letters delivered), orders {list} (Pedidos: one at a time, in order; have is how many are done), trace (Calcar:
+// need 1).
 // All have { need, have }. A tab is a sticky arrow flag at the end of a row (side 'L' / 'R') or a column ('T' / 'B'); it
 // fills with the pipos of its color peeled in that line.
 export function scoreGoals(state, res) {
@@ -383,29 +478,52 @@ export function scoreGoals(state, res) {
     if (goal.kind === 'rescue') goal.have += res.freed.length;
     if (goal.kind === 'peel') goal.have += res.peeled.length;
     if (goal.kind === 'clip') goal.have += res.clips || 0;
-    if (goal.kind === 'clean') goal.have += res.cleaned?.length || 0;
+    // Limpiar papel: marks cleaned and glue taken off.
+    if (goal.kind === 'clean') goal.have += (res.cleaned?.length || 0) + (res.unglued?.length || 0);
     if (goal.kind === 'star') goal.have += res.stars;
     if (goal.kind === 'tape') goal.have += res.tapes;
     if (goal.kind === 'big') goal.have += res.bigs;
     if (goal.kind === 'mom') goal.have += res.moms;
     if (goal.kind === 'tab') goal.have += (goal.col != null ? res.colCount[goal.col] : res.rowCount[goal.row])?.[goal.c] || 0;
     // (Don Borrón's goal says by: 'marks': only his marked pipos hurt him; Matasellos' by: 'clean': only marks cleaned.)
-    if (goal.kind === 'boss') goal.have += goal.by === 'marks' ? res.marks || 0 : goal.by === 'clean' ? res.cleaned?.length || 0 : res.cleared;
+    // (Pegamento's says by: 'glue': only glue taken off.)
+    // (Ventilador's says by: 'blown': each line that takes a pipo he moved.)
+    if (goal.kind === 'boss') goal.have += goal.by === 'marks' ? res.marks || 0 : goal.by === 'clean' ? res.cleaned?.length || 0 : goal.by === 'glue' ? res.unglued?.length || 0 : goal.by === 'blown' ? res.blownLines || 0 : res.cleared;
     if (goal.kind === 'lines') goal.have += res.lines - res.tapedLines;
+    if (goal.kind === 'mail') goal.have += res.post?.filter(m => m[4]).length || 0;
+    if (goal.kind === 'trace' && res.traced) goal.have = 1;
+    // Pedidos: a move can only do the order of now; the next one counts from the next move.
+    if (goal.kind === 'orders' && goal.have < goal.need && orderDone(goal.list[goal.have], res)) goal.have++;
     goal.have = Math.min(goal.have, goal.need);
     if (goal.have !== was) emit(state, 'goal', { kind: goal.kind, c: goal.c, have: goal.have, need: goal.need });
   }
 }
 export const goalsDone = state => state.goals.every(g => g.have >= g.need);
+// Pedidos (Mau, 10 dic 2026): { o: 'row', c } a row of one color c · { o: 'col', c } a column · 'double' / 'triple' two
+// or three lines or more in one move · 'cross' a row and a column in one move · 'pure' a line of one color · 'chain'
+// two abilities or more going off (gum that takes someone, arrows) · { o: 'mass', n } n pipos or more peeled in one move.
+export function orderDone(order, res) {
+  const pureOf = k => res.pureLines.some(([kk, , c]) => kk === k && c === order.c);
+  const lines = res.lines - res.tapedLines;
+  return order.o === 'row' ? pureOf('row') : order.o === 'col' ? pureOf('col') : order.o === 'double' ? lines >= 2
+    : order.o === 'triple' ? lines >= 3 : order.o === 'cross' ? res.rows.length > 0 && res.cols.length > 0
+    : order.o === 'pure' ? res.pure > 0 : order.o === 'chain' ? res.chains >= 2
+    : order.o === 'mass' ? res.removed.filter(([, , c]) => c.c).length >= order.n : false;
+}
 
 // Board tokens: '.' empty · '_' hole (outside the shape) · r o y g b color · 'O' taped pipo (2 strips) · 'X' crate (1 strip)
 // · 'D' layered sticker · 'S' star (goal sticker) · 'H' / 'V' arrow that takes its row / column · 'B' a grandote's square
 // (four of them in a 2×2 block) · 'P' rush (a count from 3 to 9) · 'M' mom · 'W' gift (a wrapped pipo) · 'K' Camaleón
 // negro · 'Z' Dormilón · 'L' a broche's pipo (two side by side make one broche, read left to right and top down) · 'T'
-// Pipo Cangrejo · 'Q' Bordado · 'R' torn paper · 'C' a closed square.
+// Pipo Cangrejo · 'Q' Bordado · 'R' torn paper · 'C' a closed square · 'U' Pipo Arrugado (both creases) · 'G' a pipo
+// already stuck with glue · 'A' Pipo Cartero.
 // def.sheet: the paper under the board (not the notebook's paper), rows like the board's: 'n' a stain, 's' a seal, 'm' a
 // Matasellos seal (it heals him if it is still there when he stamps),
-// 'c' carbon paper.
+// 'c' carbon paper, 'g' a glue spot, 'x' a mailbox, 't' a square of the figure to trace (Calcar).
+// def.pieces: Calcar's pieces, dealt in this order three at a time, each as rows of 'x' and '.' split by '/' ('xx/x.');
+// once they run out (Multipipo), pieces come as always.
+// def.tide: { every, strips: [[x, y, length, 'r' | 'l' | 'u' | 'd'], ...] }: strips of masking tape that grow (Marea de
+// cinta): from (x, y) towards that way, the far end grows one square that way every `every` pieces.
 // Missing rows and columns (boards smaller than 9×9) are holes.
 // def.roll: tape pipos on the roll; one drops on the board after every piece.
 // def.strips: a strip of masking tape sticks itself on the board every that many pieces (or [min, max]: each time a
@@ -427,6 +545,9 @@ export function levelState(def, rng = Math.random) {
     if (t === 'R') return { hole: true, torn: true };
     if (t === 'C') return { hole: true, shut: true };
     if (t === 'Z') return { c: PAL[Math.floor(rng() * 5)], asleep: true };
+    if (t === 'U') return { c: PAL[Math.floor(rng() * 5)], crease: 'hv' };
+    if (t === 'G') return { c: PAL[Math.floor(rng() * 5)], glue: true };
+    if (t === 'A') return { mail: true };
     if (t === 'P') return { c: PAL[Math.floor(rng() * 5)], rush: P.rush.from + Math.floor(rng() * (P.rush.to - P.rush.from + 1)) };
     if (t === 'M') return { c: PAL[Math.floor(rng() * 5)], mom: P.mom.every };
     if (t === 'W') return { c: PAL[Math.floor(rng() * 5)], gift: true };
@@ -448,17 +569,33 @@ export function levelState(def, rng = Math.random) {
     if (!dx && !dy) { delete grid[y][x].clip; continue; }
     grid[y][x].clip = [dx, dy]; grid[y + dy][x + dx].clip = [-dx, -dy];
   }
-  const PAPER = { n: { mark: 'stain' }, s: { mark: 'seal' }, m: { mark: 'seal', boss: true }, c: { carbon: true } };
+  const PAPER = { n: { mark: 'stain' }, s: { mark: 'seal' }, m: { mark: 'seal', boss: true }, c: { carbon: true }, g: { glue: true }, x: { mailbox: true }, t: { trace: true } };
   const paper = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => (PAPER[def.sheet?.[y]?.[x]] && !grid[y][x]?.hole ? { ...PAPER[def.sheet[y][x]] } : null)));
+  // A glue spot under a pipo on the starting board: the pipo is stuck already.
+  paper.forEach((row, y) => row.forEach((p, x) => { if (p?.glue && grid[y][x]) { if (stickable(grid[y][x])) grid[y][x].glue = true; row[x] = null; } }));
+  // A mailbox closes its square (like torn paper): nothing is put there and a line is full without it; only a cartero goes in.
+  paper.forEach((row, y) => row.forEach((p, x) => { if (p?.mailbox && !grid[y][x]) grid[y][x] = { hole: true, mailbox: true }; }));
+  // Growing strips (Marea de cinta), laid on empty squares.
+  for (const [x, y, len, way] of def.tide?.strips || []) {
+    const [dx, dy] = WAYS[way], dir = dx ? 'h' : 'v', cells = Array.from({ length: len }, (_, k) => [x + dx * k, y + dy * k]);
+    if (!cells.every(([X, Y]) => inside(X, Y) && !grid[Y][X])) continue;
+    cells.forEach(([X, Y]) => { grid[Y][X] = { strip: dir }; });
+    grid[cells[len - 1][1]][cells[len - 1][0]].grow = [dx, dy];
+    stripEnds(grid, cells);
+  }
+  const goals = def.goals.map(g => ({ ...g, have: 0, ...(g.kind === 'tidy' ? { need: 1, over: filledCount(grid) - g.max } : g.kind === 'orders' ? { need: g.list.length } : g.kind === 'trace' ? { need: 1 } : {}) }));
   return {
-    grid, paper, tray: [], score: 0, combo: 0, sinceClear: 0, movesLeft: def.moves,
-    goals: def.goals.map(g => ({ ...g, have: 0 })),
+    grid, paper, tray: [], score: 0, combo: 0, sinceClear: 0, movesLeft: def.moves, goals,
     boss: def.boss ? { kind: def.boss.kind || 'grumo', every: def.boss.every, left: bossCount(def.boss.every, rng), spit: def.boss.spit, ...(def.boss.min ? { min: def.boss.min } : {}), ...(def.boss.phases ? { phases: def.boss.phases } : {}) } : null,
     roll: def.roll ? { left: def.roll, next: null } : null,
     momLimit: def.momBabies ?? P.mom.limit,
     strips: def.strips ? stripClock(def.strips, rng) : null,
+    tide: def.tide ? { every: def.tide.every || P.tide.every, left: def.tide.every || P.tide.every } : null,
+    ...(def.pieces ? { queue: def.pieces.map(shapeOf) } : {}),
   };
 }
+// 'xx/x.' → [[0, 0], [1, 0], [0, 1]].
+export const shapeOf = rows => rows.split('/').flatMap((r, y) => [...r].flatMap((t, x) => t === 'x' ? [[x, y]] : []));
 // What the board puts down on its own (boss, roll, moms, masking tape) may fill the last square of a line, but it never
 // clears it by itself: the line waits, full, and goes with the player's next piece (play() takes every full line).
 // Puts up to n cells made by make() on random empty cells. Returns where.
@@ -537,10 +674,52 @@ export function stripTurn(state, rng = Math.random) {
     const cells = Array.from({ length: len }, (_, k) => dir === 'h' ? [x + k, y] : [x, y + k]);
     if (!cells.every(([X, Y]) => inside(X, Y) && !g[Y][X])) continue;
     cells.forEach(([X, Y], k) => { g[Y][X] = { strip: dir, ...(k === 0 ? { a: true } : {}), ...(k === len - 1 ? { b: true } : {}) }; });
+    // Infinito with the tide open: some strips grow from their far end.
+    if (s.grow && rng() < s.grow) g[cells[len - 1][1]][cells[len - 1][0]].grow = dir === 'h' ? [1, 0] : [0, 1];
     emit(state, 'strip', { cells });
     return cells;
   }
   return [];
+}
+// Marea de cinta: a strip's squares get their torn ends again ('h': a left, b right; 'v': a top, b bottom).
+const WAYS = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
+function stripEnds(g, cells) {
+  for (const [x, y] of cells) {
+    const c = g[y][x];
+    if (!c?.strip) continue;
+    const [dx, dy] = c.strip === 'h' ? [1, 0] : [0, 1], same = (X, Y) => g[Y]?.[X]?.strip === c.strip;
+    delete c.a; delete c.b;
+    if (!same(x - dx, y - dy)) c.a = true;
+    if (!same(x + dx, y + dy)) c.b = true;
+  }
+}
+// Every tide.every pieces each growing end grows one square its way, onto an empty square only (a pipo, tape or a hole
+// there: not this time; it tries again next time). Returns [[x, y, from x, from y]].
+export function tideTurn(state) {
+  const t = state.tide, g = state.grid;
+  if (!t || --t.left > 0) return [];
+  t.left = t.every;
+  const out = [];
+  for (const [x, y] of tideAim(state, true)) {
+    const c = g[y][x], X = x + c.grow[0], Y = y + c.grow[1];
+    g[Y][X] = { strip: c.strip, grow: c.grow }; delete c.grow;
+    stripEnds(g, [[x, y], [X, Y]]);
+    out.push([X, Y, x, y]);
+  }
+  if (out.length) emit(state, 'tide', { cells: out });
+  return out;
+}
+// The squares the tide grows onto with the next piece (shown ahead, the piece before). now: the ends that grow now,
+// [[x, y]] of the end itself.
+export function tideAim(state, now = false) {
+  if (!state.tide || (!now && state.tide.left !== 1)) return [];
+  const out = [];
+  state.grid.forEach((row, y) => row.forEach((c, x) => {
+    if (!c?.grow) return;
+    const X = x + c.grow[0], Y = y + c.grow[1];
+    if (inside(X, Y) && !state.grid[Y][X]) out.push(now ? [x, y] : [X, Y]);
+  }));
+  return out;
 }
 // Boss turn: counts down; at 0 the boss does its thing. Returns the cells it touched.
 //  grumo: spits `spit` blobs on empty cells. With phases ([every, spit] for calm, angry and mad: the three stretches
@@ -552,6 +731,12 @@ export function stripTurn(state, rng = Math.random) {
 //  matasellos: stamps `spit` seals on the paper (on squares with no mark, free or under a pipo). If any of his seals is
 //    still there when he stamps again, he gets 1 back (healed, never above full). Only cleaned marks hurt him (his goal: by 'clean'). A seal
 //    cleaned in a combo puts him off one piece (play: res.delayed).
+//  pegamento: the turn before (cells.aiming) he picks `spit` squares, free or with a pipo, never one with glue already;
+//    then he glues them: the pipo there is stuck, a free square gets a glue spot. Only glue taken off hurts him (by 'glue').
+//  fan (Jefe Ventilador): the turn before (cells.aiming, b.aim: [{ k: 'row' | 'col', i, d: 1 | -1 }]) he picks `spit`
+//    lines and which way the wind goes (calm: rows only; then rows or columns); then he blows them: their pipos move one
+//    square that way (blow()). Returns [[from x, from y, to x, to y]]. Each line that takes a pipo he moved hurts him
+//    (by 'blown').
 // A boss's count: a number, or [min, max] and each time a count in between (Urraca, from 3 to 5).
 const bossCount = (every, rng) => Array.isArray(every) ? every[0] + Math.floor(rng() * (every[1] - every[0] + 1)) : every;
 export function bossTurn(state, rng = Math.random) {
@@ -574,6 +759,32 @@ export function bossTurn(state, rng = Math.random) {
     state.grid.forEach((row, y) => row.forEach((c, x) => { if (c?.marked) { cells.push([x, y, c]); row[x] = null; } }));
     emit(state, 'rub', { cells: at(cells) });
     return cells;
+  }
+  if (b.kind === 'pegamento') {
+    if (--b.left === 1) { b.aim = aimGlue(state, b.spit, rng); emit(state, 'aim', { cells: b.aim }); return Object.assign(b.aim.slice(), { aiming: true }); }
+    if (b.left > 0) return [];
+    b.left = bossCount(b.every, rng);
+    const cells = [];
+    for (const [x, y] of b.aim || aimGlue(state, b.spit, rng)) {
+      const c = state.grid[y][x];
+      if (c ? !stickable(c) || c.glue : state.paper?.[y][x]?.glue) continue;
+      if (c) c.glue = true;
+      else { state.paper ||= emptyGrid(); state.paper[y][x] = { ...state.paper[y][x], glue: true }; }
+      cells.push([x, y]);
+    }
+    b.aim = null;
+    emit(state, 'glue', { cells });
+    return cells;
+  }
+  if (b.kind === 'fan') {
+    if (--b.left === 1) { b.aim = aimWind(state, b.spit, rng); emit(state, 'aim', { lines: b.aim }); return Object.assign(b.aim.slice(), { aiming: true }); }
+    if (b.left > 0) return [];
+    b.left = bossCount(b.every, rng);
+    const lines = b.aim || aimWind(state, b.spit, rng), moves = lines.flatMap(a => blow(state.grid, a));
+    b.aim = null;
+    emit(state, 'blow', { moves });
+    // (lines: the gusts, for the screen; a gust that moved nothing still blows.)
+    return Object.assign(moves, { lines });
   }
   if (--b.left > 0) return [];
   if (b.kind === 'matasellos') {
@@ -623,8 +834,56 @@ function mark(state, n, rng) {
   list.sort((a, b) => b.k - a.k);
   return list.slice(0, n).map(({ x, y }) => { g[y][x].marked = true; return [x, y, g[y][x]]; });
 }
+// What the wind moves: pipos of any kind, layers and creases too; not what is held down (tape, glue, crates, masking
+// tape, blobs, the roll's tape pipos) nor the Pipo Cartero.
+const windy = c => real(c) && !c.old && !c.glue && !c.crate && !c.strip && !c.blob && !c.tape && !c.mail;
+// Ventilador's lines: `n` different ones with something the wind can move, rows only while he is calm.
+function aimWind(state, n, rng) {
+  const g = state.grid, kinds = mood(state) ? ['row', 'col'] : ['row'], list = [];
+  for (const k of kinds) for (let i = 0; i < N; i++) if (lineCells(k, i, g).some(([x, y]) => windy(g[y][x]))) list.push({ k, i });
+  const out = [];
+  while (out.length < n && list.length) out.push({ ...list.splice(Math.floor(rng() * list.length), 1)[0], d: rng() < 0.5 ? 1 : -1 });
+  return out;
+}
+// One gust down a line: from the end the wind blows towards, each pipo moves one square that way if it is empty (so a
+// run of them all move), each at most once. A grandote moves only whole (its other row or column too) and a broche's
+// pair only together. They keep everything they have, and get `blown`. Returns [[from x, from y, to x, to y]].
+export function blow(g, { k, i, d }) {
+  // a: along the line, b: across it.
+  const xy = (a, b) => k === 'row' ? [a, b] : [b, a], cell = (a, b) => { const [x, y] = xy(a, b); return inside(x, y) ? g[y][x] : undefined; };
+  const free = (a, b) => cell(a, b) === null, moved = new Set(), out = [];
+  const shift = list => {
+    for (const [a, b] of list) { const [x, y] = xy(a, b), [X, Y] = xy(a + d, b); g[Y][X] = g[y][x]; g[y][x] = null; g[Y][X].blown = true; moved.add(Y * N + X); out.push([x, y, X, Y]); }
+  };
+  for (let n = 0, a = d > 0 ? N - 1 : 0; n < N; n++, a -= d) {
+    const c = cell(a, i), [x, y] = xy(a, i);
+    if (!windy(c) || moved.has(y * N + x)) continue;
+    if (c.big) {
+      // Its two squares in this line and the two beside them, the leading ones first.
+      const ax = x - c.big[0], ay = y - c.big[1], [pa, pb] = k === 'row' ? [ax, ay] : [ay, ax];
+      const sq = [0, 1].flatMap(u => [0, 1].map(v => [pa + u, pb + v])).sort((p, q) => d * (q[0] - p[0]));
+      const lead = sq.filter(([a2]) => a2 === (d > 0 ? pa + 1 : pa));
+      if (lead.every(([a2, b2]) => free(a2 + d, b2))) shift(sq);
+      continue;
+    }
+    if (c.clip) {
+      const [px, py] = [x + c.clip[0], y + c.clip[1]], [pa, pb] = k === 'row' ? [px, py] : [py, px];
+      if (pb !== i) { if (free(a + d, i) && windy(cell(pa, pb)) && free(pa + d, pb)) shift([[a, i], [pa, pb]]); continue; }
+    }
+    if (free(a + d, i)) shift([[a, i]]);
+  }
+  return out;
+}
+// Pegamento's squares: any with no glue that glue can take (free, or a pipo it sticks to).
+function aimGlue(state, n, rng) {
+  const free = [];
+  state.grid.forEach((row, y) => row.forEach((c, x) => { if (c ? stickable(c) && !c.glue : !state.paper?.[y][x]?.glue) free.push([x, y]); }));
+  const out = [];
+  while (out.length < n && free.length) out.push(free.splice(Math.floor(rng() * free.length), 1)[0]);
+  return out;
+}
 // A pipo the magpie may take: a plain one with a color (nothing special, nothing that belongs to another).
-const plain = c => c && c.c && !c.hole && !c.baby && c.mom == null && !c.big && !c.tape && !c.old && !c.crate && !c.strip && !c.blob && !c.star && !c.gift && !c.layers && !c.arrow && !c.gum && c.rush == null && !c.holo && !c.clip && !c.snip && !c.die;
+const plain = c => c && c.c && !c.hole && !c.baby && c.mom == null && !c.big && !c.tape && !c.old && !c.crate && !c.strip && !c.blob && !c.star && !c.gift && !c.layers && !c.arrow && !c.gum && c.rush == null && !c.holo && !c.clip && !c.snip && !c.die && !c.glue && !c.crease;
 function steal(state, n, rng) {
   const g = state.grid, out = [];
   for (let k = 0; k < n; k++) {
@@ -779,16 +1038,24 @@ const fitsCut = (grid, p) => cuts(p).some(c => fitsAnywhere(grid, pieceOf(p, c.p
 // Borrador: a plain pipo (or a baby; its mom may put another one later) comes off the board and its square is left
 // empty. Anything special or protected stays (that is Despegador's job). It does nothing else: no line, no points, no
 // goal, no piece and no turn of the board.
-export const erasable = c => !!c?.c && Object.keys(c).every(k => k === 'c' || k === 'face' || k === 'baby');
+// On a stuck pipo it takes only the glue, and on a Pipo Arrugado one crease (the pipo stays): returns 'unglue' or 'iron'.
+export const erasable = c => !!c?.c && (!!c.glue || !!c.crease || Object.keys(c).every(k => k === 'c' || k === 'face' || k === 'baby'));
 export function erase(state, x, y) {
-  if (!erasable(state.grid[y]?.[x])) return false;
+  const c = state.grid[y]?.[x];
+  if (!erasable(c)) return false;
   state.moves?.push({ help: 'eraser', x, y });
-  state.grid[y][x] = null;
-  emit(state, 'help', { kind: 'eraser', x, y });
-  return true;
+  const what = c.glue ? 'unglue' : c.crease ? 'iron' : true;
+  if (c.glue) { delete c.glue; glueHurts(state); } else if (c.crease) iron(c); else state.grid[y][x] = null;
+  emit(state, 'help', { kind: 'eraser', x, y, what });
+  return what;
+}
+// Glue a help took off hurts Pegamento too.
+function glueHurts(state) {
+  const goal = state.goals?.find(g => g.kind === 'boss' && g.by === 'glue');
+  if (goal) { goal.have = Math.min(goal.need, goal.have + 1); emit(state, 'goal', { kind: 'boss', have: goal.have, need: goal.need }); }
 }
 const fitsErased = (grid, p) => grid.some((row, y) => row.some((c, x) => {
-  if (!erasable(c)) return false;
+  if (!erasable(c) || c.glue || c.crease) return false;
   const g = grid.map(r => r.slice()); g[y][x] = null;
   return fitsAnywhere(g, p.shape);
 }));
@@ -797,13 +1064,16 @@ const fitsErased = (grid, p) => grid.some((row, y) => row.some((c, x) => {
 // leaves what it held; masking tape (a strip or Cucú's row): that square goes; a roll's tape pipo goes; a broche comes
 // off (both pipos stay, free). Not blobs.
 // No points, goals or line, no piece and no turn of the board. Returns { kind, cell: as it was, now }.
-export const peelable = c => !!c && !c.blob && !!(c.old || c.layers?.length || c.crate || c.strip || c.tape || c.clip);
+// Glue comes off first (the pipo stays), and a Pipo Arrugado loses all its creases: a plain pipo, on its square.
+export const peelable = c => !!c && !c.blob && !!(c.glue || c.crease || c.old || c.layers?.length || c.crate || c.strip || c.tape || c.clip);
 export function peelOne(state, x, y) {
   const cell = state.grid[y]?.[x];
   if (!peelable(cell)) return null;
   state.moves?.push({ help: 'peeler', x, y });
   let kind, now;
-  if (cell.old) {
+  if (cell.glue) { kind = 'unglue'; now = { ...cell }; delete now.glue; glueHurts(state); }
+  else if (cell.crease) { kind = 'iron'; now = { ...cell }; delete now.crease; }
+  else if (cell.old) {
     kind = cell.old > 1 ? 'tear' : 'unstick';
     now = cell.old > 1 ? { ...cell, old: cell.old - 1 } : { c: cell.shade, ...(cell.face ? { face: cell.face } : {}) };
   } else if (cell.layers?.length) { const [c, ...rest] = cell.layers; kind = 'layer'; now = rest.length ? { c, layers: rest } : { c }; }
@@ -874,19 +1144,30 @@ export function levelGame(def, seed, { gifts = 0, won = false, helps = helpsAt(0
   refill(s);
   return s;
 }
-export function endlessGame(attempt) {
+// tide: Marea de cinta is open (level 56 won): some of its strips grow.
+export function endlessGame(attempt, { tide = false } = {}) {
   const s = { mode: 'endless', grid: emptyGrid(), tray: [], score: 0, combo: 0, sinceClear: 0, seed: { attempt }, engine: ENGINE_VERSION, rng: streams(attempt), moves: [], log: [], stickers: ENDLESS_STICKERS };
   s.strips = stripClock(ENDLESS_STRIPS, rngOf(s, 'mechanics'));
+  if (tide) { s.strips.grow = P.tide.endless; s.tide = { every: P.tide.every, left: P.tide.every }; }
   refill(s);
   return s;
 }
 // Three new pieces. A level leans a little to the color its goals still want; a gift comes in one piece at most.
 // keep: only those places of the tray get a piece (Repapel changes only the pieces that were left).
 export function refill(state, keep) {
-  const favor = state.goals?.find(g => g.c && g.have < g.need)?.c;
+  // The pieces lean to the color still wanted (a color goal, or the order of now in Pedidos).
+  const order = state.goals?.find(g => g.kind === 'orders' && g.have < g.need)?.list[state.goals.find(g => g.kind === 'orders').have];
+  const favor = state.goals?.find(g => g.c && g.have < g.need)?.c ?? order?.c;
   const opts = { ...state.stickers, favor, bigOwed: state.bigOwed };
   delete state.bigOwed;
   if (state.gifts && opts.gift == null && !state.gave) opts.gift = state.gifts;
+  // Calcar: its own pieces, in order (a color each, nothing else on them).
+  if (state.queue?.length) {
+    const colors = rngOf(state, 'colors');
+    state.tray = [0, 1, 2].map(i => !keep || keep[i] ? state.queue.shift() : null).map(shape => shape && { shape, c: PAL[Math.floor(colors() * PAL.length)] });
+    emit(state, 'tray', { pieces: state.tray.map(p => p && { shape: p.shape, c: p.c }) });
+    return;
+  }
   state.tray = newTray(state.grid, rngOf(state, 'shapes'), opts, rngOf(state, 'colors'));
   if (keep) state.tray = state.tray.map((p, i) => keep[i] ? p : null);
   for (const c of state.tray.flatMap(p => p?.cells || [])) if (c.gift) { if (state.gave) delete c.gift; state.gave = true; }
@@ -930,8 +1211,24 @@ export function* move(state, a) {
       yield { step: 'rush', ...rushTurn(state) };
       yield { step: 'mom', kids: momTurn(state, mech) };
       yield { step: 'strip', cells: stripTurn(state, mech) };
+      yield { step: 'tide', cells: tideTurn(state) };
     }
-  } else yield { step: 'strip', cells: stripTurn(state, rngOf(state, 'mechanics')) };
+    // Limpieza profunda: looked at once the whole move is done, the board's turn too (anything taking a square counts:
+    // pipos, crates, tape, blobs; marks on the paper and holes do not). Reached once, it stays done.
+    const tidy = state.goals.find(g => g.kind === 'tidy' && g.have < g.need);
+    if (tidy) {
+      tidy.over = filledCount(state.grid) - tidy.max;
+      if (tidy.over <= 0) {
+        tidy.have = 1;
+        emit(state, 'goal', { kind: 'tidy', have: 1, need: 1 });
+        yield { step: 'tidy' };
+        if (goalsDone(state)) { emit(state, 'win'); yield { step: 'win' }; return; }
+      } else yield { step: 'tidy', over: tidy.over };
+    }
+  } else {
+    yield { step: 'strip', cells: stripTurn(state, rngOf(state, 'mechanics')) };
+    yield { step: 'tide', cells: tideTurn(state) };
+  }
   if (state.tray.every(t => !t)) { refill(state); yield { step: 'tray' }; }
   const turnable = a.hold && rescues(state.grid, state.tray, a.hold).length;
   const why = level && state.movesLeft <= 0 ? 'moves' : isOver(state.grid, state.tray) && !turnable ? 'room' : null;
@@ -944,7 +1241,7 @@ export function addMore(state) {
   emit(state, 'help', { kind: 'more' });
 }
 // What Deshacer brings back: the game as it was, generators included (the log and the moves list only grow).
-export const snapshot = s => structuredClone({ grid: s.grid, paper: s.paper, tray: s.tray, movesLeft: s.movesLeft, goals: s.goals, combo: s.combo, sinceClear: s.sinceClear, score: s.score, boss: s.boss, roll: s.roll, strips: s.strips, rng: s.rng, gave: s.gave, bigOwed: s.bigOwed, lab: s.lab });
+export const snapshot = s => structuredClone({ grid: s.grid, paper: s.paper, tray: s.tray, movesLeft: s.movesLeft, goals: s.goals, combo: s.combo, sinceClear: s.sinceClear, score: s.score, boss: s.boss, roll: s.roll, strips: s.strips, tide: s.tide, queue: s.queue, rng: s.rng, gave: s.gave, bigOwed: s.bigOwed, lab: s.lab });
 export function undo(state, snap) {
   state.moves?.push({ undo: true });
   Object.assign(state, structuredClone(snap));

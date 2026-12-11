@@ -5,7 +5,7 @@
 import { autoDetectRenderer, Container, Graphics, ColorMatrixFilter, Text } from '../vendor/pixi.min.mjs';
 import { N } from './engine.js';
 import { sfx } from './fx.js';
-import { CLIP } from './art.js';
+import { CLIP, GOO, GOO_BACK, GOO_FRONT, GOO_STREAKS, GOO_SPOT, GOO_SPOT_STREAK, gooLike, crumpled, folds } from './art.js';
 
 const game = document.getElementById('game'), canvas = document.getElementById('stage');
 const renderer = await autoDetectRenderer({ canvas, preference: 'webgl', backgroundAlpha: 0, antialias: devicePixelRatio < 2,
@@ -14,6 +14,13 @@ const renderer = await autoDetectRenderer({ canvas, preference: 'webgl', backgro
 const PUPIL = '#2b3140', FG = '#3a4150', SLOT = '#e7eaef', SLOT2 = '#eef0f4', GOLD = '#f6c445';
 // Diurex: the board's is clear bluish; the one on taped pipos and crates, yellow.
 const TAPE = { color: '#dbe8f5', alpha: 0.72 }, YTAPE = { color: '#f4dc8c', alpha: 0.72 };
+// Glue (Mancha de pegamento, Jefe Pegamento): a pale yellow goo you can see through, and its drops a little deeper.
+const GLUE = GOO.color, GLUE_DROP = GOO.shade;
+// Entrega postal: the Pipo Cartero in a periwinkle of its own (no color of the five), his navy cap; the mailbox red.
+const MAIL = '#93a6e0', CAP = '#3f4d7e', MAILBOX = '#e8676b';
+// Calcar: the figure's tint and dashes.
+const TRACE = '#8fb0dc';
+const STEAM_SHADE = '#b9c4d8';
 let quick = false;
 const calm = () => quick || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // PipoLab's «skip animations»: everything plays as with reduced motion.
@@ -125,12 +132,35 @@ function block(g, u, c, r = 0.2) {
   g.roundRect(0, 0, u, u, r * u).fill(mix(c, '#000000', 0.89));
   return g.roundRect(0, 0, u, u - 0.07 * u, r * u).fill(c);
 }
+// Glue (Mau's picture, shapes in art.js): ellipses in a 100 box, scaled to s and moved to x, y; streaks as curves.
+function ovals(g, list, fill, x, y, s, dy = 0) {
+  for (const [cx, cy, rx, ry] of list) g.ellipse(x + cx * s / 100, y + (cy + dy) * s / 100, rx * s / 100, ry * s / 100).fill(fill);
+  return g;
+}
+function streaks(g, list, x, y, s, w) {
+  for (const [a, b, c, d, e, f] of list) g.moveTo(x + a * s / 100, y + b * s / 100).quadraticCurveTo(x + c * s / 100, y + d * s / 100, x + e * s / 100, y + f * s / 100);
+  return g.stroke({ width: w * s / 100, color: GOO.light, cap: 'round' });
+}
+// A stuck pipo: the goo behind it, wider than it, and the wavy band over its bottom. Pivots at its foot, to stretch.
+function goo(u, front, v = 0) {
+  // (The band has a hard shade along its top, so it stands out on a yellow pipo too.)
+  const g = front ? streaks(ovals(ovals(new Graphics(), gooLike(GOO_FRONT, v), GLUE_DROP, 0, 0, u, -4), gooLike(GOO_FRONT, v), GLUE, 0, 0, u), gooLike(GOO_STREAKS, v, true), 0, 0, u, 5)
+    : ovals(new Graphics(), gooLike(GOO_BACK, v), GLUE, 0, 0, u);
+  g.pivot.set(0.5 * u, 0.9 * u); g.position.set(0.5 * u, 0.9 * u);
+  return g;
+}
+// Pipo Arrugado: its body folded, a notch where each fold meets the edge, the facets shaded and lit (shapes in art.js).
+function crumpledBlock(u, c, which) {
+  const g = new Graphics().poly(crumpled(u, u, which)).fill(mix(c, '#000000', 0.89)).poly(crumpled(u, 0.93 * u, which)).fill(c);
+  for (const [p, t] of folds(u, 0.93 * u, which)) g.poly(p).fill(t > 0 ? mix(c, '#ffffff', 0.6) : mix(c, '#000000', t < -1 ? 0.74 : 0.84));
+  return g;
+}
 // ---------- The pipo ----------
 const alive = new Set();
 let crowded = false;
 class Pipo {
-  constructor(cell, u) {
-    this.cell = cell; this.u = u; this.obj = !!(cell.crate || cell.blob || cell.strip);
+  constructor(cell, u, at = 0) {
+    this.cell = cell; this.u = u; this.v = (at * 7 + (at >> 2)) % 4; this.obj = !!(cell.crate || cell.blob || cell.strip);
     this.root = new Container(); this.root.pivot.set(u / 2, u * 0.9);
     this.bx = this.by = 0; this.lx = this.ly = this.tx = this.ty = 0;
     this.m = null; this.rest = REST; this.phase = Math.random() * 9000; this.wow = this.will = this.happy = this.scared = false;
@@ -141,7 +171,7 @@ class Pipo {
     const { u, cell, root } = this;
     if (this.obj) { root.addChild(cell.blob ? blob(u) : cell.strip ? maskTape(u, cell) : crate(u)); return; }
     const c = this.color = cell.rainbow ? RAINBOW[5] : cell.old ? mix(color(cell.shade), '#b9bfca', 0.4) : cell.tape ? mix(color(cell.c), '#f6f2e8', 0.55)
-      : cell.baby ? mix(color(cell.c), '#ffffff', 0.55) : cell.black ? BLACK : color(cell.c);
+      : cell.baby ? mix(color(cell.c), '#ffffff', 0.55) : cell.black ? BLACK : cell.mail ? MAIL : color(cell.c);
     // Layered: the deeper sticker peeks out further.
     this.unders = (cell.layers || []).map((lc, k) => {
       const ct = new Container(), g = block(new Graphics(), u, color(lc));
@@ -151,10 +181,12 @@ class Pipo {
     }).reverse();
     for (const u of this.unders) root.addChild(u);
     if (cell.gum) root.addChild(new Graphics().roundRect(-0.06 * u, -0.06 * u, 1.12 * u, 1.12 * u, 0.26 * u).fill('#f59cc4'));
+    // Stuck: the goo spreads out from under it, with a couple of drips and drops around (it stretches and snaps when it goes).
+    if (cell.glue) { this.glueG = goo(u, false, this.v); root.addChild(this.glueG); }
     const body = new Container();
     // Tape (dropped by the roll): a flat square of tinted clear tape, its top and bottom edges torn.
     body.addChild(cell.tape ? new Graphics().poly(TORN.flatMap(([x, y]) => [x * u, y * u])).fill({ color: c, alpha: 0.92 })
-      : cell.rainbow ? rainbow(u) : cell.die ? embroidered(u, c) : block(new Graphics(), u, c));
+      : cell.rainbow ? rainbow(u) : cell.die ? embroidered(u, c) : cell.crease ? crumpledBlock(u, c, cell.crease) : block(new Graphics(), u, c));
     if (cell.gift) body.addChild(ribbon(u, cell.c));
     // Crowded board: they sweat.
     this.sweat = new Graphics().circle(0.07 * u, 0.13 * u, 0.11 * u).fill('#8fd3f5').poly([0.07 * u, -0.06 * u, -0.035 * u, 0.09 * u, 0.175 * u, 0.09 * u]).fill('#8fd3f5');
@@ -190,6 +222,7 @@ class Pipo {
     if (cell.holo) glint();
     if (cell.gum) { this.bub = new Graphics().circle(0, 0, 0.17 * u).fill('#f7a9cc'); this.bub.position.set(0.5 * u, 0.75 * u); root.addChild(this.bub); }
     this.lids = [0, 1].map(() => { const g = new Graphics(); root.addChild(g); return g; });
+    if (cell.glue) { this.glueF = goo(u, true, this.v); root.addChild(this.glueF); }
     if (cell.baby) root.addChild(pacifier(u, color(cell.c)));
     if (cell.mom != null) root.addChild(bow(u, color(cell.c)));
     if (cell.painter) root.addChild(beret(u));
@@ -197,6 +230,8 @@ class Pipo {
     if (cell.rush) root.addChild(rushTag(u, cell.rush, c));
     if (cell.asleep) root.addChild(zzz(u));
     if (cell.marked) root.addChild(rubMark(u));
+    if (cell.mail) root.addChild(postCap(u), letter(u));
+    if (cell.blown) root.addChild(gustMark(u));
     if (cell.snip) root.addChild(claws(u, c));
     // A broche: drawn by the second of the two (it is drawn over the first), across the gap between them.
     if (cell.clip && cell.clip[0] + cell.clip[1] < 0) root.addChild(clipOn(u, cell.clip));
@@ -496,6 +531,29 @@ function rushTag(u, n, c) {
   return g;
 }
 // Painter: a dark beret, a little crooked, with its stalk.
+// The Pipo Cartero's cap: a navy crown with a short peak and a little gold badge.
+function postCap(u) {
+  return new Graphics().roundRect(0.16 * u, -0.16 * u, 0.68 * u, 0.26 * u, 0.1 * u).fill(CAP)
+    .roundRect(0.1 * u, 0.04 * u, 0.62 * u, 0.1 * u, 0.05 * u).fill(mix(CAP, '#000000', 0.8))
+    .circle(0.5 * u, -0.04 * u, 0.055 * u).fill(GOLD);
+}
+// His letter, held at his bottom right: a white envelope with its flap and a red seal.
+function letter(u) {
+  const x = 0.56 * u, y = 0.62 * u, w = 0.4 * u, h = 0.28 * u;
+  const g = new Graphics().roundRect(x, y + 0.03 * u, w, h, 0.04 * u).fill(mix(CAP, '#ffffff', 0.35)).roundRect(x, y, w, h, 0.04 * u).fill('#ffffff');
+  g.poly([x, y, x + w / 2, y + h * 0.55, x + w, y]).stroke({ width: 0.03 * u, color: '#c9d1de', join: 'round' });
+  g.circle(x + w / 2, y + h * 0.55, 0.045 * u).fill(MAILBOX);
+  g.angle = -8;
+  return g;
+}
+// Blown by Jefe Ventilador: a little white swirl of wind on its top left corner.
+function gustMark(u) {
+  const g = new Graphics();
+  g.circle(0.14 * u, 0.12 * u, 0.13 * u).fill({ color: '#000000', alpha: 0.12 }).circle(0.14 * u, 0.1 * u, 0.13 * u).fill('#ffffff');
+  g.moveTo(0.06 * u, 0.08 * u).lineTo(0.17 * u, 0.08 * u).arc(0.17 * u, 0.05 * u, 0.03 * u, Math.PI / 2, -Math.PI / 2, true)
+    .moveTo(0.06 * u, 0.14 * u).lineTo(0.2 * u, 0.14 * u).stroke({ width: 0.03 * u, color: '#7f9bc4', cap: 'round' });
+  return g;
+}
 function beret(u) {
   const g = new Graphics().ellipse(0.46 * u, 0.02 * u, 0.38 * u, 0.15 * u).fill(PUPIL).circle(0.5 * u, -0.15 * u, 0.055 * u).fill(PUPIL)
     .ellipse(0.36 * u, -0.03 * u, 0.14 * u, 0.04 * u).fill({ color: '#ffffff', alpha: 0.14 });
@@ -634,6 +692,8 @@ function drawCorners() {
 }
 const ghost = new Map(), will = new Set(), waiting = new Set();
 let rollAt = -1;
+// Ahead of time: where a growing strip goes next (tide, like the roll's square) and where Pegamento glues (glueAim).
+let tideAt = new Set(), glueAim = new Set(), windAim = [];
 let targets = [], targetColor = '#fff';
 function drawSlots(now) {
   slotsG.clear();
@@ -643,15 +703,19 @@ function drawSlots(now) {
   for (let i = 0; i < N * N; i++) {
     if (!grow[i]) continue;
     const c = will.has(i) || waiting.has(i) ? mix(GOLD, '#ffffff', 0.45) : ghost.has(i) ? mix(ghost.get(i), SLOT, 0.4)
-      : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : i === rollAt ? mix(YTAPE.color, SLOT, 0.55) : SLOT;
+      : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : i === rollAt || tideAt.has(i) ? mix(YTAPE.color, SLOT, 0.55)
+      : glueAim.has(i) ? mix(GLUE, SLOT, 0.4) : windAt(i) ? mix(TRACE, SLOT, 0.4) : SLOT;
     tile(slotsG, i, 0, grow[i], 0.2).fill(c);
     if (paperAt[i] || heal.has(i)) paperSlot(i, paperAt[i] || {});
   }
   // The roll's next square: tinted like the tape, with a short strip across it, so it reads before the pipo lands.
-  if (rollAt >= 0 && grow[rollAt]) {
-    const x = sx(rollAt % N) + U / 2, y = sx(Math.floor(rollAt / N)) + U / 2, w = U * 0.62 * grow[rollAt], h = U * 0.2 * grow[rollAt];
+  for (const i of [rollAt, ...tideAt]) {
+    if (i < 0 || !grow[i]) continue;
+    const x = sx(i % N) + U / 2, y = sx(Math.floor(i / N)) + U / 2, w = U * 0.62 * grow[i], h = U * 0.2 * grow[i];
     slotsG.roundRect(x - w / 2, y - h / 2, w, h, h * 0.2).fill(YTAPE.color);
   }
+  // Pegamento's next squares: a drop of glue in the middle (over a pipo it hangs from its top edge, drawn with the marks).
+  for (const i of glueAim) if (grow[i] && !views[i]) slotsG.circle(sx(i % N) + U / 2, sx(Math.floor(i / N)) + U / 2, 0.14 * U * grow[i]).fill(GLUE_DROP);
 }
 // The paper under the board, square by square (setPaper): torn, shut, carbon and its marks.
 const paperAt = Array(N * N).fill(null);
@@ -674,6 +738,9 @@ function paperSlot(i, p) {
   const k = grow[i] * markK[i], s = U * k, x0 = sx(i % N) + (U - s) / 2, y0 = sx(Math.floor(i / N)) + (U - s) / 2;
   if (!k) return;
   if (p.torn || heal.has(i)) return torn(slotsG, x0, y0, s, heal.get(i) ?? 1);
+  if (p.trace) traceSlot(slotsG, i, x0, y0, s);
+  if (p.mailbox) return mailbox(slotsG, x0, y0, s);
+  if (p.glue) glueSpot(slotsG, x0, y0, s);
   // Closed: grey, striped and stitched like the Bordado, so the two read as one thing.
   if (p.shut) return shut(slotsG, x0, y0, s);
   // A print: the pipo that went left its face on the carbon paper, pale (Mau's picture); the carbon went with it.
@@ -681,6 +748,31 @@ function paperSlot(i, p) {
   if (p.carbon) carbon(slotsG, x0, y0, s);
   if (p.mark === 'stain') return stainMark(slotsG, x0, y0, s, i);
   if (p.mark) mark(slotsG, p, x0 + s / 2, y0 + s / 2, 0.36 * s);
+}
+// Calcar: the figure tinted, with dashes along its outline (only the sides that border a square outside it).
+function traceSlot(g, i, x, y, s) {
+  g.roundRect(x, y, s, s, 0.2 * s).fill(mix(TRACE, SLOT, 0.28));
+  const X = i % N, Y = Math.floor(i / N), inFig = (a, b) => a >= 0 && b >= 0 && a < N && b < N && paperAt[b * N + a]?.trace;
+  const d = 0.13 * s, t = 0.06 * s, m = 0.07 * s;
+  const dashes = (x1, y1, x2, y2) => { for (let k = 0; k < 3; k++) { const a = (k + 0.25) / 3, b = (k + 0.75) / 3; g.moveTo(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a).lineTo(x1 + (x2 - x1) * b, y1 + (y2 - y1) * b); } };
+  if (!inFig(X, Y - 1)) dashes(x + m, y + m, x + s - m, y + m);
+  if (!inFig(X, Y + 1)) dashes(x + m, y + s - m, x + s - m, y + s - m);
+  if (!inFig(X - 1, Y)) dashes(x + m, y + m, x + m, y + s - m);
+  if (!inFig(X + 1, Y)) dashes(x + s - m, y + m, x + s - m, y + s - m);
+  g.stroke({ width: t, color: TRACE, cap: 'round' });
+  return d;
+}
+// A mailbox on the paper: a red box with a round top, its slot and a little flag.
+function mailbox(g, x, y, s) {
+  g.roundRect(x + 0.2 * s, y + 0.14 * s, 0.6 * s, 0.74 * s, 0.24 * s).fill(mix(MAILBOX, '#000000', 0.8));
+  g.roundRect(x + 0.2 * s, y + 0.1 * s, 0.6 * s, 0.72 * s, 0.24 * s).fill(MAILBOX);
+  g.roundRect(x + 0.3 * s, y + 0.3 * s, 0.4 * s, 0.08 * s, 0.04 * s).fill(mix(MAILBOX, '#000000', 0.55));
+  g.rect(x + 0.74 * s, y + 0.2 * s, 0.05 * s, 0.3 * s).fill(FG).rect(x + 0.74 * s, y + 0.2 * s, 0.16 * s, 0.1 * s).fill(GOLD);
+}
+// A glue spot on the paper: a lumpy puddle on a hard shade of its own, a light streak and a loose drop.
+function glueSpot(g, x, y, s) {
+  ovals(ovals(g, GOO_SPOT, GLUE_DROP, x, y, s, 6), GOO_SPOT, GLUE, x, y, s);
+  streaks(g, [GOO_SPOT_STREAK], x, y, s, 6).circle(x + 0.88 * s, y + 0.18 * s, 0.05 * s).fill(GLUE_DROP);
 }
 // Torn (Mau's picture): the paper is ripped across and the screen's color shows through, between a ragged white flap at
 // the top (with its shade on the hole) and the ragged lower edge. h: how open it is (mending closes it to 0).
@@ -724,6 +816,25 @@ function drawMarks() {
   markG.clear();
   views.forEach((v, i) => { v?.sealed(paperAt[i]?.mark === 'seal'); v?.stained(paperAt[i]?.mark === 'stain', i, !inked.has(i)); });
   inked.clear(); views.forEach((v, i) => { if (v && paperAt[i]?.mark === 'stain') inked.add(i); });
+  // Jefe Ventilador's next lines: a chevron on each square, pointing the way the wind will blow (over the pipos too).
+  for (const { k, i, d } of windAim) for (let a = 0; a < N; a++) {
+    const [x, y] = k === 'row' ? [a, i] : [i, a];
+    if (!grow[y * N + x]) continue;
+    const cx = sx(x) + U / 2, cy = sx(y) + U / 2, r = 0.13 * U, [dx, dy] = k === 'row' ? [d, 0] : [0, d];
+    for (const [w, c] of [[0.11 * U, { color: '#000000', alpha: 0.16 }], [0.07 * U, '#ffffff']]) {
+      const o = c === '#ffffff' ? 0 : 0.03 * U;
+      markG.moveTo(cx - dx * r - dy * r, cy - dy * r - dx * r + o).lineTo(cx + dx * r, cy + dy * r + o).lineTo(cx - dx * r + dy * r, cy - dy * r + dx * r + o)
+        .stroke({ width: w, color: c, cap: 'round', join: 'round' });
+    }
+  }
+  // Pegamento aims at a pipo: goo drips down from its top edge.
+  for (const i of glueAim) {
+    if (!views[i] || !grow[i]) continue;
+    const x = sx(i % N), y = sx(Math.floor(i / N));
+    markG.roundRect(x + 0.08 * U, y - 0.04 * U, 0.84 * U, 0.16 * U, 0.08 * U).fill(GLUE)
+      .roundRect(x + 0.24 * U, y + 0.04 * U, 0.1 * U, 0.2 * U, 0.05 * U).fill(GLUE).circle(x + 0.29 * U, y + 0.25 * U, 0.06 * U).fill(GLUE_DROP)
+      .roundRect(x + 0.64 * U, y + 0.04 * U, 0.08 * U, 0.13 * U, 0.04 * U).fill(GLUE);
+  }
   paperAt.forEach((p, i) => {
     if (p?.mark !== 'print' || !views[i] || !grow[i]) return;
     const cx = sx(i % N) + 0.2 * U, cy = sx(Math.floor(i / N)) + 0.8 * U, k = markK[i] * U;
@@ -846,7 +957,7 @@ export function put(x, y, cell, how) {
   const i = y * N + x;
   views[i]?.kill(); views[i] = null;
   if (!cell || voids[i] || isPart(cell)) { drawMarks(); return kick(); }
-  const p = views[i] = new Pipo(dress(cell), cell.big ? 2 * U + GAP : U).at(sx(x), sx(y));
+  const p = views[i] = new Pipo(dress(cell), cell.big ? 2 * U + GAP : U, i).at(sx(x), sx(y));
   p.sweat && (p.sweat.visible = crowded);
   p.root.zIndex = i; pipoL.addChild(p.root);
   if (how?.born) {
@@ -1100,6 +1211,71 @@ export function rollMark(cell) {
   const i = cell ? cell[1] * N + cell[0] : -1;
   if (i === rollAt) return;
   rollAt = i; drawSlots(performance.now()); kick();
+}
+// tide: squares a strip grows onto with the next piece; glue: Pegamento's squares for his next turn. [[x, y]] each.
+export function setAims({ tide = [], glue = [], wind = [] }) {
+  tideAt = new Set(tide.map(([x, y]) => y * N + x)); glueAim = new Set(glue.map(([x, y]) => y * N + x)); windAim = wind;
+  drawSlots(performance.now()); drawMarks(); kick();
+}
+const windAt = i => windAim.some(({ k, i: j }) => (k === 'row' ? Math.floor(i / N) : i % N) === j);
+// A gust down a line (Jefe Ventilador): white streaks rush along it the way it blows.
+export function wind({ k, i, d }) {
+  if (calm()) return;
+  const g = new Graphics(), s = U + GAP, len = N * s, ms = 520;
+  const lanes = [0.25, 0.5, 0.75].map((o, j) => ({ o, lag: j * 0.12, w: (j === 1 ? 0.12 : 0.08) * U }));
+  lightL.addChild(g);
+  tween(ms, e => {
+    g.clear();
+    for (const { o, lag, w } of lanes) {
+      const t = Math.max(0, Math.min(1, (e - lag) / (1 - lag))), head = t * (len + 2 * s), tail = Math.max(0, head - 2.2 * s);
+      if (head - tail < 1) continue;
+      const a = Math.min(head, len), b = Math.min(tail, len), lo = d > 0 ? b : len - a, L = a - b;
+      if (L < 1) continue;
+      if (k === 'row') g.roundRect(sx(0) + lo, sx(i) + o * U - w / 2, L, w, w / 2).fill({ color: '#ffffff', alpha: 0.85 * (1 - t * 0.4) });
+      else g.roundRect(sx(i) + o * U - w / 2, sx(0) + lo, w, L, w / 2).fill({ color: '#ffffff', alpha: 0.85 * (1 - t * 0.4) });
+    }
+    kick();
+  }, { done: () => g.destroy() });
+}
+// Pipos that moved on the board (the wind, the Pipo Cartero): each slides in from where it was; the cells are on their
+// new squares already. cells: [[from x, from y, to x, to y]].
+export function slide(cells, ms = 380) {
+  for (const [x, y, X, Y] of cells) views[Y * N + X]?.move({ ms, ease: EASE.out, before: true, f: [[0, { x: (x - X) * (U + GAP) / U, y: (y - Y) * (U + GAP) / U, r: (X - x) * 8 }], [0.75, { x: (X - x) * 0.06, y: (Y - y) * 0.06 }], [1, {}]] });
+  kick();
+}
+// Stuck no more: the goo under it stretches down and snaps, a few drops fly, and the pipo hops free (cell: as it is now).
+export function unglue(x, y, cell, delay = 0) {
+  const v = views[y * N + x], c = center(x, y);
+  if (!v?.glueG || calm()) return setTimeout(() => put(x, y, cell), delay);
+  tween(360, e => {
+    v.glueG.scale.set(1 - e * 0.25, 1 + e * 1.1); v.glueG.alpha = 1 - e * e;
+    if (v.glueF) { v.glueF.scale.set(1 + e * 0.1, 1 - e * 0.5); v.glueF.alpha = 1 - e; }
+    kick();
+  }, { delay, ease: EASE.in, done: () => {
+    put(x, y, cell, { move: 'hop' }); bits(c.x, c.y + U * 0.35, U * 0.6, GLUE_DROP, 5); sfx.rip();
+  } });
+}
+// Glue lands (Pegamento's splat, a pipo put on a glue spot): goo drops fly out round the square.
+export function splat(x, y, delay = 0) {
+  if (calm()) return;
+  const c = center(x, y);
+  setTimeout(() => { bits(c.x, c.y + U * 0.2, U * 0.8, GLUE, 6); bits(c.x, c.y + U * 0.2, U * 0.6, GLUE_DROP, 4); }, delay);
+}
+// A crease ironed out: the pipo hops, smoother, with a few white bits.
+// A crease ironed out: the pipo is pressed flat and hops back, smoother, with a puff of steam and a few white bits.
+export function iron(x, y, cell, delay = 0) {
+  const c = center(x, y);
+  setTimeout(() => {
+    put(x, y, cell, { move: 'hop' });
+    if (calm()) return;
+    bits(c.x, c.y, U * 0.7, '#ffffff', 5);
+    // Steam: little clouds, white on a hard grey-blue shade so they show on the white board too.
+    for (let k = 0; k < 3; k++) {
+      const g = new Graphics(), dx = (k - 1) * 0.4 * U, r = 0.2 * U;
+      for (const [col, dy] of [[STEAM_SHADE, 0.05 * U], ['#ffffff', 0]]) g.circle(-r * 0.8, dy, r * 0.75).circle(r * 0.8, dy, r * 0.75).circle(0, dy - r * 0.45, r).fill(col);
+      flyBit(g, c.x + dx, c.y - 0.35 * U, [[0, { sx: 0.3, sy: 0.3, a: 0 }], [0.2, { y: -0.2 * U, sx: 1, sy: 1, a: 1 }], [0.7, { x: dx * 0.3, y: -0.75 * U, sx: 1.25, sy: 1.25, a: 1 }], [1, { x: dx * 0.4, y: -1 * U, sx: 1.4, sy: 1.4, a: 0 }]], 1250, k * 120, EASE.out);
+    }
+  }, delay);
 }
 // Tutorial: the hole the hand points at glows now and then.
 export function target(cells, c = '#fff') { targets = cells.map(([x, y]) => y * N + x); targetColor = c; drawSlots(performance.now()); kick(); }

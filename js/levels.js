@@ -220,6 +220,83 @@ export const BOOKS = [
       goals: [{ kind: 'boss', need: 9, by: 'clean' }], board: ['__.....__', '_......._', E, E, E, '..y...b..', 'g..r...o.', '_b.y..g._', '__.o.r.__'],
       sheet: [E, E, E, E, E, '...m.....', '.....m...', '..m......', E] }, // he starts with 3 of his seals down (Mau: so it is clear what he does)
   },
+  {
+    // Todo se pega (the plan's name, 10 dic 2026; Mau may change it). Mochi with a glue stick on his head. Levels proposed
+    // by the generator and picked by the bots' numbers: 50 glue spots, 53 Pipo Arrugado, 54 Despegador comes in, 56
+    // Marea de cinta, 58 Tablero vacío.
+    id: 'glue', name: 'Todo se pega', color: '#46b39d', paper: 'plain', costume: 'gluestick',
+    levels: [
+      // 50 · Mancha de pegamento: a pipo on it is stuck, the first hit only takes the glue (n50 #4: Normal 78%, Casual 17%).
+      { intro: 'glue', moves: 20, goals: [{ kind: 'clean', need: 6 }, { kind: 'color', c: 'o', need: 14 }],
+        board: [E, E, E, E, E, E, '..g..gg.g', 'byo..g..b', '.y.b..ryo'],
+        sheet: [E, E, E, '...gg....', '..g...g..', E, E, 'g.......g', E] },
+      // 51 · glue and lines (n51 #1 with 29 pieces: Normal 75%, Casual 13%).
+      { moves: 29, goals: [{ kind: 'clean', need: 5 }, { kind: 'lines', need: 8 }],
+        board: [E, E, E, E, E, E, E, '.grr...g.', '.o..gb.yy'], sheet: [E, E, E, E, '..g..g...', '......g..', '....g....', E, 'g........'] },
+      // 52 · glue and taped pipos (n52 #2 with 29 pieces and 2 taped: Normal 68% on review seeds, Casual 23%).
+      { moves: 29, goals: [{ kind: 'clean', need: 2 }, { kind: 'old', need: 2 }],
+        board: [E, E, E, E, E, E, E, 'oOgby.Og.', 'r.g.o.rOg'], sheet: [E, E, E, E, E, '........g', '.......g.', 'g........', 'g..ggg...'] },
+      // 53 · Pipo Arrugado: a row and a column (n53 #3: Normal 71%, Casual 12%).
+      { intro: 'crumple', moves: 28, goals: [{ kind: 'color', c: 'o', need: 14 }, { kind: 'lines', need: 8 }],
+        board: [E, E, E, E, E, E, E, 'yUUo.bU.o', '..r..g.oy'] },
+      // 54 · the gift brings the Despegador (n54 #3 plus the gift: Normal 75%, Casual 34%).
+      { giftHelp: 'peeler', moves: 22, goals: [{ kind: 'clean', need: 7 }, { kind: 'color', c: 'y', need: 12 }],
+        board: [E, E, E, E, E, E, E, 'yUOrW.Ob.', '.OgUgOUby'], sheet: [E, E, E, E, 'g...g....', E, '.g.......', '..g..g...', 'g.......g'] },
+      // 55 · crumpled and broches (n55 #2: Normal 74%, Casual 12%).
+      { moves: 24, goals: [{ kind: 'color', c: 'b', need: 16 }, { kind: 'clip', need: 3 }],
+        board: [E, E, E, E, E, '...L...L.', '...L...L.', 'UUy.bo..L', 'b...g.U.L'] },
+      // 56 · Marea de cinta: a strip grows one square every 3 turns (n56 #3: Normal 75%, Casual 18%).
+      { intro: 'tide', moves: 22, tide: { every: 3, strips: [[8, 3, 2, 'd'], [6, 1, 1, 'r']] }, goals: [{ kind: 'lines', need: 6 }, { kind: 'color', c: 'g', need: 16 }],
+        board: [E, E, E, E, E, E, '.bgob.yr.', 'byorg...r', 'yry.....r'] },
+      // 57 · tide and glue (n57 #2 with 27 pieces: Normal 66%, Casual 16%).
+      { moves: 27, tide: { every: 3, strips: [[1, 1, 1, 'r'], [8, 2, 2, 'd']] }, goals: [{ kind: 'clean', need: 7 }, { kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, E, '.yg.o.y.o', 'gyrgy.bgg', 'yg.y.r...'], sheet: [E, E, E, E, E, '.......g.', 'g..g.g...', '...g...g.', '.......g.'] },
+      // 58 · Limpieza profunda: at most 8 squares taken (Normal bot 63%, gold 89%; 5: 25%, 3: 5%, 1 and 0: 2%).
+      { intro: 'tidy', moves: 20, goals: [{ kind: 'tidy', max: 8 }], board: [E, E, E, E, E, E, 'rrgybo.yb', 'gy.rbogyr', 'obyg.rybg'] },
+    ],
+    // Pegamento (Mau, 10 dic 2026): glues 2 squares every 3 turns, then 3 every 3, then 4 every 2, marked the turn
+    // before; each glue taken off takes 1 off him. Resistance 13: Normal bot 76%, Casual 11% (12: 87%; 14: 60%).
+    boss: { intro: 'pegamento', kind: 'pegamento', costume: 'hero', name: 'Pegamento', color: '#e8bf5c', moves: 34, every: 3, spit: 2, phases: [[3, 2], [3, 3], [2, 4]],
+      goals: [{ kind: 'boss', need: 13, by: 'glue' }], board: ['__.....__', '_......._', E, E, E, '..y...b..', 'g..r...o.', '_b.y..g._', '__.o.r.__'],
+      sheet: [E, E, E, '....g....', E, E, '..g......', '.......g.', E] }, // three spots down from the start, so it is clear what he does
+  },
+  {
+    // Cuaderno 7 (Mau, 10 dic 2026): 60 Entrega postal, 63 Pedidos que llegan, 64 Repapel, 67 Calcar, 69 Jefe Ventilador.
+    id: 'mail', name: 'Cartas y recortes', color: '#de7b6e', paper: 'plain', costume: 'postman',
+    levels: [
+      // 60 · Entrega postal: 4 up and 1 right to the mailbox (generator n60 #1 with 30 pieces: Normal 70%, Casual 17%).
+      { intro: 'mail', moves: 30, goals: [{ kind: 'mail', need: 1 }, { kind: 'color', c: 'o', need: 12 }],
+        board: [E, E, E, E, E, E, 'Ao...y.y.', '...r.orgr', '..gobrrb.'], sheet: [E, E, '.x.......', E, E, E, E, E, E] },
+      // 61 · cartero and lines (Normal 72%, Casual 27%).
+      { moves: 26, goals: [{ kind: 'mail', need: 1 }, { kind: 'lines', need: 6 }],
+        board: [E, E, E, E, E, E, '.A.r.b..y', 'go.by.rg.', 'r.ryg.bo.'], sheet: [E, E, '...x.....', E, E, E, E, E, E] },
+      // 62 · cartero and glue (Normal 78%, Casual 22%).
+      { moves: 30, goals: [{ kind: 'mail', need: 1 }, { kind: 'clean', need: 4 }],
+        board: [E, E, E, E, E, E, 'A.y.Gb..o', '..b.r.gy.', 'ry.gb.o.b'], sheet: [E, E, '.x.......', E, '....g....', '......g..', E, '.....g...', '...g.....'] },
+      // 63 · Pedidos que llegan: a red row is almost there, then a double and a cross (Normal 68%, gold 44%).
+      { intro: 'orders', moves: 36, goals: [{ kind: 'orders', list: [{ o: 'row', c: 'r' }, { o: 'double' }, { o: 'cross' }] }],
+        board: [E, E, E, E, E, E, '..g.b.y..', 'rrrr.rrrr', 'by.go.yb.'] },
+      // 64 · the gift brings Repapel; a blue column to finish (Normal 72%, gold 33%, Casual 13%).
+      { giftHelp: 'repaper', moves: 28, goals: [{ kind: 'orders', list: [{ o: 'col', c: 'b' }, { o: 'double' }, { o: 'cross' }] }],
+        board: [E, E, E, '....b....', '....b....', '..y.b.g..', 'r.o.b.y.g', 'gr..b.oyr', 'yoW.b.gbo'] },
+      // 65 · cartero and orders (Normal 67%, Casual 12%).
+      { moves: 38, goals: [{ kind: 'mail', need: 1 }, { kind: 'orders', list: [{ o: 'double' }, { o: 'cross' }] }],
+        board: [E, E, E, E, E, E, 'Ay..r.b.g', 'g.ob.yr..', '.rbyg.or.'], sheet: [E, E, '.x.......', E, E, E, E, E, E] },
+      // 66 · tide and orders (Normal 72%, gold 60%, Casual 5%).
+      { moves: 36, tide: { every: 3, strips: [[7, 2, 1, 'l']] }, goals: [{ kind: 'orders', list: [{ o: 'pure' }, { o: 'double' }, { o: 'cross' }] }],
+        board: [E, E, E, E, E, E, 'g..b.o.y.', 'yyyy.yyyy', '.r.gb.r.o'] },
+      // 67 · Calcar: fixed pieces from a checked cover, 4 ways (generator n67 #2; the bots solve it every time).
+      { intro: 'trace', moves: 7, pieces: ['.x/xx', 'xx', 'xxx/x..', 'xxx/x..', 'x/x/x/x', 'x', 'xx./.xx'], goals: [{ kind: 'trace' }],
+        board: [E, E, E, E, E, E, 'b.y.yyo..', '..g..y.bo', '..g.rgggr'], sheet: [E, E, '..ttt.t..', '..t.tttt.', '.......tt', E, E, E, E] },
+      // 68 · two carteros and broches (Normal 67%, gold 65%, Casual 7%).
+      { moves: 34, goals: [{ kind: 'mail', need: 2 }, { kind: 'clip', need: 2 }],
+        board: [E, E, E, E, E, '....A....', 'A.LL..b.y', 'g.ob.yLL.', 'r.byg.or.'], sheet: [E, '......x..', '.x.......', E, E, E, E, E, E] },
+    ],
+    // Jefe Ventilador (Mau, 10 dic 2026): blows a row every 3 pieces, then a row or a column, then two every 2, marked the
+    // turn before; each line that peels a pipo he moved takes 1 off him. Resistance 7: Normal bot 60% (6: 80%, 8: 30%).
+    boss: { intro: 'fan', kind: 'fan', costume: 'hero', name: 'Ventilador', color: '#7fb3d5', moves: 36, every: 3, spit: 1, phases: [[3, 1], [3, 1], [2, 2]],
+      goals: [{ kind: 'boss', need: 7, by: 'blown' }], board: [E, E, E, E, E, '..r...b..', '.y..g...o', 'b.o.y.r.g', 'gr..b.yo.'] },
+  },
 ];
 
 // Level list of a book in play order: its levels, then the boss.

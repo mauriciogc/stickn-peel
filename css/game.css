@@ -255,6 +255,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gi.pp .pipo.taped { overflow: hidden; border-radius: 20%; }
 .gi.lines { display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; width: 26px; place-content: center; }
 .gi.lines i { width: 7px; height: 7px; border-radius: 2px; background: #e1e5eb; }
+/* Pedidos: the order of now; the next one beside it, small and faded; a full board shows how many pipos; a chain, a link. */
+.gi.order { position: relative; }
+.gi.order em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px/1 var(--font, inherit); font-style: normal; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.gi.order em.link::before { content: ''; width: 9px; height: 4px; border-radius: 2px; background: #fff; translate: 0 -1px; }
+.gv.orders .gi.next { scale: .6; opacity: .45; margin: 0 -8px 0 -5px; align-self: flex-end; transform-origin: left bottom; }
+.gv.orders.ok .gi.next { display: none; }
 .gi.blob { width: 18px; height: 18px; background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; }
 .gi.tape { width: 24px; height: 10px; background: #f4dc8c; rotate: -10deg; clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
 /* Sticker roll: drops a star after every piece; the small number is what is left on it. */
@@ -568,10 +574,20 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Don Borrón's mark: a white badge with a small pink eraser (as the arrows' and rush's badge). */
 /* Don Borrón's mark: half rubbed out already (rubMark in stage.js): a bleached corner and three eraser strokes. */
 .pipo .rub { position: absolute; z-index: 4; inset: 0; border-radius: 20%; background: no-repeat center / 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M38 0H100V62Z' fill='%23fff' fill-opacity='.5'/%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 8l17 7 1 15 18 9'/%3E%3Cpath d='M62 20l13 6 1 12 14 7'/%3E%3Cpath d='M76 34l9 4 1 9 10 5'/%3E%3C/g%3E%3C/svg%3E"); }
+.pipo.mail .cap { position: absolute; z-index: 4; left: 14%; right: 14%; top: -14%; height: 26%; border-radius: 40% 40% 12% 12%; background: #3f4d7e; box-shadow: -4% 0 0 0 #2b365c; }
+.pipo.mail .cap::after { content: ''; position: absolute; left: 43%; top: 28%; width: 14%; aspect-ratio: 1; border-radius: 50%; background: #f6c445; }
+.pipo.mail .letter { position: absolute; z-index: 4; right: 4%; bottom: 8%; width: 40%; height: 28%; border-radius: 4px; background: #fff; rotate: -8deg; box-shadow: 0 2px 0 #b8c2dc; }
+.pipo.mail .letter::after { content: ''; position: absolute; left: 40%; top: 40%; width: 20%; aspect-ratio: 1; border-radius: 50%; background: #e8676b; }
+.pipo .gust { position: absolute; z-index: 4; left: -4%; top: -4%; width: 30%; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.12); padding: 3%; box-sizing: border-box; }
+.pipo .gust svg { width: 100%; height: 100%; display: block; }
 .pipo .zz { position: absolute; z-index: 4; right: 8%; top: 5%; width: 30%; height: 24%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2 12h8L2 20h8M16 3h7l-7 7h7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* Pipo Cangrejo (its claws), Troquel (a stamp's white perforated frame) and a pipo on a stain (ink on its front): the
    same drawings as the board's (art.js). */
 .pipo > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Stuck (Mancha de pegamento): the goo spreads out from under it, wider and lower than the pipo (gooSvg). */
+.pipo > svg.goo { inset: auto; left: -20%; top: -20%; width: 140%; height: 150%; }
+/* Pipo Arrugado: its folded body is the drawing (creaseSvg), in place of the flat one. */
+.pipo:has(> svg.crease) > .bd { background: none; box-shadow: none; }
 /* A broche: a binder clip on the second pipo's seam with the first (clipSvg, centered 0.05em out of its edge; CLIP.at). */
 .pipo .clip { position: absolute; z-index: 5; left: -0.3em; top: 0.24em; width: 0.5em; height: 0.66em; transform-origin: 0.25em 0.4em; }
 .pipo .clip.v { left: 0.25em; top: -0.45em; rotate: 90deg; }
@@ -583,6 +599,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .intro-cell.paper > svg, .gi.clean > svg, .gi.clipg > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gi.clean.carbon { background: none; }
 .gi.clean:not(.carbon) > svg { scale: 1.4; }
+.gi.clean.glue { background: none; }
+.gi.clean.glue > svg { scale: 1; }
 /* Goals with no faces: each one a drawing of what marks it (art.js). */
 .gi.art > svg { width: 100%; height: 100%; overflow: visible; }
 .gi.clipg > svg { inset: -2px 0 0; overflow: visible; }

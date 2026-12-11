@@ -41,6 +41,12 @@ export const CATALOG = {
     text: 'Es una meta: cuenta cada capa que despegas. Cada vez que una línea le quita la de arriba a un pipo de doble capa, suma una.', art: 'goal' },
   clean: { name: 'Limpiar papel', type: 'goals', modes: ['levels'], can: [],
     text: 'Pon un pipo sobre una mancha y se mancha. Despégalo con una línea y la mancha se va. Las huellas del papel carbón también cuentan.', art: [{ slot: 'stain' }, { c: 'b', stained: true }] },
+  tidy: { name: 'Limpieza profunda', type: 'goals', modes: ['levels'], can: [],
+    text: 'Es una meta: deja pocas casillas ocupadas. El número dice cuántas te sobran. Cuentan pipos, cinta, cajas y grumos; las marcas del papel no. Se revisa al terminar cada jugada.', art: 'goal' },
+  orders: { name: 'Pedidos que llegan', type: 'goals', modes: ['levels'], can: [],
+    text: 'Arriba sale un pedido a la vez: una fila roja, dos líneas de golpe... Cúmplelo y llega el siguiente; el que sigue se ve chiquito. Cada jugada solo cumple el pedido de ahora.', art: 'goal' },
+  trace: { name: 'Calcar', type: 'goals', modes: ['levels'], can: [],
+    text: 'Cubre toda la figura punteada a la vez. Tus piezas ya vienen contadas y siempre alcanzan; puedes poner fuera, pero eso no cuenta. Se revisa al poner la pieza, antes de que se vayan las líneas.', art: [{ slot: 'trace' }, { c: 'g' }, { slot: 'trace' }] },
   daily: { name: 'Reto del día', type: 'goals', modes: ['daily'], can: [] },
 
   // ---------- Adhesivos ----------
@@ -57,6 +63,9 @@ export const CATALOG = {
     text: 'Cada pocas piezas se pega sola una tira de cinta de 1 a 4 casillas. No tiene color. Una línea la quita, pero no cuenta como línea.', art: 'strip' },
   clip: { name: 'Broche', type: 'stickers', modes: ['levels'], can: ['color', 'paint', 'tough', 'dependents', 'board'],
     text: 'Une a dos pipos: solo se despegan si se van en la misma jugada. Si una línea se lleva a uno solo, el broche lo detiene. El Pipo Cangrejo y el Despegador lo quitan.', art: [{ c: 'r', clip: [1, 0] }, { c: 'b', clip: [-1, 0] }] },
+  tide: { name: 'Marea de cinta', type: 'stickers', modes: ['levels', 'endless'], can: ['spawns', 'board'],
+    params: { every: 3, endless: 0.5 }, // every: pieces between growths (a level may set its own); endless: chance a strip grows, once level 56 is won
+    text: 'Esta cinta crece sola: cada 3 piezas se estira una casilla. Antes marca a dónde. Pon algo ahí y no crece. Una línea la quita, pero no cuenta como línea.', art: 'strip' },
   roll: { name: 'Rollo de diurex', type: 'stickers', modes: ['levels'], can: ['color', 'paint', 'pure', 'arrives'],
     text: 'Cada pieza que pones baja el rollo y pega un pipo de diurex donde está marcado. Despégalos todos.', art: [{ c: 'g', tape: true }, { c: 'r', tape: true }, { c: 'y', tape: true }] },
 
@@ -68,9 +77,13 @@ export const CATALOG = {
   black: { name: 'Camaleón negro', type: 'pipos', modes: ['levels'], can: ['board'],
     text: 'No tiene color. Lo primero que pongas a su lado le da su color, y se queda con él.', art: [{ c: 'b' }, { black: true }, { c: 'b' }] },
   snip: { name: 'Pipo Cangrejo', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
-    text: 'Al despegarse, sus tenazas cortan a sus vecinos de arriba, abajo y los lados: un broche, una tira de diurex o una capa.', art: [{ old: 2 }, { c: 'g', snip: true }, { c: 'b', layers: ['y'] }] },
+    text: 'Al despegarse, sus tenazas cortan a sus vecinos de arriba, abajo y los lados: el pegamento, un pliegue, un broche, una tira de diurex o una capa.', art: [{ old: 2 }, { c: 'g', snip: true }, { c: 'b', layers: ['y'] }] },
   die: { name: 'Bordado', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
     text: 'Por cada pipo bordado que despegas se abre una casilla bordada: la más cercana. El tablero crece.', art: [{ c: 'y', die: true }, { slot: 'shut' }, { slot: 'shut' }] },
+  mail: { name: 'Entrega postal', type: 'pipos', modes: ['levels'], can: ['board'],
+    text: 'Lleva al Pipo Cartero al buzón. Nada lo despega: cada fila que haces lo sube una casilla y cada columna lo lleva una a la derecha. Si algo le tapa el paso, espera.', art: [{ mail: true }, { slot: 'mailbox' }] },
+  crumple: { name: 'Pipo Arrugado', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'tough', 'board'],
+    text: 'Está arrugado: necesita una fila y una columna. Cada una le plancha un pliegue; con los dos, se despega. Una fila y una columna de un jalón lo despegan de una.', art: [{ c: 'b', crease: 'hv' }, { c: 'b', crease: 'v' }] },
   star: { name: 'Estrellas', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'piece', 'board'],
     text: 'Despega los pipos estrella. También llegan dentro de tus piezas.', art: [{ c: 'b', star: true }, { c: 'y', star: true }] },
   arrow: { name: 'Flechas', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'],
@@ -96,6 +109,8 @@ export const CATALOG = {
   themes: { name: 'Colores nuevos', type: 'paper', modes: ['endless'], can: [] },
   torn: { name: 'Papel rasgado', type: 'paper', modes: ['levels'], can: [],
     text: 'Ahí el papel está roto: no se pone nada y las líneas se llenan sin esa casilla. Una línea que pase junto a ella la repara.', art: [{ c: 'g' }, { slot: 'torn' }, { c: 'r' }] },
+  glue: { name: 'Mancha de pegamento', type: 'paper', modes: ['levels'], can: [],
+    text: 'Puedes poner encima, pero el pipo queda pegado: la primera línea solo le quita el pegamento y la siguiente lo despega. Pegado no cuenta para tus metas de color.', art: [{ slot: 'glue' }, { c: 'r', glue: true }, { c: 'r' }] },
   carbon: { name: 'Papel carbón', type: 'paper', modes: ['levels'], can: [],
     text: 'Lo que despegas ahí deja una huella de su color. Solo la limpia otro pipo del mismo color despegado encima.', art: [{ slot: 'carbon' }, { slot: 'print', c: 'r' }, { c: 'r' }] },
 
@@ -116,9 +131,9 @@ export const CATALOG = {
   scissors: { name: 'Tijeras', type: 'helps', modes: ['levels'], can: [], from: 38,
     text: 'Toca Tijeras y luego la pieza justo donde quieras cortarla: se corta en línea recta por ahí. Las dos mitades cuentan como una sola pieza. Se gasta al poner la primera mitad.', art: 'help' },
   eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 42,
-    text: 'Toca Borrador y luego un pipo normal del tablero: se borra y su casilla queda vacía. No gasta pieza ni da puntos. Los pipos especiales y lo que tiene protección no se borran.', art: 'help' },
+    text: 'Toca Borrador y luego un pipo normal del tablero: se borra y su casilla queda vacía. No gasta pieza ni da puntos. Los pipos especiales y lo que tiene protección no se borran; a uno pegado solo le quita el pegamento y a uno arrugado, un pliegue.', art: 'help' },
   peeler: { name: 'Despegador', type: 'helps', modes: ['levels'], can: [], from: 54,
-    text: 'Toca Despegador y luego algo protegido del tablero: pierde una protección, como si una línea lo tocara. Diurex, doble capa, cajas, cinta, pipos de diurex y broches. Lo que queda libre se queda en su casilla.', art: 'help' },
+    text: 'Toca Despegador y luego algo protegido del tablero: pierde una protección, como si una línea lo tocara. Pegamento, diurex, doble capa, cajas, cinta, pipos de diurex y broches. A un pipo arrugado le plancha todos los pliegues. Lo que queda libre se queda en su casilla.', art: 'help' },
   repaper: { name: 'Repapel', type: 'helps', modes: ['levels'], can: [], from: 64,
     text: 'Cambia las piezas que te quedan por otras nuevas. No gasta pieza.', art: 'help' },
   brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 72,
@@ -135,6 +150,10 @@ export const CATALOG = {
     text: 'Marca 3 pipos de tus filas más llenas. Si no los despegas en tu siguiente turno, los borra.', beat: 'Cada pipo marcado que despegas le quita resistencia.', art: [{ c: 'r', marked: true }, { c: 'b' }] },
   matasellos: { name: 'Jefe Matasellos', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     text: 'Estampa sellos en el papel cada pocos turnos.', beat: 'Cada sello que limpias le quita resistencia y, en combo, lo retrasa un turno. Si dejas sellos cuando vuelve a sellar, recupera&nbsp;1.', art: [{ slot: 'seal' }, { c: 'g' }, { slot: 'seal' }] },
+  fan: { name: 'Jefe Ventilador', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Cada pocos turnos sopla una fila (y después también columnas): sus pipos se recorren una casilla. Un turno antes marca la línea y hacia dónde. Lo pegado no se mueve.', beat: 'Cada línea que despega un pipo que él movió le quita resistencia.', art: [{ c: 'b', blown: true }, { c: 'r', blown: true }, { c: 'y' }] },
+  pegamento: { name: 'Jefe Pegamento', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Cada pocos turnos embarra pegamento en casillas y pipos. Un turno antes marca dónde.', beat: 'Cada mancha de pegamento que quitas le quita resistencia, también con ayudas.', art: [{ c: 'g', glue: true }, { slot: 'glue' }, { c: 'r', glue: true }] },
 };
 // The values, by mechanic.
 export const P = Object.fromEntries(Object.entries(CATALOG).map(([k, m]) => [k, m.params || {}]));

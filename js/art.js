@@ -38,6 +38,10 @@ const COSTUMES = {
   // Mi pequeño escritorio: a yellow pencil lying across his head, pink eraser on one end, sharpened tip on the other.
   pencil: { noHorns: true, front: `<g transform="rotate(-10 60 28)"><rect x="30" y="21" width="52" height="13" rx="2" fill="#f6c445"/><rect x="30" y="21" width="52" height="5" fill="#f9d66b"/><rect x="30" y="21" width="6" height="13" fill="#c7ccd6"/><rect x="20" y="21" width="12" height="13" rx="4" fill="#f29bb0"/><path d="M82 21 L99 27.5 L82 34Z" fill="#e8c39a"/><path d="M93 25.2 L99 27.5 L93 29.8Z" fill="#3a4150"/></g>` },
   // Papel por todas partes: a hat folded out of a sheet of paper, with a few lines printed on it.
+  // Todo se pega: a glue stick lying across his head, white tube with its orange cap and a bit of glue showing.
+  gluestick: { noHorns: true, front: `<g transform="rotate(8 60 26)"><rect x="34" y="18" width="46" height="15" rx="4" fill="#f5f3ee"/><rect x="34" y="18" width="46" height="5" rx="2" fill="#ffffff"/><rect x="52" y="22" width="16" height="7" rx="2" fill="#5aaee8"/><rect x="80" y="17" width="16" height="17" rx="4" fill="#f5a04e"/><rect x="80" y="28" width="16" height="6" rx="3" fill="#e08a3a"/><rect x="24" y="20" width="11" height="11" rx="4" fill="#f3d377"/></g>` },
+  // Cartas y recortes: a postman's cap, navy with a short peak and a gold badge.
+  postman: { noHorns: true, front: `<path d="M30 30 Q30 10 60 10 Q90 10 90 30 Z" fill="#3f4d7e"/><path d="M60 10 Q90 10 90 30 H60 Z" fill="#33406b"/><path d="M24 30 H96 Q96 38 60 38 Q24 38 24 30Z" fill="#2b365c"/><circle cx="60" cy="22" r="5" fill="#f6c445"/>` },
   paperhat: { noHorns: true, front: `<g transform="rotate(-6 60 26)"><path d="M30 33 L60 -4 L90 33Z" fill="#f5f1e6"/><path d="M60 -4 L90 33 H60Z" fill="#e6dfcc"/><path d="M47 16 H62 M43 21 H66 M52 11 H62" stroke="#c9c2ae" stroke-width="2.4" stroke-linecap="round"/><rect x="24" y="27" width="72" height="10" rx="2" fill="#ebe5d4"/><rect x="60" y="27" width="36" height="10" rx="2" fill="#ddd5c0"/></g>` },
   hero: { back: `<path d="M24 46 Q6 90 18 112 L60 100 L102 112 Q114 90 96 46 Z" fill="#ee6b7d"/>`,
     mask: `<rect x="26" y="48" width="68" height="17" rx="8.5" fill="#5aaee8"/><rect x="60" y="48" width="34" height="17" rx="8.5" fill="#4592cc"/>`,
@@ -243,6 +247,20 @@ const BOSS_FACES = {
     <rect x="14" y="68" width="72" height="14" rx="7" fill="#d9798b"/>
     ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}</g>
     <rect x="18" y="${warn ? 78 : 84}" width="64" height="9" rx="3" fill="#8e3d52"/>`,
+  // Ventilador: a round desk fan, his face on its hub inside the blue cage; the turn before he blows, his blades turn
+  // and his cheeks puff.
+  fan: ({ mood, warn }) => `<circle cx="50" cy="52" r="42" fill="#9cc3e6"/><circle cx="50" cy="52" r="42" fill="none" stroke="#7fa8d2" stroke-width="5"/>
+    <g transform="rotate(${warn ? 40 : 0} 50 52)">${[0, 120, 240].map(a => `<ellipse cx="50" cy="26" rx="13" ry="21" transform="rotate(${a} 50 52)" fill="#cfe2f4"/>`).join('')}</g>
+    <path d="M50 10 V94 M8 52 H92 M20 22 L80 82 M80 22 L20 82" stroke="#7fa8d2" stroke-width="2.4"/>
+    <circle cx="50" cy="52" r="26" fill="#7fb3d5"/>
+    <g transform="translate(0 -4)">${bEyes(48, mood === 'beat')}${bBrows(mood, 2)}${bCheeks(warn ? 'angry' : mood, 60)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 0)}${bSweat(mood)}</g>`,
+  // Pegamento: a fat drop of pale yellow glue, alive; his eyes sit in the gel and threads of goo hang from him. The turn
+  // before he glues he stretches up, sticky.
+  pegamento: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -6 : 0}) scale(1 ${warn ? 1.06 : 1})" transform-origin="50 86">
+    <path d="M50 8 C60 24 86 40 86 60 C86 78 70 88 50 88 C30 88 14 78 14 60 C14 40 40 24 50 8Z" fill="#f3d377"/>
+    <path d="M14 62 C16 78 32 88 50 88 C68 88 84 78 86 62 C80 76 66 82 50 82 C34 82 20 76 14 62Z" fill="#e8bf5c"/>
+    <path d="M30 86 C29 95 37 98 37 90Z" fill="#e8bf5c"/><path d="M64 86 C64 93 70 94 69 88Z" fill="#e8bf5c"/>
+    ${bEyes(54, mood === 'beat')}${bBrows(mood, 8)}${bCheeks(mood, 68)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 6)}${bSweat(mood)}</g>`,
 };
 // A broche (a binder clip, «broche mariposa»), in units of a cell, centered on the seam between its two pipos: a dark
 // body, wider at its jaws, a light line along its top, and its two wire handles opening up behind it, like wings. stage.js draws
@@ -311,6 +329,74 @@ export function inkSvg(seed = 2) {
   return svg(`<clipPath id="${id}"><rect width="100" height="93" rx="20"/></clipPath><g clip-path="url(#${id})" style="fill:${c}">`
     + inkBlob(fx, fy, 26 + 8 * rnd(), rnd, '').replace(' fill=""', '') + drops(fx, fy, 2 + Math.floor(rnd() * 3), 30, rnd, 2.5, 2.5, '').replace(/ fill=""/g, '') + '</g>', 'ink');
 }
+// A glue spot on the paper: a puddle of pale yellow goo and a few drops (the board's, stage.js glueSpot).
+// Glue (Mau's picture), in a pipo's 100 × 100 box. Stuck: behind the pipo a lumpy blob wider than it, and over its
+// bottom a wavy band with two light streaks. On the paper (a glue spot): a flatter puddle on a hard shade of its own.
+// Ellipses as [cx, cy, rx, ry]; streaks as quadratic curves [x0, y0, cx, cy, x1, y1].
+export const GOO = { color: '#ecd287', light: '#f8ebc0', shade: '#d6b45c' };
+export const GOO_BACK = [[50, 52, 54, 48], [10, 16, 16, 15], [90, 22, 14, 14], [16, 92, 18, 14], [84, 94, 18, 13], [50, 98, 22, 10]];
+export const GOO_FRONT = [[50, 96, 54, 10], [10, 84, 14, 14], [52, 93, 14, 9], [90, 83, 14, 14]];
+export const GOO_STREAKS = [[8, 88, 18, 98, 32, 94], [72, 98, 88, 98, 94, 86]];
+// Each stuck pipo's goo a little different (v from its square): mirrored, and its lumps a little bigger or smaller.
+export function gooLike(list, v, curve) {
+  const k = j => v & 2 ? (j % 2 ? 0.86 : 1.1) : 1;
+  return list.map((e, j) => curve ? (v & 1 ? e.map((n, i) => i % 2 ? n : 100 - n) : e)
+    : [v & 1 ? 100 - e[0] : e[0], e[1], j ? e[2] * k(j) : e[2], j ? e[3] * k(j) : e[3]]);
+}
+export const GOO_SPOT = [[50, 56, 30, 27], [31, 40, 18, 16], [69, 39, 17, 16], [30, 70, 18, 16], [71, 71, 16, 15]];
+export const GOO_SPOT_STREAK = [26, 46, 28, 32, 42, 30];
+const ovals = (list, fill, dy = 0) => list.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y + dy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`).join('');
+const curves = (list, w) => list.map(([a, b, c, d, e, f]) => `<path d="M${a} ${b}Q${c} ${d} ${e} ${f}" fill="none" stroke="${GOO.light}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
+export const glueSvg = () => svg(ovals(GOO_SPOT, GOO.shade, 6) + ovals(GOO_SPOT, GOO.color) + curves([GOO_SPOT_STREAK], 6) + `<circle cx="88" cy="18" r="5" fill="${GOO.shade}"/>`);
+// A stuck pipo's goo: behind it (gooSvg) and over its bottom (gooFrontSvg), both in the pipo's box widened like .goo.
+const gooBox = (body, cls) => `<svg class="goo${cls}" viewBox="-20 -20 140 150" aria-hidden="true">${body}</svg>`;
+export const gooSvg = () => gooBox(ovals(GOO_BACK, GOO.color), '');
+export const gooFrontSvg = () => gooBox(ovals(GOO_FRONT, GOO.shade, -4) + ovals(GOO_FRONT, GOO.color) + curves(GOO_STREAKS, 5), ' f');
+// Pipo Arrugado (Mau's picture): a folded sticker. A fold down ('v') is a shaded valley and one across ('h') a lit ridge,
+// meeting in its middle, each with a notch where it meets the edge. crumpled(): the body's outline, w wide and h tall
+// (the shade under it is taller), as flat points; folds(): the facets as [points, tone] (tone: -2 and -1 shade, 1 lit).
+const NOTCH = 0.09, DIP = 0.07, MID = 0.47;
+export function crumpled(w, h, which, r = 0.2 * w) {
+  const v = which.includes('v'), hz = which.includes('h'), n = NOTCH * w, d = DIP * w, my = MID * w, out = [];
+  const arc = (cx, cy, a0) => { for (let k = 0; k <= 5; k++) { const a = (a0 + k * 18) * Math.PI / 180; out.push(cx + r * Math.cos(a), cy + r * Math.sin(a)); } };
+  arc(r, r, 180);
+  if (v) out.push(w / 2 - n, 0, w / 2, d, w / 2 + n, 0);
+  arc(w - r, r, 270);
+  if (hz) out.push(w, my - n, w - d, my, w, my + n);
+  arc(w - r, h - r, 0);
+  if (v) out.push(w / 2 + n, h, w / 2, h - d, w / 2 - n, h);
+  arc(r, h - r, 90);
+  if (hz) out.push(0, my + n, d, my, 0, my - n);
+  return out;
+}
+export function folds(w, h, which) {
+  const n = NOTCH * w, d = DIP * w, my = MID * w, c = w / 2, b = 0.14 * w, out = [];
+  if (which.includes('v')) out.push(
+    [[c - b, 0, c - n, 0, c, d, c, my], -1], [[c, d, c + n, 0, c + b, 0, c, my], -2],
+    [[c, my, c, h - d, c - n, h, c - b, h], -1], [[c, my, c + b, h, c + n, h, c, h - d], -2]);
+  if (which.includes('h')) out.push(
+    [[0, my - b, 0, my - n, d, my, c, my], 1], [[d, my, 0, my + n, 0, my + b, c, my], 1],
+    [[w, my - b, c, my, w - d, my, w, my - n], 1], [[w - d, my, c, my, w, my + b, w, my + n], 1]);
+  return out;
+}
+export function creaseSvg(which) {
+  const tone = t => t > 0 ? 'color-mix(in srgb, var(--c) 60%, #fff)' : `color-mix(in srgb, var(--c) ${t < -1 ? 74 : 84}%, #000)`;
+  const poly = (p, fill) => `<polygon points="${p.map(x => x.toFixed(1)).join(' ')}" style="fill:${fill}"/>`;
+  return `<svg class="crease" viewBox="0 0 100 100" aria-hidden="true">${poly(crumpled(100, 100, which), 'color-mix(in srgb, var(--c) 89%, #000)')}`
+    + poly(crumpled(100, 93, which), 'var(--c)') + folds(100, 93, which).map(([p, t]) => poly(p, tone(t))).join('') + '</svg>';
+}
+// Limpieza profunda: a little white board, its squares all empty, with a sparkle in its corner.
+// Entrega postal: the mailbox (its goal, cards) and the letter.
+export const mailboxSvg = () => svg('<rect x="22" y="14" width="56" height="76" rx="24" fill="#c95357"/><rect x="22" y="8" width="56" height="74" rx="24" fill="#e8676b"/><rect x="34" y="30" width="32" height="8" rx="4" fill="#a8474a"/><rect x="74" y="18" width="5" height="30" fill="#3a4150"/><rect x="74" y="18" width="18" height="11" rx="2" fill="#f6c445"/><rect x="38" y="82" width="24" height="16" fill="#3a4150"/>');
+// Wind (Jefe Ventilador's turns, a blown pipo): three gusts, the middle one curling up at its end.
+export const windSvg = () => svg('<path d="M14 34 H58 M14 52 H72 Q86 52 86 40 Q86 30 76 30 M14 70 H52" stroke="#7f9bc4" stroke-width="10" stroke-linecap="round" fill="none"/>');
+// Calcar: a figure in dashes on the paper.
+export const traceSvg = () => svg('<rect x="6" y="6" width="88" height="88" rx="16" fill="#fff"/><path d="M22 22 H58 V46 H78 V78 H42 V54 H22Z" fill="#d6e3f3" stroke="#8fb0dc" stroke-width="6" stroke-dasharray="10 8" stroke-linejoin="round"/>');
+// Pedidos: a little order note, its lines and a check box.
+export const orderSvg = () => svg('<rect x="18" y="10" width="66" height="84" rx="10" fill="#d9dde5"/><rect x="14" y="6" width="66" height="84" rx="10" fill="#fff"/><path d="M28 28 H66 M28 44 H66 M28 60 H52" stroke="#c9d1de" stroke-width="6" stroke-linecap="round"/><rect x="54" y="66" width="18" height="16" rx="4" fill="none" stroke="#7fb3d5" stroke-width="5"/>');
+export const tidySvg = () => svg('<rect x="6" y="10" width="84" height="84" rx="16" fill="#fff"/>'
+  + [0, 1, 2].flatMap(y => [0, 1, 2].map(x => `<rect x="${15 + x * 23}" y="${19 + y * 23}" width="19" height="19" rx="5" fill="#e7eaef"/>`)).join('')
+  + '<path d="M84 2 L88 12 L98 16 L88 20 L84 30 L80 20 L70 16 L80 12Z" fill="#f6c445"/>');
 // Carbon paper: a sheet on another, the one under it deeper, a light streak along its top.
 export const carbonSvg = () => svg('<rect x="12" y="12" width="86" height="86" rx="18" fill="#928da6"/><rect x="2" y="2" width="86" height="84" rx="18" fill="#b4afc4"/><rect x="14" y="12" width="60" height="7" rx="3.5" fill="#d6d3e2"/>');
 // A print: the face a pipo of color c left on the carbon, pale.

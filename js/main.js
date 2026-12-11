@@ -1,12 +1,12 @@
 // Screens: home, daily challenge, shapes, game (endless, level, tutorial), end cards. Rules live in engine.js.
-import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues, peelable, peelOne, repaper, paintable, brush, PAL } from './engine.js';
+import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues, peelable, peelOne, repaper, paintable, brush, tideAim, PAL } from './engine.js';
 import { hashSeed, newSeed } from './rng.js';
 import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
 import { sfx, audio, sticker, floatPts, restart, flyMini, stamp, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
 import { haptic } from './haptics.js';
-import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg } from './art.js';
+import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, orderSvg, windSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = iconSvg(el.dataset.icon, +(el.dataset.size || 48));
@@ -32,7 +32,7 @@ const THEMES = [
 // Screen colors from Mochi's color: the background is lighter than him, panels and modal bars a little deeper.
 const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0' };
 // Each boss paints the screen its own way (its paper is the dark tone of it): Grumo gum lilac, Urraca night blue, Cucú wood.
-const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a' };
+const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a', pegamento: '#d9b04e', fan: '#7fa8d2' };
 // Every level has its own color, in turn.
 const LEVEL_COLORS = ['#5b8def', '#42b883', '#e86f9a', '#f08a5d', '#9b7fe0', '#3fb5a5', '#d99a2b', '#4fb0c6'];
 let MO = SCREENS.home; // Mochi's color on this screen
@@ -92,7 +92,7 @@ function pipoEl(cell) {
   let html = '';
   // Layered: the deeper sticker peeks out further.
   if (cell.layers) { p.classList.add('layered'); cell.layers.forEach((c, k) => { html = `<i class="under${k ? ' u2' : ''}" style="--uc:${COLORS[c]}"></i>` + html; }); }
-  html += '<i class="bd"></i>' + (cell.die ? dieSvg() : '') + (cell.stained ? inkSvg() : '') + (cell.gift ? '<i class="rib"></i>' : '') + '<i class="bl l"></i><i class="bl r"></i><i class="eye l"><i></i></i><i class="eye r"><i></i></i><i class="mo"></i>';
+  html += (cell.glue ? gooSvg() : '') + '<i class="bd"></i>' + (cell.crease ? creaseSvg(cell.crease) : '') + (cell.die ? dieSvg() : '') + (cell.stained ? inkSvg() : '') + (cell.gift ? '<i class="rib"></i>' : '') + '<i class="bl l"></i><i class="bl r"></i><i class="eye l"><i></i></i><i class="eye r"><i></i></i><i class="mo"></i>' + (cell.glue ? gooFrontSvg() : '');
   if (cell.gum) { p.classList.add('gum'); html += '<i class="bub"></i>'; }
   if (cell.marked) html += '<i class="rub"></i>';
   if (cell.snip) html += crabSvg();
@@ -112,6 +112,9 @@ function pipoEl(cell) {
   if (cell.rush) html += `<i class="badge${cell.rush <= 2 ? ' low' : ''}"><b>${cell.rush}</b></i>`;
   if (cell.tape) p.classList.add('tapey');
   if (cell.arrow) html += `<i class="badge arrow ${cell.arrow}"></i>`;
+  // Pipo Cartero: his cap and his letter. Blown by Jefe Ventilador: a little swirl of wind.
+  if (cell.mail) { p.classList.add('mail'); p.style.setProperty('--c', '#93a6e0'); html += '<i class="cap"></i><i class="letter"></i>'; }
+  if (cell.blown) html += `<i class="gust">${windSvg()}</i>`;
   p.innerHTML = html;
   return p;
 }
@@ -218,6 +221,7 @@ function homeUI() {
   $('#daily-ic').innerHTML = iconSvg('cal', 42);
   $('#daily-ok').classList.toggle('hide', !dailyDone.includes(dayKey()));
   for (const el of [$('#home .modes'), $('#gear')]) el.classList.toggle('hide', fresh());
+  devBar();
 }
 function goHome() { if (G) forfeit(); G = null; stopHint(); peeling?.remove(); peeling = null; paint(SCREENS.home, HOME_BG); show('home'); homeUI(); homeIntro(250); }
 $('#play').onclick = () => { tap(); const s = localStorage.getItem(SAVE); s ? resume(JSON.parse(s)) : newGame(); };
@@ -313,7 +317,7 @@ const paperOf = (x, y) => { const c = G.grid[y][x]; return c?.torn ? { torn: tru
 function paperUI(hop = [], enter = null) { stage.setPaper(G.grid.flatMap((row, y) => row.map((_, x) => paperOf(x, y))), hop, enter); }
 function drawBoard(enter, morph = false) {
   // A new level's board may change shape first (see setVoids); its pipos wait for their squares.
-  const lead = stage.setVoids(G.grid.flat().map(c => isHole(c) && !c.torn && !c.shut), morph);
+  const lead = stage.setVoids(G.grid.flat().map(c => isHole(c) && !c.torn && !c.shut && !c.mailbox), morph);
   paperUI([], enter ? lead + 40 : null);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) drawCell(x, y, enter && G.grid[y][x] ? { born: true, delay: lead + 80 + (x + y) * 30 } : null);
   waitUI(false);
@@ -460,7 +464,14 @@ async function place(i, p, gx, gy) {
   // Haptics fire here, still inside the touch: iPhone only lets them through like this.
   if (!res.lines) haptic.place(); else if (res.combo > 1) haptic.combo(res.combo); else haptic.clear(res.lines);
   // The new ones stick (even if the line takes them right away).
-  p.shape.forEach(([x, y], k) => stage.put(gx + x, gy + y, p.cells?.[k] || { c: p.c }, { move: 'slam' }));
+  // (One put on a glue spot lands stuck: the glue leaves the paper and spreads under it.)
+  const stuck = new Set(res.stuck.map(([x, y]) => y * N + x));
+  p.shape.forEach(([x, y], k) => {
+    const cell = p.cells?.[k] || { c: p.c }, on = stuck.has((gy + y) * N + gx + x);
+    stage.put(gx + x, gy + y, on ? { ...cell, glue: true } : cell, { move: 'slam' });
+    if (on) stage.splat(gx + x, gy + y);
+  });
+  if (stuck.size) paperUI();
   nudgeAround(p.shape.map(([x, y]) => [gx + x, gy + y]));
   const [w, h] = dims(p.shape);
   const cx = gx + (w - 1) / 2, cy = gy + (h - 1) / 2;
@@ -471,6 +482,9 @@ async function place(i, p, gx, gy) {
   // A painter spreads its color around before the lines go.
   if (res.painted.length) { await wait(200); await Promise.all(res.painted.map(({ x, y, c, cells }) => stage.paint(x, y, cells, c))); }
   if (res.lines) await celebrate(res, cx, cy);
+  if (res.post.length) await postUI(res.post);
+  // Calcar: the figure is covered.
+  if (res.traced) { const br = board.getBoundingClientRect(); sticker(br.left + br.width / 2, br.top + br.height * 0.4, '¡Calcada!', { tone: 'gold', big: true }); haptic.combo(3); }
   crowdUI();
   if (level && res.gifts.length) await giftsOpen(res.gifts, res.helps);
   if (G.mode === 'tutorial') { busy = false; return tutorialNext(); }
@@ -490,7 +504,7 @@ async function place(i, p, gx, gy) {
   let fresh = false, end = null;
   for (const st of steps) {
     if (st.step === 'win') { busy = false; lab.after?.(); return winLevel(); }
-    if (st.step === 'boss') { if (!st.cells.length) { if (G.boss) bossUI(); } else if (st.act === 'urraca') await bossSteal(st.cells); else if (st.act === 'cucu') await bossPush(st.cells); else if (st.act === 'borron') await bossRub(st.cells); else if (st.act === 'matasellos') await bossStamp(st.cells); else await bossSpit(st.cells); }
+    if (st.step === 'boss') { if (!st.cells.length) { if (G.boss) bossUI(); } else if (st.act === 'urraca') await bossSteal(st.cells); else if (st.act === 'cucu') await bossPush(st.cells); else if (st.act === 'borron') await bossRub(st.cells); else if (st.act === 'matasellos') await bossStamp(st.cells); else if (st.act === 'pegamento') await bossGlue(st.cells); else if (st.act === 'fan') await bossBlow(st.cells); else await bossSpit(st.cells); }
     if (st.step === 'roll' && st.cell) await rollFall(st.cell);
     if (st.step === 'rush') {
       for (const [x, y] of st.ticked) drawCell(x, y, G.grid[y][x].rush <= 2 ? { move: 'jump' } : undefined);
@@ -501,7 +515,10 @@ async function place(i, p, gx, gy) {
       if (st.kids.length) await wait(st.kids.length * 160 + 420);
     }
     if (st.step === 'strip' && st.cells.length) await wait(stage.stick(st.cells, (x, y) => G.grid[y][x]));
-    if (['boss', 'roll', 'mom', 'strip'].includes(st.step)) waitUI(true);
+    // Marea de cinta: each growing strip sticks one square further (its old end loses its torn edge).
+    if (st.step === 'tide' && st.cells.length) { st.cells.forEach(([, , x, y]) => drawCell(x, y)); await wait(stage.stick(st.cells.map(([x, y]) => [x, y]), (x, y) => G.grid[y][x])); }
+    if (st.step === 'tidy') { goalsUI(); if (st.over == null) { const br = board.getBoundingClientRect(); sticker(br.left + br.width / 2, br.top + br.height * 0.45, '¡Impecable!', { tone: 'gold', big: true }); haptic.combo(3); await wait(600); } }
+    if (['boss', 'roll', 'mom', 'strip', 'tide'].includes(st.step)) waitUI(true);
     if (st.step === 'tray') { fresh = true; await wait(120); freshTray(); }
     if (st.step === 'lose') end = st.why;
   }
@@ -514,13 +531,29 @@ async function place(i, p, gx, gy) {
   save();
 }
 
+// The Pipo Cartero walks up and to the right, square by square; on the mailbox he hands in his letter and is gone.
+async function postUI(moves) {
+  await wait(160);
+  for (const [x, y, X, Y, done] of moves) {
+    drawCell(x, y);
+    stage.put(X, Y, { mail: true });
+    stage.slide([[x, y, X, Y]], 220 + 120 * (Math.abs(X - x) + Math.abs(Y - y)));
+  }
+  sfx.snap();
+  await wait(560);
+  for (const [, , X, Y, done] of moves) if (done) {
+    stage.pop(X, Y, 0, 6); drawCell(X, Y);
+    const r = slotRect(X, Y); sticker(r.left + r.width / 2, r.top, '¡Carta!', { tone: 'gold' }); haptic.combo(2);
+  }
+  if (moves.some(m => m[4])) { await wait(500); goalsUI(); }
+}
 async function celebrate(res, cx, cy) {
   const br = board.getBoundingClientRect(), mx = br.left + br.width / 2;
   // The line warns first: its pipos hop in a wave from the piece, then peel in a quick chain.
   const going = [...res.removed, ...res.peeled, ...res.torn, ...res.unstuck, ...res.freed];
   // Confetti per block shrinks as more go at once (about 120 bits in all, on the canvas).
   const nb = Math.max(3, Math.min(7, Math.round(120 / going.length)));
-  for (const [x, y] of going) stage.move(x, y, 'jump', { delay: Math.hypot(x - cx, y - cy) * 28 });
+  for (const [x, y] of [...going, ...res.unglued, ...res.ironed]) stage.move(x, y, 'jump', { delay: Math.hypot(x - cx, y - cy) * 28 });
   // A grandote that a line went through but did not take whole digs in and stays.
   for (const [x, y] of res.held) stage.move(x, y, 'tear', { delay: 320 });
   await wait(300);
@@ -572,6 +605,9 @@ async function celebrate(res, cx, cy) {
   // Taped pipos lose one strip (pulled off along its length, and the pipo hops with relief); with the last one they get
   // their color back and stay.
   for (const [x, y] of res.torn) stage.tear(x, y, delay(x, y));
+  // Stuck ones only lose their glue (it stretches and snaps) and stay; a Pipo Arrugado loses a crease and stays.
+  for (const [x, y] of res.unglued) stage.unglue(x, y, G.grid[y][x], delay(x, y));
+  for (const [x, y] of res.ironed) stage.iron(x, y, G.grid[y][x], delay(x, y));
   for (const [x, y, cell] of res.unstuck) stage.tear(x, y, delay(x, y), cell);
   // Crates open: the box bursts and what it held (if anything) pops out in its place.
   for (const [x, y, , inside] of res.freed) stage.open(x, y, inside, delay(x, y), nb);
@@ -599,11 +635,13 @@ async function celebrate(res, cx, cy) {
   if (res.lines >= 2) msgs.push([...words[Math.min(res.lines, 5)], res.lines >= 3]);
   if (res.combo >= 2) msgs.push([`Combo x${res.combo}`, 'cool', res.combo >= 4]);
   if (res.pure) msgs.push([res.pure > 1 ? `¡${res.pure} líneas puras!` : '¡Línea pura!', 'mint', false]);
-  if (res.boardClear) msgs.push(['¡Tablero limpio!', 'gold', true]);
+  if (res.boardClear) msgs.push(['¡Papel impecable!', 'gold', true]);
   if (res.holo && !isLevel()) msgs.push([`Brillo +${res.holo * 50}`, 'gold', false]);
   if (res.gumExtra.length) msgs.push([`¡Chicle! +${res.gumExtra.length}`, 'pink', false]);
   if (res.arrowLines.length) msgs.push([res.arrowLines.length > 1 ? `¡${res.arrowLines.length} flechas!` : '¡Flecha!', 'cool', false]);
   if (res.unstuck.length) msgs.push(['¡Libre!', 'mint', false]);
+  if (res.unglued.length) msgs.push(['¡Sin pegamento!', 'gold', false]);
+  if (res.ironed.length) msgs.push(['¡Planchado!', 'mint', false]);
   if (res.woke.length) msgs.push(['¡Despertó!', 'mint', false]);
   if (res.freed.length) msgs.push([res.freed.length > 1 ? '¡Cajas abiertas!' : '¡Caja abierta!', 'gold', false]);
   if (res.cut.length) msgs.push(['¡Clac!', 'pink', false]);
@@ -686,7 +724,7 @@ function hudSetup(stay) {
     if (!calm()) M.firstChild.animate([{ transform: 'translateY(70px)' }, { transform: 'none' }], { duration: 520, delay: 160, easing: EASE_OUT, fill: 'backwards' });
   } else if (G.boss) {
     // What the turn count is for: Grumo spits blobs, Urraca steals a pipo, Cucú brings tape in from below.
-    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'], borron: ['<i class="gi sq" style="--c:#f29bb0"></i>', 'Turnos para que borre'], matasellos: ['<i class="gi clean seal"></i>', 'Turnos para que estampe'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
+    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'], borron: ['<i class="gi sq" style="--c:#f29bb0"></i>', 'Turnos para que borre'], matasellos: ['<i class="gi clean seal"></i>', 'Turnos para que estampe'], pegamento: [`<i class="gi clean glue">${glueSvg()}</i>`, 'Turnos para que embarre'], fan: [`<i class="gi art">${windSvg()}</i>`, 'Turnos para que sople'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
     // Its adhesive grip: three strips of paper stuck side by side (one per mood) that come unstuck from the right.
     L.innerHTML = `<div class="stat boss"><span class="adh" aria-label="Resistencia adhesiva">${'<i class="strip"><i class="lift"></i><i class="paper"></i></i>'.repeat(3)}<b id="adh-n"></b></span><span class="spit" aria-label="${what}">${icon}<b id="turn"></b></span></div>`;
     // (Hidden until it comes in, when the level starts: bossEnter.)
@@ -852,8 +890,10 @@ function begin() {
   comboUI(false);
   if (isLevel()) { bagUI(true); if (G.boss) { bossUI(); if (!G.moves?.length) bossEnter(stay ? 1300 : 700); } }
 }
+// Marea de cinta comes to Infinito once its level (56) is won.
+const tideOpen = () => { const n = nextLevel(); return !n || n.n > 56; };
 function newGame() {
-  G = { ...endlessGame(newSeed()), bestAtStart: best, recorded: false, theme: 0 };
+  G = { ...endlessGame(newSeed(), { tide: tideOpen() }), bestAtStart: best, recorded: false, theme: 0 };
   begin(); freshTray(); save();
 }
 function resume(s) {
@@ -898,6 +938,8 @@ function nextLevel() {
   }
   return null;
 }
+// Clean on a level with glue and no marks of the paper: the glue spot is its icon.
+const glueOnly = () => { const p = (G.paper || []).flat(); return (G.grid.flat().some(c => c?.glue) || p.some(x => x?.glue)) && !p.some(x => x?.mark || x?.carbon); };
 const carbonOnly = () => { const p = (G.paper || []).flat(); return p.some(x => x?.carbon || x?.mark === 'print') && !p.some(x => x?.mark === 'stain'); };
 function goalIcon(g) {
   const i = document.createElement('span'); i.className = 'gi';
@@ -920,12 +962,31 @@ function goalIcon(g) {
   else if (g.kind === 'mom') { i.classList.add('art'); i.innerHTML = bowSvg(COLORS.r); }
   else if (g.kind === 'clip') { i.classList.add('clipg'); i.innerHTML = clipSvg(); }
   // Clean: a square of paper with a stain; on a level with carbon paper and no stains, the carbon sheet.
-  else if (g.kind === 'clean') { i.classList.add('clean'); if (carbonOnly()) i.classList.add('carbon'); i.innerHTML = carbonOnly() ? carbonSvg() : stainSvg(); }
+  else if (g.kind === 'clean') { i.classList.add('clean'); if (carbonOnly()) i.classList.add('carbon'); else if (glueOnly()) i.classList.add('glue'); i.innerHTML = glueOnly() ? glueSvg() : carbonOnly() ? carbonSvg() : stainSvg(); }
+  else if (g.kind === 'tidy') { i.classList.add('art'); i.innerHTML = tidySvg(); }
+  else if (g.kind === 'mail') { i.classList.add('art'); i.innerHTML = mailboxSvg(); }
+  else if (g.kind === 'trace') { i.classList.add('art'); i.innerHTML = traceSvg(); }
+  // Pedidos: the order of now (the card shows the note).
+  else if (g.kind === 'orders') { if (!g.list) { i.classList.add('art'); i.innerHTML = orderSvg(); } else return orderIcon(g.list[Math.min(g.have, g.list.length - 1)]); }
   else i.classList.add('crate');
   return i;
 }
 // A tab on the board: at the end of its row or column, pointing along it.
 const PAL_ORDER = ['r', 'o', 'y', 'g', 'b'];
+// Pedidos: each order as a little 3×3 board, like the lines goals: a row or a column of its color, two or three rows,
+// a cross, a gold row (any one color), a chain (pink gum and an arrow) or a full board with how many pipos.
+const FEM = { r: 'roja', o: 'naranja', y: 'amarilla', g: 'verde', b: 'azul' };
+const ORDER_TEXT = { row: o => `Una fila ${FEM[o.c]}`, col: o => `Una columna ${FEM[o.c]}`, double: () => 'Dos líneas de golpe', triple: () => 'Tres líneas de golpe',
+  cross: () => 'Una fila y una columna de golpe', pure: () => 'Una línea de un color', chain: () => 'Dos habilidades seguidas', mass: o => `${o.n} pipos de golpe` };
+function orderIcon(o) {
+  const i = document.createElement('span'); i.className = 'gi lines order'; i.title = ORDER_TEXT[o.o](o);
+  const on = { row: (x, y) => y === 1, col: x => x === 1, double: (x, y) => y !== 1, triple: () => true, cross: (x, y) => x === 1 || y === 1,
+    pure: (x, y) => y === 1, chain: (x, y) => y === 1, mass: () => true }[o.o];
+  const col = (x, y) => o.c ? COLORS[o.c] : o.o === 'pure' ? '#f6c445' : o.o === 'chain' ? (x === 0 ? '#f59cc4' : COLORS.b) : COLORS[PAL_ORDER[(x + y * 3) % 5]];
+  i.innerHTML = [...Array(9).keys()].map(n => { const x = n % 3, y = Math.floor(n / 3); return on(x, y) ? `<i style="background:${col(x, y)}"></i>` : '<i></i>'; }).join('')
+    + (o.o === 'mass' ? `<em>${o.n}</em>` : o.o === 'chain' ? '<em class="link"></em>' : '');
+  return i;
+}
 const tabLine = g => g.col != null ? g.col : g.row;
 // A tab's color: deepened just enough for the white number to read on it (small bold text: 3.8:1); yellow and orange
 // would turn olive and brown that way, so they keep their own color and take a dark number.
@@ -939,6 +1000,8 @@ function goalsSetup() {
     if (g.kind === 'boss' || g.kind === 'tab') return;
     const row = document.createElement('span'); row.className = 'gv gl'; row.dataset.i = i;
     row.append(goalIcon(g)); row.insertAdjacentHTML('beforeend', '<b></b>');
+    // Pedidos: the next order, small and faded, beside the one of now.
+    if (g.kind === 'orders') { row.classList.add('orders'); const n = g.list[g.have + 1]; if (n) { const e = orderIcon(n); e.classList.add('next'); row.firstChild.after(e); } }
     box.append(row);
   });
   const tabs = G.goals.filter(g => g.kind === 'tab');
@@ -967,7 +1030,18 @@ function goalsUI() {
     if (was && was !== b.textContent) restart(tabs, 'gulp');
   }
   G.goals.forEach((g, i) => {
-    const left = g.need - g.have;
+    // Pedidos: a new order comes in (the done one is checked off by the number) with the next one beside it.
+    const row = g.kind === 'orders' && $(`#hud [data-i="${i}"]`);
+    if (row && row.dataset.at !== String(g.have)) {
+      const fresh = row.dataset.at != null; row.dataset.at = g.have;
+      row.querySelectorAll('.gi').forEach(e => e.remove());
+      if (g.have < g.need) {
+        const now = orderIcon(g.list[g.have]); row.prepend(now); if (fresh) restart(now, 'gulp');
+        const n = g.list[g.have + 1]; if (n) { const e = orderIcon(n); e.classList.add('next'); now.after(e); }
+      } else row.prepend(orderIcon(g.list[g.need - 1]));
+    }
+    // Limpieza profunda shows how many squares are still too many.
+    const left = g.kind === 'tidy' && g.have < g.need ? Math.max(1, g.over) : g.need - g.have;
     for (const el of document.querySelectorAll(`#hud [data-i="${i}"], #board .tab[data-i="${i}"]`)) {
       const b = el.querySelector('b'), was = b.textContent;
       b.textContent = left > 0 ? left : '';
@@ -1200,6 +1274,32 @@ async function bossStamp(cells) {
   await wait(500);
   bossUI();
 }
+// Pegamento: the turn before, he stretches and his squares show a drop of glue; then he splats them: a pipo there is
+// stuck, a free square gets a glue spot.
+async function bossGlue(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) {
+    cells.forEach(([x, y], k) => { setTimeout(() => { if (G.grid[y][x]) drawCell(x, y, { move: 'slap' }); }, k * 120); stage.splat(x, y, k * 120); });
+    paperUI(cells.filter(([x, y]) => !G.grid[y][x])); sfx.rip(); haptic.place();
+  }
+  await wait(cells.length * 120 + 360);
+  bossUI();
+}
+// Jefe Ventilador: the turn before, his lines show the way the wind will go (waitUI); then the gust rushes down them and
+// the pipos slide one square.
+async function bossBlow(moves) {
+  bossUI('acts');
+  await wait(300);
+  if (!moves.aiming) {
+    for (const line of moves.lines || []) stage.wind(line);
+    await wait(160);
+    for (const [x, y, X, Y] of moves) { drawCell(x, y); drawCell(X, Y); }
+    stage.slide(moves); sfx.snap(); haptic.place();
+    await wait(520);
+  }
+  bossUI();
+}
 async function bossSpit(cells) {
   bossUI('acts');
   await wait(350);
@@ -1218,6 +1318,7 @@ function waitUI(hop) {
   stage.waitLines(cells, fresh.flat());
   if (fresh.length) sfx.snap();
   stage.rollMark(G.roll?.left > 0 ? G.roll.next : null);
+  stage.setAims({ tide: tideAim(G), glue: G.boss?.kind === 'pegamento' && G.boss.aim || [], wind: G.boss?.kind === 'fan' && G.boss.aim || [] });
 }
 // The roll drops a tape pipo: it leaves its goal, comes down, rolls the tape onto its cell and goes back up.
 async function rollFall([x, y]) {
@@ -1307,13 +1408,16 @@ function missing() {
   const n = g.need - g.have, one = n === 1;
   if (g.kind === 'boss') return `A ${G.def.name} le quedaba ${n} de resistencia`;
   if (g.kind === 'combo') return `¡Te faltó llegar al combo ×${g.need}!`;
+  if (g.kind === 'trace') return '¡Te faltó calcar la figura!';
+  if (g.kind === 'orders') return `¡Te ${one ? 'faltó 1 pedido' : `faltaron ${n} pedidos`}! El de ahora: ${ORDER_TEXT[g.list[g.have].o](g.list[g.have]).toLowerCase()}`;
+  if (g.kind === 'tidy') return `¡Te faltó dejar ${g.max === 1 ? 'solo 1 casilla ocupada' : `${g.max} casillas ocupadas o menos`}!`;
   const what = g.kind === 'color' || g.kind === 'tab' ? NAMES[g.c][one ? 0 : 1] + (g.kind === 'tab' ? ' en la etiqueta' : '')
     : g.kind === 'peel' ? (one ? 'capa' : 'capas')
     : g.kind === 'old' ? (one ? 'pipo con diurex' : 'pipos con diurex') : g.kind === 'rescue' ? (one ? 'caja' : 'cajas')
     : g.kind === 'star' ? (one ? 'estrella' : 'estrellas') : g.kind === 'tape' ? (one ? 'pipo de diurex' : 'pipos de diurex')
     : g.kind === 'big' ? (one ? 'grandote' : 'grandotes') : g.kind === 'mom' ? (one ? 'mamá' : 'mamás')
     : g.kind === 'clip' ? (one ? 'broche' : 'broches') : g.kind === 'clean' ? (one ? 'marca' : 'marcas')
-    : g.kind === 'pure' ? (one ? 'línea pura' : 'líneas puras') : (one ? 'línea' : 'líneas');
+    : g.kind === 'pure' ? (one ? 'línea pura' : 'líneas puras') : g.kind === 'mail' ? (one ? 'carta' : 'cartas') : (one ? 'línea' : 'líneas');
   return `¡Te ${one ? 'faltó' : 'faltaron'} ${n} ${what}!`;
 }
 async function loseLevel(why) {
@@ -1606,8 +1710,12 @@ async function useErase(x, y) {
   busy = true; lab.before?.();
   G.last = { kind: 'eraser', snap: snapshot(G), gained: [] };
   spend('eraser'); toolOff(false);
-  erase(G, x, y);
-  stage.pop(x, y, 0, 9); sfx.rip(); haptic.snap();
+  const what = erase(G, x, y);
+  // On a stuck pipo it takes only the glue; on a Pipo Arrugado, one crease.
+  if (what === 'unglue') { stage.unglue(x, y, G.grid[y][x]); if (G.boss) bossUI('hurt'); }
+  else if (what === 'iron') stage.iron(x, y, G.grid[y][x]);
+  else stage.pop(x, y, 0, 9);
+  sfx.rip(); haptic.snap();
   waitUI(false); crowdUI();
   G.tray.forEach((t, k) => { if (t) stage.pieceDead(k, !fitsAnywhere(G.grid, t.shape)); });
   await wait(300);
@@ -1635,7 +1743,9 @@ async function usePeel(x, y) {
   spend('peeler'); toolOff(false);
   const cl = G.grid[y][x].clip, mate = cl && [x + cl[0], y + cl[1]];
   const { kind, now } = peelOne(G, x, y);
-  if (kind === 'tear') stage.tear(x, y, 0);
+  if (kind === 'unglue') { stage.unglue(x, y, now); if (G.boss) bossUI('hurt'); }
+  else if (kind === 'iron') stage.iron(x, y, now);
+  else if (kind === 'tear') stage.tear(x, y, 0);
   else if (kind === 'unstick') stage.tear(x, y, 0, now);
   else if (kind === 'layer') stage.peel(x, y, now, 0, 9);
   else if (kind === 'crate') stage.open(x, y, now, 0, 9);
@@ -1967,6 +2077,10 @@ function mechanics(def) {
   if (rows.includes('R')) k.add('torn');
   if ((def.sheet || []).join('').includes('c')) k.add('carbon');
   if ((def.sheet || []).join('').includes('n')) k.add('clean');
+  if ((def.sheet || []).join('').includes('g') || rows.includes('G')) k.add('glue');
+  if (rows.includes('U')) k.add('crumple');
+  if (def.tide) k.add('tide');
+  if (rows.includes('A')) k.add('mail');
   if (rows.includes('W')) k.add('gift');
   if (def.strips) k.add('strip');
   if (def.shape || rows.includes('_')) k.add('shape');
@@ -2009,7 +2123,7 @@ function cardArt(art, key, cells = CATALOG[key].art) {
   });
 }
 // A square of paper as the board draws it (stage.js): torn, closed, a stain, a seal, carbon paper or a print.
-const paperSvg = c => ({ torn: () => tornSvg(), shut: stampSvg, stain: () => stainSvg(),
+const paperSvg = c => ({ torn: () => tornSvg(), shut: stampSvg, stain: () => stainSvg(), glue: glueSvg, mailbox: mailboxSvg, trace: traceSvg,
   carbon: carbonSvg, print: () => printSvg(COLORS[c.c]) }[c.slot] || (() => ''))();
 // A boss presents itself as its own poster: no title on the bar, both its top corners peeled; the poster, of the bar's
 // color with a ridged edge, goes up to the card's top, its face big and a strip of diurex with its name stuck under it.
@@ -2037,7 +2151,7 @@ function showSettings() {
     if (taps < 8) return;
     devOn = !devOn; devOn ? localStorage.setItem(DEV, 1) : localStorage.removeItem(DEV); alive();
     if (devOn) loadLab();
-    if (!G) homeUI();
+    if (!G) homeUI(); else devBar();
     showSettings();
   };
   $('#set-tutorial').onclick = () => {
@@ -2076,18 +2190,21 @@ const devAt = () => Math.min(DEV_LEVELS.length - 1, Math.max(1, +localStorage.ge
 const devGo = n => { const at = DEV_LEVELS[n]; if (!at) return; localStorage.setItem(DEV_AT, n); tap(); lab.leave?.(); swapOrStart(() => startLevel(at.b, at.i, true)); };
 // Test mode in a level: one small «Lab» button in the bottom left corner. It opens the test sheet: level by level,
 // mechanic by mechanic, any level, a bot that asks which level to play, PipoLab's tools, the mechanics list, out.
+// Also at home (Mau, 10 dic 2026): there the window has only its level tab, to open a level from the list.
 function devBar() {
   let bar = $('#dev-bar');
-  if (!G?.dev) { bar?.remove(); lab.off?.(); return; }
+  if (!devOn) { bar?.remove(); lab.off?.(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'dev-bar'; bar.className = 'dev-bar';
     bar.innerHTML = '<button data-k="lab" aria-label="Pruebas">Lab</button>';
-    $('#game').append(bar);
+    document.body.append(bar);
     lab.bar?.(bar);
     // The Lab window has everything (levels, bots, tools, mechanics and failures).
-    bar.onclick = e => { if (e.target.closest('[data-k="lab"]') && G?.dev) { tap(); lab.panel?.(); } };
+    bar.onclick = e => { if (e.target.closest('[data-k="lab"]') && devOn) { tap(); lab.panel?.(); } };
   }
-  localStorage.setItem(DEV_AT, levelNumber(G.book, G.level));
+  if (G?.dev) localStorage.setItem(DEV_AT, levelNumber(G.book, G.level));
+  // The window, if it is open, shows the screen there is now.
+  lab.screen?.();
 }
 // Out of test mode: the test level is left (nothing of it was saved) and home is the real one again.
 function devOff() { lab.off?.(); devOn = false; localStorage.removeItem(DEV); alive(); $('#dev-bar')?.remove(); goHome(); }
@@ -2117,7 +2234,7 @@ const labApi = {
   cellAt: (cx, cy) => { const i = slots.findIndex(el => { const r = el.getBoundingClientRect(); return cx >= r.left && cx < r.right && cy >= r.top && cy < r.bottom; }); return i < 0 ? null : [i % N, Math.floor(i / N)]; },
   quick: on => { quick = on; stage.setQuick(on); },
   hint: (cells, c) => stage.target(cells, COLORS[c] || '#fff'),
-  modal, closeModal, tap, CATALOG, P, levelNumber: () => levelNumber(G.book, G.level),
+  modal, closeModal, tap, CATALOG, P, pipoEl, paperSvg, goalIcon, helpEl, levelNumber: () => levelNumber(G.book, G.level),
   // Test mode: to a level by its number; where this one sits among the levels and the mechanics; the mechanics list; out.
   go: n => devGo(n),
   nav() {
