@@ -21,6 +21,10 @@ export const SHAPES = {
   blob: ['__.....__', '_......._', E, E, E, E, E, '_......._', '__.....__'],
 };
 
+// Descubrir la lámina: the pictures a level can hide (def.picture), by the shape of the block of squares they fit best
+// (drawn from art.js PICTURE_ART over the squares marked 'l').
+export const PICTURES = { wide: ['fish', 'car', 'whale', 'rainbow'], tall: ['rocket', 'lighthouse', 'icecream', 'cactus'], square: ['flower', 'house', 'mushroom', 'cat'] };
+
 // The daily challenge's shapes, in turn.
 const DAILY = [['heart', 'Corazón'], ['star', 'Estrella'], ['mushroom', 'Hongo'], ['house', 'Casa'], ['tree', 'Árbol'], ['fish', 'Pez'], ['cat', 'Gato'], ['gem', 'Diamante'], ['mochi', 'Mochi']];
 
@@ -297,6 +301,128 @@ export const BOOKS = [
     // turn before; each line that peels a pipo he moved takes 1 off him. Resistance 7: Normal bot 60% (6: 80%, 8: 30%).
     boss: { intro: 'fan', kind: 'fan', costume: 'hero', name: 'Ventilador', color: '#7fb3d5', moves: 36, every: 3, spit: 1, phases: [[3, 1], [3, 1], [2, 2]],
       goals: [{ kind: 'boss', need: 7, by: 'blown' }], board: [E, E, E, E, E, '..r...b..', '.y..g...o', 'b.o.y.r.g', 'gr..b.yo.'] },
+  },
+  {
+    // Cuaderno 8 (Mau, 11 dic 2026): 70 Holo, 72 Pincel, 73 Pipo Espejo, 76 Descubrir la lámina, 79 Jefe Tinta. Mochi
+    // with a little rainbow on his head (Claude's pick, to review).
+    id: 'color', name: 'Un mundo de color', color: '#6c7bd6', paper: 'plain', costume: 'rainbow',
+    levels: [
+      // 70 · Holo: three on the board and more in the pieces; each adds 2 to every color goal its line holds (Normal 82%, Casual 34%).
+      { intro: 'holo', moves: 24, stickers: { holo: 0.15 }, goals: [{ kind: 'color', c: 'o', need: 16 }, { kind: 'color', c: 'b', need: 16 }],
+        board: [E, E, E, E, E, E, '.o.Jb..o.', 'bo.y.ob.J', 'o.b.Jg.yb'] },
+      // 71 · holo and painters: one color everywhere (Normal 66%, Casual 23%).
+      { moves: 30, stickers: { holo: 0.12, painter: 0.2 }, goals: [{ kind: 'color', c: 'g', need: 16 }, { kind: 'pure', need: 1 }],
+        board: [E, E, E, E, E, E, 'g..r.J.g.', '.gy.g.o.b', 'r.g.b.gJ.'] },
+      // 72 · the gift brings the Pincel: a line of one color (Normal 82%, Casual 42%).
+      { giftHelp: 'brush', moves: 30, goals: [{ kind: 'pure', need: 1 }, { kind: 'color', c: 'r', need: 12 }],
+        board: [E, E, E, E, E, E, 'r.rr.W.r.', 'rr.r.rr.b', '.y.rr.r.r'] },
+      // 73 · Pipo Espejo: two, with stars and arrows coming in the pieces (Normal 88%).
+      { intro: 'mirror', moves: 21, stickers: { star: 0.25, arrow: 0.15 }, goals: [{ kind: 'mirror', need: 2 }, { kind: 'color', c: 'b', need: 14 }],
+        board: [E, E, E, E, E, E, '..E....b.', 'b.y.g..E.', '.o.b.yb.r'] },
+      // 74 · mirrors and arrows (Normal 68%, Casual 11%).
+      { moves: 26, stickers: { arrow: 0.3, gum: 0.15 }, goals: [{ kind: 'mirror', need: 2 }, { kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, '....E....', '.E.....g.', 'g.yH.o..E', '.r.y.bV.o'] },
+      // 75 · holo and the Camaleón negro (Normal 88%, Casual 21%).
+      { moves: 28, stickers: { holo: 0.15 }, goals: [{ kind: 'color', c: 'y', need: 16 }, { kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, E, '.y.K..y..', 'yK.y.J.K.', 'y.y..yy.b'] },
+      // 76 · Descubrir la lámina: a fish under the bottom rows (Normal 78%, Casual 25%).
+      { intro: 'plate', picture: 'fish', moves: 27, goals: [{ kind: 'plate' }],
+        board: [E, E, E, E, E, E, '.r..b..g.', 'bo.yrb.g.', 'g.borby.y'], sheet: [E, E, E, E, E, E, E, 'llll.....', 'llll.....'] },
+      // 77 · the picture and a mirror: a whale, under a dome (Normal 75%, Casual 24%).
+      { picture: 'whale', moves: 25, stickers: { star: 0.3, holo: 0.12 }, goals: [{ kind: 'plate' }, { kind: 'mirror', need: 1 }],
+        board: [E, E, E, E, E, '.....bg..', '.E...yr.o', 'b..o.go.E', '.gy.r.yb.'], sheet: [E, E, E, E, E, E, E, '....lll..', '...lllll.'] },
+      // 78 · the picture, holo and painters: a little house, under a house's shape (Normal 77%, Casual 24%).
+      { picture: 'house', moves: 28, stickers: { holo: 0.12, painter: 0.15 }, goals: [{ kind: 'plate' }, { kind: 'color', c: 'g', need: 16 }],
+        board: [E, E, E, E, E, E, '.b.yJ.o..', 'g.r.og.b.', '.yo.bg.r.'], sheet: [E, E, E, E, E, '..l......', '.lll.....', '.lll.....', '.lll.....'] },
+    ],
+    // Jefe Tinta (Mau, 11 dic 2026): inks 2 pipos every 3 turns, then 3 every 3, then 3 every 2, marked the turn before;
+    // each ink wiped off takes 1 off him. He starts with two inked, so it is clear what he does. Resistance 12: Normal
+    // 76%, Casual 17%.
+    boss: { intro: 'tinta', kind: 'tinta', costume: 'hero', name: 'Tinta', color: '#5d5b88', moves: 34, every: 3, spit: 2, phases: [[3, 2], [3, 3], [2, 3]], stickers: { holo: 0.1 },
+      goals: [{ kind: 'boss', need: 12, by: 'blot' }], board: ['__.....__', '_......._', E, E, E, '..y...b..', 'g..I...o.', '_b.y..I._', '__.o.r.__'] },
+  },
+  {
+    // Todo se mueve (Mau's roadmap, 11 dic 2026): Prisa avanzada (80 de color, 81 en cadena, 82 con premio), Pipo
+    // Acordeón (83), Pipo Imán (86) and Jefe Sombra (89). Lime, Mochi with a magnet on his head.
+    id: 'move', name: 'Todo se mueve', color: '#8fb339', paper: 'plain', costume: 'magnet',
+    levels: [
+      // 80 · Prisa de color: each counts only with pieces of its color (Normal 81%, Casual 9%).
+      { intro: 'rushColor', moves: 26, goals: [{ kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, E, '.F..r..F.', 'g.b.Fy.o.', '.r.o..b.g'] },
+      // 81 · Prisa en cadena: three together; take the first one off before it starts the chain (Normal 75%, Casual 17%).
+      { intro: 'rushChain', moves: 15, goals: [{ kind: 'color', c: 'b', need: 18 }],
+        board: [E, E, E, E, E, E, '..NNN....', 'b.y..g.Nb', 'o.b.r.bN.'] },
+      // 82 · Prisa con premio: peel them in time for two more pieces each (Normal 79%, Casual 29%).
+      { intro: 'rushPrize', moves: 15, goals: [{ kind: 'color', c: 'r', need: 16 }],
+        board: [E, E, E, E, E, E, '.$...r.$.', 'r.o.$.b.r', '.y.r..g.o'] },
+      // 83 · Pipo Acordeón: two, one stretching up and one along its row (Normal 73%, Casual 6%).
+      { intro: 'accordion', moves: 22, goals: [{ kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, E, '..^....b.', 'g.y.o>...', '.b..r.y.g'] },
+      // 84 · accordions and a color: let them grow, each square counts (Normal 69%, Casual 14%).
+      { moves: 15, stickers: { painter: 0.15 }, goals: [{ kind: 'color', c: 'g', need: 21 }],
+        board: [E, E, E, E, E, E, '.^.....^.', 'g..y<...o', '.g.b..g.y'] },
+      // 85 · accordions and Prisas de color (Normal 74%, Casual 8%).
+      { moves: 28, goals: [{ kind: 'lines', need: 8 }],
+        board: [E, E, E, E, E, E, '..^..F...', 'F.y..b.>.', '.o.g.r..b'] },
+      // 86 · Pipo Imán: it pulls the pipos to it every 2 pieces (Normal 80%, Casual 10%).
+      { intro: 'magnet', moves: 24, goals: [{ kind: 'lines', need: 7 }],
+        board: [E, E, E, E, E, '.y.......', '....@....', 'b......g.', '.r..o..y.'] },
+      // 87 · magnets, gum and arrows (Normal 81%, Casual 35%).
+      { moves: 15, stickers: { gum: 0.15, arrow: 0.15 }, goals: [{ kind: 'color', c: 'y', need: 16 }],
+        board: [E, E, E, E, E, '..y...b..', '.@.....@.', 'y...o...y', '.b.y.r.o.'] },
+      // 88 · everything moves: magnets, an accordion and Prisas en cadena (Normal 73%, Casual 11%).
+      { moves: 29, goals: [{ kind: 'lines', need: 8 }],
+        board: [E, E, E, E, E, '.....y...', '..@...^..', 'NN..o..b.', '.r.y..g.o'] },
+    ],
+    // Jefe Sombra (Mau, 11 dic 2026): the turn before he warns; then he copies the shape of the piece just played, no
+    // color, as far from it as he can: every 4 pieces, then 3, then 2 and turned. Each of his pipos that goes takes 1 off him.
+    // Resistance 16: Normal 69%, Casual 17%.
+    boss: { intro: 'sombra', kind: 'sombra', costume: 'hero', name: 'Sombra', color: '#7a7299', moves: 26, every: 4, spit: 1, phases: [[4, 1], [3, 1], [2, 1]],
+      goals: [{ kind: 'boss', need: 16, by: 'shadow' }], board: [E, E, E, E, E, '...hh....', '.y...b.g.', 'b..o..r..', '.g.y.b..o'] },
+  },
+  {
+    // Recortar y doblar (Mau's roadmap, 11 dic 2026): Colección (90), Papel plegado (93), Papel perforado (96) and Jefe
+    // Nube (99). Mustard, Mochi with scissors on his head.
+    id: 'cut', name: 'Recortar y doblar', color: '#d4a72c', paper: 'plain', costume: 'scissors',
+    levels: [
+      // 90 · Colección: two reds and two blues in one move, three times (Normal 76%, Casual 36%).
+      { intro: 'set', moves: 24, goals: [{ kind: 'set', set: { r: 2, b: 2 }, need: 3 }],
+        board: [E, E, E, E, E, E, '.r..b..r.', 'b.r.y.b..', '.o.b.r.g.'] },
+      // 91 · three colors in a set (Normal 79%, Casual 12%).
+      { moves: 25, goals: [{ kind: 'set', set: { o: 2, g: 2, y: 1 }, need: 3 }],
+        board: [E, E, E, E, E, E, 'o..g..y..', '.g.o.y.go', 'g.o..o.y.'] },
+      // 92 · sets and a color (Normal 77%, Casual 22%).
+      { moves: 26, goals: [{ kind: 'set', set: { r: 2, b: 2 }, need: 2 }, { kind: 'color', c: 'y', need: 14 }],
+        board: [E, E, E, E, E, E, 'y.r..b.y.', '.b.yr..r.', 'r.y.b.y.b'] },
+      // 93 · Papel plegado: the right three columns are folded; three lines open them, with a gift inside (Normal 74%, Casual 6%).
+      { intro: 'fold', fold: 3, moves: 21, goals: [{ kind: 'lines', need: 7 }],
+        board: [E, E, E, E, '.......W.', E, '.y..b.r..', 'b.o..g.y.', '.r.g..b.o'],
+        sheet: ['......fff', '......fff', '......fff', '......fff', '......fff', '......fff', '......fff', '......fff', '......fff'] },
+      // 94 · a fold over the top rows, with pipos inside (Normal 75%, Casual 19%).
+      { fold: 4, moves: 14, goals: [{ kind: 'color', c: 'o', need: 16 }],
+        board: ['o..o..o..', '.o..o..o.', E, E, E, E, 'o.y..b.o.', '.g.o.r..b', 'b.o.g..o.'],
+        sheet: ['fffffffff', 'fffffffff', 'fffffffff'] },
+      // 95 · two folds and a set (Normal 71%, Casual 18%).
+      { fold: [2, 4], moves: 18, goals: [{ kind: 'set', set: { y: 2, g: 2 }, need: 3 }],
+        board: [E, E, E, E, E, E, '..y..g...', 'g.y.g..y.', '.y..g.y.g'],
+        sheet: ['fff......', 'fff......', 'fff......', '......fff', '......fff', '......fff'] },
+      // 96 · Papel perforado: fill row 6 and the bottom three rows go, taped pipos and all (Normal 79%, Casual 35%).
+      { intro: 'perf', perf: { k: 'row', i: 6, side: 1 }, moves: 14, goals: [{ kind: 'color', c: 'r', need: 22 }],
+        board: [E, E, E, E, E, '..r...b..', 'r.b..r...', 'OrD.rOy.r', 'rOy.Dr.Or'] },
+      // 97 · a perforated column on the left, crates and layers on it (Normal 66%, Casual 12%).
+      { perf: { k: 'col', i: 2, side: -1 }, moves: 20, goals: [{ kind: 'lines', need: 7 }, { kind: 'color', c: 'b', need: 12 }],
+        board: [E, E, E, 'bX.......', 'D.b......', '.bX..b...', 'Xb...r.b.', 'bD..g.o..', 'X.b.y..b.'] },
+      // 98 · fold on top, perforation below (Normal 73%, Casual 22%).
+      { fold: 3, perf: { k: 'row', i: 7, side: 1 }, moves: 16, goals: [{ kind: 'color', c: 'g', need: 24 }],
+        board: ['g.g.g.g.g', E, E, E, E, '..g...o..', '.y..g..b.', 'gO.Dg.Og.', 'Og.gOD.gO'],
+        sheet: ['fffffffff', 'fffffffff'] },
+    ],
+    // Jefe Nube (Mau, 11 dic 2026): the turn before he marks where; then a cloud (2×2, then 3×2 or 2×3, then 3×3) over
+    // where the player builds: nothing goes on its empty squares. A line or an arrow through it blows it away (each
+    // square hurts him); alone it goes in 4 pieces. One at a time.
+    // Resistance 14, 22 pieces: Normal 76%, Casual 37%.
+    boss: { intro: 'nube', kind: 'nube', costume: 'hero', name: 'Nube', color: '#9fb4d8', moves: 22, every: 4, spit: 1, phases: [[4, 1], [3, 1], [3, 1]], stickers: { arrow: 0.3 },
+      goals: [{ kind: 'boss', need: 14, by: 'cloud' }], board: [E, E, E, E, E, '..b...y..', 'y.o.b..g.', '.g.r..o.b', 'b..y.g..r'] },
   },
 ];
 

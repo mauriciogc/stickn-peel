@@ -5,7 +5,7 @@
 import { autoDetectRenderer, Container, Graphics, ColorMatrixFilter, Text } from '../vendor/pixi.min.mjs';
 import { N } from './engine.js';
 import { sfx } from './fx.js';
-import { CLIP, GOO, GOO_BACK, GOO_FRONT, GOO_STREAKS, GOO_SPOT, GOO_SPOT_STREAK, gooLike, crumpled, folds } from './art.js';
+import { CLIP, GOO, GOO_BACK, GOO_FRONT, GOO_STREAKS, GOO_SPOT, GOO_SPOT_STREAK, gooLike, crumpled, folds, PICTURE_ART } from './art.js';
 
 const game = document.getElementById('game'), canvas = document.getElementById('stage');
 const renderer = await autoDetectRenderer({ canvas, preference: 'webgl', backgroundAlpha: 0, antialias: devicePixelRatio < 2,
@@ -34,6 +34,8 @@ export const usePalette = p => { PAL = p; };
 const color = c => PAL[c] || c;
 // Camaleón negro: a soft ink black, not pure black, so it sits with the pastels (its face reads in white eyes).
 const BLACK = '#3a4150';
+// Pipo Espejo: silver, with a lighter edge once it copied. Jefe Tinta's ink: a deep ink blue (its face in white).
+const MIRROR = '#dde3eb', MIRROR_EDGE = '#c3ccd8', BLOT = '#4a4870', BLOT_DEEP = '#36345a';
 // a weighted t against b, like color-mix(in srgb, a t, b).
 function mix(a, b, t) {
   const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
@@ -155,12 +157,29 @@ function crumpledBlock(u, c, which) {
   for (const [p, t] of folds(u, 0.93 * u, which)) g.poly(p).fill(t > 0 ? mix(c, '#ffffff', 0.6) : mix(c, '#000000', t < -1 ? 0.74 : 0.84));
   return g;
 }
+// Pipo Espejo: two bands of light across it, a wide one and a thin one, still (no shine going round: Mau's rule).
+function reflection(u) {
+  const ct = new Container(), clip = new Graphics().roundRect(0, 0, u, 0.93 * u, 0.2 * u).fill('#fff'), g = new Graphics();
+  g.poly([0.12 * u, -0.1 * u, 0.42 * u, -0.1 * u, -0.1 * u, 0.42 * u, -0.1 * u, 0.12 * u]).fill({ color: '#ffffff', alpha: 0.75 });
+  g.poly([0.52 * u, -0.1 * u, 0.6 * u, -0.1 * u, -0.1 * u, 0.6 * u, -0.1 * u, 0.52 * u]).fill({ color: '#ffffff', alpha: 0.75 });
+  g.poly([1.1 * u, 0.56 * u, 1.1 * u, 0.7 * u, 0.66 * u, 1.1 * u, 0.52 * u, 1.1 * u]).fill({ color: MIRROR_EDGE, alpha: 0.8 });
+  ct.addChild(clip, g); g.mask = clip;
+  return ct;
+}
+// Ink over a pipo: a deeper band along its top with drips hanging from it, a little different on each square (v).
+function inkDrips(u, v = 0) {
+  const g = new Graphics(), drips = [[0.2, 0.3], [0.5, 0.42], [0.78, 0.24], [0.36, 0.2]].map(([x, h], k) => [(x + (k === v ? 0.06 : 0)) * u, h * u]);
+  box(g, 0, 0, u, 0.2 * u, [[0.2 * u, 0.2 * u], [0.2 * u, 0.2 * u], [0, 0], [0, 0]]).fill(BLOT_DEEP);
+  for (const [x, h] of drips) g.roundRect(x - 0.05 * u, 0.1 * u, 0.1 * u, h, 0.05 * u).fill(BLOT_DEEP).circle(x, 0.1 * u + h, 0.065 * u).fill(BLOT_DEEP);
+  g.circle(0.84 * u, 0.12 * u, 0.04 * u).fill({ color: '#ffffff', alpha: 0.35 });
+  return g;
+}
 // ---------- The pipo ----------
 const alive = new Set();
 let crowded = false;
 class Pipo {
   constructor(cell, u, at = 0) {
-    this.cell = cell; this.u = u; this.v = (at * 7 + (at >> 2)) % 4; this.obj = !!(cell.crate || cell.blob || cell.strip);
+    this.cell = cell; this.u = u; this.v = (at * 7 + (at >> 2)) % 4; this.obj = !!(cell.crate || cell.blob || cell.strip || cell.fold);
     this.root = new Container(); this.root.pivot.set(u / 2, u * 0.9);
     this.bx = this.by = 0; this.lx = this.ly = this.tx = this.ty = 0;
     this.m = null; this.rest = REST; this.phase = Math.random() * 9000; this.wow = this.will = this.happy = this.scared = false;
@@ -169,9 +188,9 @@ class Pipo {
   }
   build() {
     const { u, cell, root } = this;
-    if (this.obj) { root.addChild(cell.blob ? blob(u) : cell.strip ? maskTape(u, cell) : crate(u)); return; }
+    if (this.obj) { root.addChild(cell.blob ? blob(u) : cell.strip ? maskTape(u, cell) : cell.fold ? bellows() : crate(u)); return; }
     const c = this.color = cell.tint ? cell.tint : cell.rainbow ? RAINBOW[5] : cell.old ? mix(color(cell.shade), '#b9bfca', 0.4) : cell.tape ? mix(color(cell.c), '#f6f2e8', 0.55)
-      : cell.baby ? mix(color(cell.c), '#ffffff', 0.55) : cell.black ? BLACK : cell.mail ? MAIL : color(cell.c);
+      : cell.baby ? mix(color(cell.c), '#ffffff', 0.55) : cell.black ? BLACK : cell.mail ? MAIL : cell.mirror ? MIRROR : cell.blot ? BLOT : cell.shadow ? SHADOW : color(cell.c);
     // Layered: the deeper sticker peeks out further.
     this.unders = (cell.layers || []).map((lc, k) => {
       const ct = new Container(), g = block(new Graphics(), u, color(lc));
@@ -188,6 +207,10 @@ class Pipo {
     body.addChild(cell.tape ? new Graphics().poly(TORN.flatMap(([x, y]) => [x * u, y * u])).fill({ color: c, alpha: 0.92 })
       : cell.rainbow ? rainbow(u) : cell.die ? embroidered(u, c) : cell.crease ? crumpledBlock(u, c, cell.crease) : block(new Graphics(), u, c));
     if (cell.gift) body.addChild(ribbon(u, cell.c));
+    // Pipo Espejo: a still reflection across it; copied, a thin silver edge stays. Inked: drips run down from its top.
+    if (cell.mirror) body.addChild(reflection(u));
+    if (cell.mirrored) body.addChild(new Graphics().roundRect(0.04 * u, 0.04 * u, 0.92 * u, 0.85 * u, 0.17 * u).stroke({ width: 0.075 * u, color: MIRROR_EDGE }));
+    if (cell.blot) body.addChild(inkDrips(u, this.v));
     // Crowded board: they sweat.
     this.sweat = new Graphics().circle(0.07 * u, 0.13 * u, 0.11 * u).fill('#8fd3f5').poly([0.07 * u, -0.06 * u, -0.035 * u, 0.09 * u, 0.175 * u, 0.09 * u]).fill('#8fd3f5');
     this.sweat.visible = crowded; body.addChild(this.sweat);
@@ -207,6 +230,7 @@ class Pipo {
       if (cell.star) this.shineAt = performance.now() + rnd(9000, 15000);
       const ct = new Container(); ct.addChild(clip, this.band); this.band.mask = clip; body.addChild(ct);
     }
+    if (cell.acc) { this.ext = accBody(u, c, cell); body.addChild(this.ext); }
     root.addChild(body); this.body = body;
     this.glints = [];
     const glint = (k = 0.22) => { const g = new Graphics().poly(pts(-k / 2 * u, -k / 2 * u, k * u, k * u, GLINT)).fill('#fff'); g.position.set(0.81 * u, 0.17 * u); g.ph = 0; root.addChild(g); this.glints.push(g); };
@@ -219,15 +243,17 @@ class Pipo {
     }
     this.eyes = [0, 1].map(() => { const e = new Container(); e.white = new Graphics(); e.pupil = new Graphics(); e.addChild(e.white, e.pupil); root.addChild(e); return e; });
     this.mouth = new Graphics(); root.addChild(this.mouth);
-    if (cell.holo) glint();
     if (cell.gum) { this.bub = new Graphics().circle(0, 0, 0.17 * u).fill('#f7a9cc'); this.bub.position.set(0.5 * u, 0.75 * u); root.addChild(this.bub); }
     this.lids = [0, 1].map(() => { const g = new Graphics(); root.addChild(g); return g; });
+    // (Its twinkle goes over the lids.)
+    if (cell.holo) glint();
     if (cell.glue) { this.glueF = goo(u, true, this.v); root.addChild(this.glueF); }
     if (cell.baby) root.addChild(pacifier(u, color(cell.c)));
     if (cell.mom != null) root.addChild(bow(u, color(cell.c)));
     if (cell.painter) root.addChild(beret(u));
     if (cell.arrow) root.addChild(arrow(u, cell.arrow, c));
-    if (cell.rush) root.addChild(rushTag(u, cell.rush, c));
+    if (cell.rush) root.addChild(rushTag(u, cell.rush, c, cell));
+    if (cell.magnet != null) root.addChild(magnetTag(u));
     if (cell.asleep) root.addChild(zzz(u));
     if (cell.marked) root.addChild(rubMark(u));
     if (cell.mail) root.addChild(postCap(u), letter(u));
@@ -256,7 +282,7 @@ class Pipo {
         e.position.set(i ? u - 0.13 * u - 0.15 * u : 0.13 * u + 0.15 * u, 0.44 * u); e.white.clear(); e.pupil.clear(); e.arc = true;
         half(e.white, 0, 0, 0.1 * u, 0.08 * u, true).stroke({ width: sw, color: PUPIL, cap: 'round' });
       });
-      this.lids.forEach(g => g.clear());
+      this.lids.forEach((g, i) => { g.clear(); this.eyes[i].mask = null; });
       this.mouth.clear().ellipse(0.5 * u, 0.72 * u, 0.045 * u, 0.055 * u).fill(PUPIL);
       return;
     }
@@ -276,13 +302,16 @@ class Pipo {
       e.pupil.scale.set(this.scared || this.cell.marked ? 0.55 : 1);
     });
     this.lids.forEach((g, i) => {
-      g.clear();
+      g.clear(); this.eyes[i].mask = null;
       if (f !== 'f-angry' && f !== 'f-sleepy') return;
       const h = (f === 'f-sleepy' ? 0.18 : 0.16) * u, top = (f === 'f-sleepy' ? 0.26 : 0.22) * u;
-      g.rect(-0.17 * u, -h / 2, 0.34 * u, h).fill(this.color);
       g.position.set(i ? u - 0.11 * u - 0.17 * u : 0.11 * u + 0.17 * u, top + h / 2); g.angle = f === 'f-angry' ? (i ? -16 : 16) : 0;
+      // On a holo the lid is not painted (it would cover the band of light): it is a mask that cuts the top of its eye
+      // off. Only there, since every mask costs the iPhone a draw call of its own.
+      if (this.band && !this.cell.star) { g.rect(-0.3 * u, h / 2, 0.6 * u, 0.6 * u).fill('#fff'); this.eyes[i].mask = g; }
+      else g.rect(-0.17 * u, -h / 2, 0.34 * u, h).fill(this.color);
     });
-    const m = this.mouth.clear(), sw = 0.035 * u, ink = this.cell.black ? '#ffffff' : PUPIL;
+    const m = this.mouth.clear(), sw = 0.035 * u, ink = this.cell.black || this.cell.blot ? '#ffffff' : PUPIL;
     if (this.cell.gum || this.cell.baby) return;
     const grin = () => box(m, 0.41 * u, 0.66 * u, 0.18 * u, 0.13 * u, [[0.054 * u, 0.039 * u], [0.054 * u, 0.039 * u], [0.09 * u, 0.065 * u], [0.09 * u, 0.065 * u]]).fill(ink);
     const ring = () => m.ellipse(0.5 * u, 0.73 * u, 0.06 * u - sw / 2, 0.06 * u - sw / 2).stroke({ width: sw, color: ink });
@@ -425,7 +454,7 @@ function crate(u) {
 // A round white badge on its top right corner (arrows, rush), over a hard shadow in the pipo's own deep tone, so it reads
 // on the white board and on the pipo. Returns it and its center.
 function badge(u, c, left = false) {
-  const d = 0.44 * u, cx = (left ? 0.14 : 0.86) * u, cy = 0.12 * u;
+  const d = 0.44 * u, cx = (left === 'bottom' ? 0.5 : left ? 0.14 : 0.86) * u, cy = (left === 'bottom' ? 0.74 : 0.12) * u;
   const g = new Graphics().circle(cx, cy + 0.06 * u, d / 2).fill(mix(c, '#2b3140', 0.55)).circle(cx, cy, d / 2).fill('#ffffff');
   return { g, cx, cy, d };
 }
@@ -517,19 +546,79 @@ function seal(g, cx, cy, r, waves = false, alpha = 1, color = INK) {
 }
 // Rush: its count in the badge; the number turns red when it is about to run out.
 const HOT = '#d96262'; // --hot in game.css
+const MAG = '#e3576c', SHADOW = '#9e97ba', MAG_BODY = '#565d6e', MAG_SHADE = '#3f4553', MAG_BAR = '#dde1e7', FIELD = '#9fb0c2'; // Pipo Imán's horseshoe; Jefe Sombra's pipos
 // Dormilón: two small z's in its top right corner (inside it: white on the board's grey would get lost), still (they do not float: nothing moves on its own).
 function zzz(u) {
   const g = new Graphics(), z = (x, y, k) => g.moveTo(x, y).lineTo(x + k, y).lineTo(x, y + k).lineTo(x + k, y + k);
   z(0.56 * u, 0.15 * u, 0.12 * u); z(0.76 * u, 0.07 * u, 0.1 * u);
   return g.stroke({ width: 0.05 * u, color: '#ffffff', cap: 'round', join: 'round' });
 }
-function rushTag(u, n, c) {
-  const low = n <= 2, { g, cx, cy, d } = badge(u, c);
-  const t = new Text({ text: String(n), style: { fontFamily: 'Baloo 2', fontWeight: '800', fontSize: Math.max(8, Math.round(0.62 * d)), fill: low ? HOT : FG },
+// Prisa avanzada (cell: rushc, rushChain, rushPrize): de color, a thick ring of its color round the badge; con premio,
+// a gold one; en cadena, a ring of beads, like a little chain round it.
+// Prisa (Mau, 11 dic 2026): its count at its bottom middle, held up by its two little hands.
+function rushTag(u, n, c, cell = {}) {
+  const low = n <= 2, { g, cx, cy, d } = badge(u, c, 'bottom'), r = d / 2;
+  // Each kind its own badge (Mau: with the rings they all looked alike). De color: filled with a deep tone of its color,
+  // a drop of paint on top, white number. Con premio: gold inside a white ring (it reads on a yellow pipo too), a
+  // sparkle, dark number. En cadena: grey links out of both sides, in front of the hands that hold it.
+  if (cell.rushc) { const f = mix(c, '#000000', 0.62); g.circle(cx, cy, r).fill(f).circle(cx, cy - r * 0.95, r * 0.32).fill(f).poly([cx - r * 0.28, cy - r * 1.05, cx, cy - r * 1.6, cx + r * 0.28, cy - r * 1.05]).fill(f); }
+  if (cell.rushPrize) g.circle(cx, cy, r * 0.8).fill(GOLD).poly(pts(cx + r * 0.45, cy - r * 1.15, r * 0.7, r * 0.7, GLINT)).fill('#ffffff');
+  const t = new Text({ text: String(n), style: { fontFamily: 'Baloo 2', fontWeight: '800', fontSize: Math.max(9, Math.round(0.8 * d)), fill: cell.rushc ? '#ffffff' : low ? HOT : FG },
     resolution: Math.min(devicePixelRatio || 1, 3) });
-  t.anchor.set(0.5); t.position.set(cx, cy + 0.04 * d); g.addChild(t);
+  t.anchor.set(0.5); t.position.set(cx, cy + 0.05 * d); g.addChild(t);
+  const hands = new Graphics();
+  for (const s of [-1, 1]) hands.ellipse(cx + s * d * 0.5, cy + 0.03 * u, 0.085 * u, 0.07 * u).fill(mix(c, '#000000', 0.86)).ellipse(cx + s * d * 0.5, cy, 0.085 * u, 0.07 * u).fill(c);
+  g.addChild(hands);
+  if (cell.rushChain) {
+    const links = new Graphics();
+    for (const s of [-1, 1]) links.ellipse(cx + s * r * 1.25, cy, r * 0.42, r * 0.26).stroke({ width: 0.05 * u, color: MAG_BODY }).ellipse(cx + s * r * 1.85, cy, r * 0.42, r * 0.26).stroke({ width: 0.05 * u, color: MAG_BODY });
+    g.addChild(links);
+  }
   return g;
 }
+// Pipo Imán: its four magnets.
+function magnetTag(u) {
+  // (Mau's picture: a magnet on each of its sides, dark grey, sticking out a little, with a light bar on its outer face.)
+  const g = new Graphics(), w = 0.36 * u, t = 0.19 * u, o = 0.06 * u, r = 0.06 * u;
+  for (const [x, y, across] of [[u / 2, -o + t / 2, true], [u / 2, 0.93 * u + o - t / 2, true], [-o + t / 2, 0.465 * u, false], [u + o - t / 2, 0.465 * u, false]]) {
+    const [W, H] = across ? [w, t] : [t, w], out = across ? (y < u / 2 ? -1 : 1) : (x < u / 2 ? -1 : 1);
+    g.roundRect(x - W / 2, y - H / 2 + 0.03 * u, W, H, r).fill(MAG_SHADE).roundRect(x - W / 2, y - H / 2, W, H, r).fill(MAG_BODY);
+    if (across) g.roundRect(x - W * 0.36, y + out * H * 0.12 - H * 0.2, W * 0.72, H * 0.4, H * 0.2).fill(MAG_BAR);
+    else g.roundRect(x + out * W * 0.12 - W * 0.2, y - H * 0.36, W * 0.4, H * 0.72, W * 0.2).fill(MAG_BAR);
+  }
+  return g;
+}
+// Pipo Acordeón (Mau's picture): drawn as if it grew to the right and turned to its way. Its pleats: dark and light
+// bands with little V's of its color along the top and bottom edges, like folded paper; the end cap a rounded bar.
+const ACC_ANGLE = ([dx, dy]) => dx > 0 ? 0 : dx < 0 ? 180 : dy > 0 ? 90 : -90;
+function turned(u, angle) { const ct = new Container(); ct.pivot.set(u / 2, u / 2); ct.position.set(u / 2, u / 2); ct.angle = angle; return ct; }
+function pleatRun(g, u, c, x0, x1, n, h = 0.93 * u) {
+  const dark = mix(c, '#000000', 0.8), light = mix(c, '#ffffff', 0.72), p = (x1 - x0) / n, v = 0.09 * u;
+  for (let k = 0; k < n; k++) {
+    const a = x0 + k * p;
+    g.rect(a, 0, p * 0.45, h).fill(dark).rect(a + p * 0.45, 0, p * 0.55, h).fill(light);
+    g.poly([a, 0, a + p * 0.45, 0, a + p * 0.45, v]).fill(c).poly([a, h, a + p * 0.45, h, a + p * 0.45, h - v]).fill(c);
+  }
+  return g;
+}
+const cap = (g, u, c, x, h = 0.93 * u) => g.roundRect(x, -0.03 * u, 0.13 * u, h + 0.05 * u, 0.06 * u).fill(mix(c, '#000000', 0.86));
+// The whole accordion, drawn by its face (len: its squares) as one piece: its body runs on from the face over the gaps,
+// pleated, to the end cap; alone, one fold and the cap on the side it grows. Drawn growing to the right, then turned
+// (or mirrored, so its shade stays below) to its way. ext: what stretches when it grows.
+function accBody(u, c, cell) {
+  const len = cell.len || 1, [dx, dy] = cell.acc, across = !!dx, h = across ? 0.93 * u : u, L = (len - 1) * (U + GAP) + u, g = new Graphics();
+  if (len > 1) {
+    if (across) g.rect(0.6 * u, h, L - 0.7 * u, 0.07 * u).fill(mix(c, '#000000', 0.89));
+    g.rect(0.6 * u, 0, L - 0.66 * u, h).fill(c);
+    pleatRun(g, u, c, 0.95 * u, L - 0.12 * u, Math.max(2, Math.round((L - 1.05 * u) / (0.3 * u))), h);
+  } else pleatRun(g, u, c, 0.7 * u, 0.9 * u, 1, h);
+  cap(g, u, c, L - 0.13 * u, h);
+  const ct = new Container(); ct.addChild(g); ct.pivot.set(u / 2, u / 2); ct.position.set(u / 2, u / 2);
+  if (dx < 0) ct.scale.x = -1; else if (dy) ct.angle = dy > 0 ? 90 : -90;
+  return ct;
+}
+// Its bellows' squares: the face draws them.
+function bellows() { return new Container(); }
 // Painter: a dark beret, a little crooked, with its stalk.
 // The Pipo Cartero's cap: a navy crown with a short peak and a little gold badge.
 function postCap(u) {
@@ -618,11 +707,22 @@ function rainbow(u) {
 
 // ---------- Scene ----------
 const root = new Container();
-const boardL = new Container(), boardBg = new Graphics(), slotsG = new Graphics(), tapeG = new Graphics(), pipoL = new Container(), popL = new Container(), lightL = new Container();
+// willZone: Papel perforado's box that a hovering piece would tear off (preview), drawn gold.
+let willZone = null;
+const boardL = new Container(), boardBg = new Graphics(), slotsG = new Graphics(), snipG = new Graphics(), tapeG = new Graphics(), pipoL = new Container(), popL = new Container(), lightL = new Container();
 // lightL: an arrow's streak, over the pipos it takes as they go.
 // markG: a mark of the paper under a pipo, small in its bottom left corner, so it shows with the pipo on it.
 const markG = new Graphics();
-boardL.addChild(boardBg, slotsG, pipoL, markG, tapeG, popL, lightL);
+// plateL: Descubrir la lámina's picture, over the slots and under the pipos, masked to the squares already shown.
+const plateL = new Container(), plateG = new Graphics(), plateMask = new Graphics();
+plateL.addChild(plateG, plateMask); plateG.mask = plateMask;
+// foldL: the count and hint on each fold of Papel plegado; cloudG: Jefe Nube's cloud, over the pipos.
+const foldL = new Container(), cloudG = new Graphics();
+let cloudAt = null; // Jefe Nube's cloud squares (setCloud)
+// aimL: what the board's turn will do next (a boss's aim, a magnet, an accordion), each its own drawing so it can
+// shrink away with its square when the level changes (aimK).
+const aimL = new Container(), aimK = new Float32Array(N * N).fill(1);
+boardL.addChild(boardBg, slotsG, foldL, plateL, pipoL, snipG, markG, aimL, cloudG, tapeG, popL, lightL);
 // Pipos drawn in reading order: a sticker peeking from under one (down and right) always goes under its neighbors there.
 pipoL.sortableChildren = true;
 const trayL = new Container(), trayBg = new Graphics(), piecesL = new Container(), bridgeG = new Graphics();
@@ -670,6 +770,7 @@ function drawBoardBg() {
   if (sheet > 0) boardBg.roundRect(0, 6, B.w, B.h, 20).fill({ color: '#000000', alpha: 0.06 * sheet }).roundRect(0, 0, B.w, B.h, 20).fill({ color: '#ffffff', alpha: sheet });
   drawCorners();
   drawSlots(performance.now());
+  drawPlate(); foldTags(); drawCloud(cloudAt);
 }
 // The board is a sheet stuck down with a strip of clear tape across each corner (the logo's tape: torn, zigzag ends), and
 // one more in the middle of its bottom edge that holds the tray too. A shaped board has no sheet, so no corner tape; the
@@ -698,7 +799,7 @@ function drawCorners() {
 const ghost = new Map(), will = new Set(), waiting = new Set();
 let rollAt = -1;
 // Ahead of time: where a growing strip goes next (tide, like the roll's square) and where Pegamento glues (glueAim).
-let tideAt = new Set(), glueAim = new Set(), windAim = [];
+let tideAt = new Set(), glueAim = new Set(), windAim = [], inkAim = new Set(), growAt = new Map(), pullAim = [], cloudAim = [];
 let targets = [], targetColor = '#fff';
 // Calcar's figure: is (x, y) one of its squares; its squares and the gaps between them, filled in one color.
 const inFig = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !!paperAt[y * N + x]?.trace;
@@ -713,15 +814,21 @@ function figure(g, fill, alpha = 1) {
   }
 }
 function drawSlots(now) {
-  slotsG.clear();
+  slotsG.clear(); snipG.clear();
   const pulse = targets.length && !calm() ? (k => k < 0.52 ? 0 : k < 0.64 ? (k - 0.52) / 0.12 : 1 - (k - 0.64) / 0.36)((now % 2800) / 2800) : 1;
   // A full line waiting for the next piece: a gold band behind it, over the gaps, so it reads around its pipos.
   for (const i of waiting) if (grow[i]) tile(slotsG, i, GAP / 2 + 2, grow[i], 0.24).fill(mix(GOLD, '#ffffff', 0.75));
+  // Papel perforado about to tear: one gold band over all that would go, its gaps and the board's edge too.
+  if (willZone) {
+    const [x0, y0, x1, y1] = willZone, e = sx(0), X0 = x0 ? sx(x0) - GAP / 2 - 2 : sx(0) - e, Y0 = y0 ? sx(y0) - GAP / 2 - 2 : sx(0) - e;
+    const X1 = x1 < N - 1 ? sx(x1) + U + GAP / 2 + 2 : sx(N - 1) + U + e, Y1 = y1 < N - 1 ? sx(y1) + U + GAP / 2 + 2 : sx(N - 1) + U + e;
+    slotsG.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 0.24 * U).fill(mix(GOLD, '#ffffff', 0.75));
+  }
   for (let i = 0; i < N * N; i++) {
     if (!grow[i]) continue;
     const c = will.has(i) || waiting.has(i) ? mix(GOLD, '#ffffff', 0.45) : ghost.has(i) ? mix(ghost.get(i), SLOT, 0.4)
       : targets.includes(i) ? mix(mix(targetColor, '#ffffff', 0.35), SLOT, EASE.inOut(pulse)) : i === rollAt || tideAt.has(i) ? mix(YTAPE.color, SLOT, 0.55)
-      : glueAim.has(i) ? mix(GLUE, SLOT, 0.4) : SLOT;
+      : glueAim.has(i) ? mix(GLUE, SLOT, 0.4) : growAt.has(i) ? mix(growAt.get(i).c, SLOT, 0.4) : SLOT;
     tile(slotsG, i, 0, grow[i], 0.2).fill(c);
     if (paperAt[i] || heal.has(i)) paperSlot(i, paperAt[i] || {});
   }
@@ -763,6 +870,7 @@ function drawSlots(now) {
   }
   // Pegamento's next squares: a drop of glue in the middle (over a pipo it hangs from its top edge, drawn with the marks).
   for (const i of glueAim) if (grow[i] && !views[i]) slotsG.circle(sx(i % N) + U / 2, sx(Math.floor(i / N)) + U / 2, 0.14 * U * grow[i]).fill(GLUE_DROP);
+  drawPlateMask();
 }
 // The paper under the board, square by square (setPaper): torn, shut, carbon and its marks.
 const paperAt = Array(N * N).fill(null);
@@ -787,7 +895,28 @@ function paperSlot(i, p) {
   if (!k) return;
   if (p.torn || heal.has(i)) return torn(slotsG, x0, y0, s, heal.get(i) ?? 1);
   if (p.trace) return;
+  // A square of the hidden picture: a lilac foil until it is shown (then the picture's layer shows through).
+  if (p.plate) return p.shown ? null : plateCover(slotsG, x0, y0, s);
   if (p.mailbox) return mailbox(slotsG, x0, y0, s);
+  // Papel plegado: folded paper, a little bigger than its square so a fold reads as one sheet, with a soft edge below.
+  // Papel enrollado: its sheet is drawn whole (foldTags).
+  if (p.fold) return;
+  // Papel perforado: its line's squares are dotted all over with tiny holes, so it reads as the one to fill.
+  if (p.perf) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) slotsG.circle(x0 + (a + 0.5 + (b % 2) * 0.5 - 0.25) * s / 4, y0 + (b + 0.5) * s / 4, 0.035 * s).fill(PERF_DOT);
+  // A row of little holes along the edge where it tears, and scissors at both ends of it, cutting along (over the pipos).
+  if (p.perf) {
+    if (p.ends) {
+      const [dx, dy] = p.perf, e = p.ends, along = dx ? [0, e] : [e, 0];
+      const cx = dx ? x0 + (dx > 0 ? s + GAP / 2 : -GAP / 2) : x0 + (e > 0 ? s + 3 : -3);
+      const cy = dy ? y0 + (dy > 0 ? s + GAP / 2 : -GAP / 2) : y0 + (e > 0 ? s + 3 : -3);
+      scissors(snipG, cx, cy, -along[0], -along[1], 0.3 * U * k);
+    }
+    const [dx, dy] = p.perf, n = 5;
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, px = dx ? x0 + (dx > 0 ? s + GAP / 2 : -GAP / 2) : x0 + t * s, py = dy ? y0 + (dy > 0 ? s + GAP / 2 : -GAP / 2) : y0 + t * s;
+      slotsG.circle(px, py, 0.045 * s).fill(PERF);
+    }
+  }
   if (p.glue) glueSpot(slotsG, x0, y0, s);
   // Closed: grey, striped and stitched like the Bordado, so the two read as one thing.
   if (p.shut) return shut(slotsG, x0, y0, s);
@@ -797,7 +926,94 @@ function paperSlot(i, p) {
   if (p.mark === 'stain') return stainMark(slotsG, x0, y0, s, i);
   if (p.mark) mark(slotsG, p, x0 + s / 2, y0 + s / 2, 0.36 * s);
 }
-// Calcar: the figure tinted, with dashes along its outline (only the sides that border a square outside it).
+// Scissors at (cx, cy), their blades pointing along (ax, ay), about r long each way: two round handles behind, two blades.
+function scissors(g, cx, cy, ax, ay, r) {
+  const at = (f, o) => [cx + ax * f * r - ay * o * r, cy + ay * f * r + ax * o * r];
+  for (const o of [-1, 1]) {
+    g.poly([...at(0.1, 0), ...at(1.1, o * 0.06), ...at(0.95, o * 0.2), ...at(0, o * 0.12)]).fill(SCISSOR);
+    g.circle(...at(-0.55, o * 0.34), 0.26 * r).stroke({ color: SCISSOR_H, width: 0.13 * r });
+    g.poly([...at(0.05, 0), ...at(-0.35, o * 0.3), ...at(-0.45, o * 0.18)]).fill(SCISSOR_H);
+  }
+  g.circle(cx, cy, 0.08 * r).fill('#ffffff');
+}
+const SCISSOR = '#8d96a6', SCISSOR_H = '#e07a8a';
+// Descubrir la lámina, a square still hidden: lilac foil with light stripes and a little sparkle in its corner.
+const FOIL = '#d9d3ea', FOIL_LINE = '#ebe7f4', FOIL_EDGE = '#c4bcdc';
+const FOLD = '#e8dfcb', FOLD_EDGE = '#c9bea4', ROLL = '#f5eedf', ROLL_SHINE = '#fffaf0', FOLD_TAG = '#b8a98c', PERF = '#9aa3b2', PERF_DOT = '#cdd2db', CLOUD = '#eef3fb', CLOUD_EDGE = '#c6d4ec';
+function plateCover(g, x, y, s) {
+  g.roundRect(x, y, s, s, 0.2 * s).fill(FOIL_EDGE).roundRect(x, y, s, 0.93 * s, 0.2 * s).fill(FOIL);
+  stripes(g, x, y, s, FOIL_LINE);
+  g.poly(pts(x + 0.6 * s, y + 0.08 * s, 0.3 * s, 0.3 * s, GLINT)).fill('#ffffff');
+}
+// The hidden picture (def.picture): drawn once over the whole block of its squares, gaps too, so the shown squares read
+// as one picture; plateMask cuts it to the shown ones (each a little bigger than its square, so neighbors join).
+// Each drawing (art.js PICTURE_ART) is made in a box of its own (W × H) and fits inside the block; its background fills
+// all of the block.
+let picture = null, plateShow = new Map(), plateTw = new Map();
+export function setPicture(name) { if (name === picture) return; picture = name; drawPlate(); }
+// The block of the picture's squares, in board pixels.
+function plateBox() {
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  paperAt.forEach((p, i) => { if (!p?.plate) return; const x = i % N, y = Math.floor(i / N); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  return x1 < 0 ? null : { x: sx(x0), y: sx(y0), w: sx(x1) + U - sx(x0), h: sx(y1) + U - sx(y0) };
+}
+function drawPlate() {
+  plateG.clear();
+  const b = plateBox(), P = PICTURE_ART[picture];
+  if (b && P) {
+    plateG.roundRect(b.x, b.y, b.w, b.h, 0.2 * U).fill(P.bg);
+    const k = Math.min(b.w / P.W, b.h / P.H) * 0.94, ox = b.x + (b.w - P.W * k) / 2, oy = b.y + (b.h - P.H * k) / 2;
+    const X = v => ox + v * k, Y = v => oy + v * k;
+    for (const [t, ...a] of P.shapes) {
+      const c = a.pop();
+      if (t === 'e') plateG.ellipse(X(a[0]), Y(a[1]), a[2] * k, a[3] * k);
+      else if (t === 'c') plateG.circle(X(a[0]), Y(a[1]), a[2] * k);
+      else if (t === 'r') plateG.roundRect(X(a[0]), Y(a[1]), a[2] * k, a[3] * k, a[4] * k);
+      else plateG.poly(a[0].map((v, j) => j % 2 ? Y(v) : X(v)));
+      plateG.fill(c);
+    }
+  }
+  drawPlateMask();
+}
+function drawPlateMask() {
+  plateMask.clear();
+  let any = false;
+  paperAt.forEach((p, i) => {
+    if (!p?.plate || !p.shown || !grow[i]) return;
+    const k = (plateShow.get(i) ?? 1) * markK[i] * grow[i];
+    if (k <= 0) return;
+    tile(plateMask, i, GAP / 2 + 0.5, k, 0.2).fill('#ffffff'); any = true;
+  });
+  plateL.visible = any;
+}
+// Shown: its square of the picture opens from the middle, with a few bits of the foil.
+function reveal(i) {
+  if (calm()) return;
+  if (plateTw.has(i)) tweens.delete(plateTw.get(i));
+  plateShow.set(i, 0);
+  plateTw.set(i, tween(420, k => { plateShow.set(i, k); drawPlateMask(); }, { ease: EASE.spring, done: () => { plateShow.delete(i); plateTw.delete(i); drawPlateMask(); } }));
+  const c = center(i % N, Math.floor(i / N));
+  bits(c.x, c.y, U * 0.7, FOIL, 4); bits(c.x, c.y, U * 0.5, '#ffffff', 3);
+}
+// The whole picture shown (the level won): a light runs across it, in a wave from its middle.
+// clear: the level is won, so the pipos on it go and the whole picture shows.
+export function plateDone(clear) {
+  if (calm()) return;
+  const cells = [];
+  paperAt.forEach((p, i) => { if (p?.plate) cells.push([i % N, Math.floor(i / N)]); });
+  if (!cells.length) return;
+  const mx = cells.reduce((s, [x]) => s + x, 0) / cells.length, my = cells.reduce((s, [, y]) => s + y, 0) / cells.length;
+  if (clear) views.forEach((v, i) => { if (v && paperAt[i]?.plate) v.move('gone', { delay: Math.hypot(i % N - mx, Math.floor(i / N) - my) * 40, done: () => { if (views[i] === v) put(i % N, Math.floor(i / N), null); } }); });
+  const shine = new Graphics(); lightL.addChild(shine);
+  tween(1100, e => {
+    shine.clear();
+    for (const [x, y] of cells) {
+      const k = Math.min(1, Math.max(0, (e - 0.25 - Math.hypot(x - mx, y - my) * 0.07) / 0.35));
+      if (k > 0 && k < 1) tile(shine, y * N + x, GAP / 2, 1, 0.2).fill({ color: '#ffffff', alpha: 0.7 * Math.sin(k * Math.PI) });
+    }
+    kick();
+  }, { done: () => shine.destroy() });
+}
 // A mailbox on the paper: a red box with a round top, its slot and a little flag.
 function mailbox(g, x, y, s) {
   g.roundRect(x + 0.2 * s, y + 0.14 * s, 0.6 * s, 0.74 * s, 0.24 * s).fill(mix(MAILBOX, '#000000', 0.8));
@@ -848,8 +1064,17 @@ function mark(g, p, cx, cy, r) {
 // a print shows small in its bottom left corner, on a white dot.
 // inked: squares whose pipo already wears its stain (it splats once, when it lands on it, not each time it is drawn again).
 const inked = new Set();
+// One aim's drawing, round the middle of square i (or cx, cy), at its aimK: null once it is gone.
+function aimG(i, cx = sx(i % N) + U / 2, cy = sx(Math.floor(i / N)) + U / 2) {
+  const k = aimK[i];
+  if (k <= 0.01) return null;
+  const g = new Graphics(); g.pivot.set(cx, cy); g.position.set(cx, cy); g.scale.set(k); g.alpha = Math.min(1, k * 1.5);
+  aimL.addChild(g);
+  return g;
+}
 function drawMarks() {
   markG.clear();
+  aimL.removeChildren().forEach(c => c.destroy());
   views.forEach((v, i) => { v?.sealed(paperAt[i]?.mark === 'seal'); v?.stained(paperAt[i]?.mark === 'stain', i, !inked.has(i)); });
   inked.clear(); views.forEach((v, i) => { if (v && paperAt[i]?.mark === 'stain') inked.add(i); });
   // Jefe Ventilador's next lines: an arrow at the end the wind blows to, on a hard shade: on the free square nearest
@@ -858,9 +1083,10 @@ function drawMarks() {
     const sq = a => k === 'row' ? [a, i] : [i, a], ends = Array.from({ length: N }, (_, a) => d > 0 ? N - 1 - a : a);
     const [x, y] = sq(ends.find(a => { const [X, Y] = sq(a); return !views[Y * N + X]; }) ?? ends[0]);
     if (!grow[y * N + x]) continue;
-    const cx = sx(x) + U / 2, cy = sx(y) + U / 2, r = 0.2 * U, [dx, dy] = k === 'row' ? [d, 0] : [0, d];
+    const cx = sx(x) + U / 2, cy = sx(y) + U / 2, r = 0.2 * U, [dx, dy] = k === 'row' ? [d, 0] : [0, d], g = aimG(y * N + x);
+    if (!g) continue;
     for (const [w, color, alpha, o] of [[0.13 * U, '#000000', 0.16, 0.035 * U], [0.09 * U, '#ffffff', 1, 0]]) {
-      markG.moveTo(cx - dx * r, cy - dy * r + o).lineTo(cx + dx * r, cy + dy * r + o)
+      g.moveTo(cx - dx * r, cy - dy * r + o).lineTo(cx + dx * r, cy + dy * r + o)
         .moveTo(cx + dx * 0.2 * r - dy * 0.8 * r, cy + dy * 0.2 * r - dx * 0.8 * r + o).lineTo(cx + dx * r, cy + dy * r + o)
         .lineTo(cx + dx * 0.2 * r + dy * 0.8 * r, cy + dy * 0.2 * r + dx * 0.8 * r + o)
         .stroke({ width: w, color, alpha, cap: 'round', join: 'round' });
@@ -869,10 +1095,73 @@ function drawMarks() {
   // Pegamento aims at a pipo: goo drips down from its top edge.
   for (const i of glueAim) {
     if (!views[i] || !grow[i]) continue;
-    const x = sx(i % N), y = sx(Math.floor(i / N));
-    markG.roundRect(x + 0.08 * U, y - 0.04 * U, 0.84 * U, 0.16 * U, 0.08 * U).fill(GLUE)
+    const x = sx(i % N), y = sx(Math.floor(i / N)), g = aimG(i);
+    if (!g) continue;
+    g.roundRect(x + 0.08 * U, y - 0.04 * U, 0.84 * U, 0.16 * U, 0.08 * U).fill(GLUE)
       .roundRect(x + 0.24 * U, y + 0.04 * U, 0.1 * U, 0.2 * U, 0.05 * U).fill(GLUE).circle(x + 0.29 * U, y + 0.25 * U, 0.06 * U).fill(GLUE_DROP)
       .roundRect(x + 0.64 * U, y + 0.04 * U, 0.08 * U, 0.13 * U, 0.04 * U).fill(GLUE);
+  }
+  // Jefe Nube's next cloud: a dotted outline round its squares.
+  if (cloudAim.length) {
+    const xs = cloudAim.map(([x]) => x), ys = cloudAim.map(([, y]) => y), x0 = sx(Math.min(...xs)) - 0.06 * U, y0 = sx(Math.min(...ys)) - 0.06 * U;
+    const x1 = sx(Math.max(...xs)) + 1.06 * U, y1 = sx(Math.max(...ys)) + 1.06 * U, step = 0.22 * U;
+    const g = aimG(cloudAim[0][1] * N + cloudAim[0][0], (x0 + x1) / 2, (y0 + y1) / 2);
+    if (g) {
+      for (let x = x0; x <= x1; x += step) g.circle(x, y0, 0.05 * U).circle(x, y1, 0.05 * U);
+      for (let y = y0 + step; y < y1; y += step) g.circle(x0, y, 0.05 * U).circle(x1, y, 0.05 * U);
+      g.fill(CLOUD_EDGE);
+    }
+  }
+  // Pipo Acordeón about to stretch: the pleats it will fill, over its next square.
+  for (const [i, c] of growAt) {
+    if (!grow[i]) continue;
+    const x = sx(i % N), y = sx(Math.floor(i / N)), g = aimG(i);
+    if (!g) continue;
+    // (Mau's picture: its square in a pale tint of it, dashed round, with a double arrow the way it grows.)
+    const deep = mix(c.c, '#000000', 0.8), cx = x + U / 2, cy = y + U / 2, [dx, dy] = c.d, r = 0.2 * U;
+    g.roundRect(x + 0.03 * U, y + 0.03 * U, 0.94 * U, 0.94 * U, 0.2 * U).fill(mix(c.c, '#ffffff', 0.45));
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) {
+      const t = 0.26 + j * 0.24, [px, py] = [[t, 0.07], [0.93, t], [1 - t, 0.93], [0.07, 1 - t]][k], along = k % 2 ? [0, 1] : [1, 0];
+      g.moveTo(x + (px - along[0] * 0.07) * U, y + (py - along[1] * 0.07) * U).lineTo(x + (px + along[0] * 0.07) * U, y + (py + along[1] * 0.07) * U);
+    }
+    g.stroke({ width: 0.05 * U, color: deep, alpha: 0.6, cap: 'round' });
+    for (const o of [-0.1, 0.12]) {
+      const ax = cx + dx * o * U, ay = cy + dy * o * U;
+      g.moveTo(ax - dx * r * 0.5 - dy * r * 0.7, ay - dy * r * 0.5 - dx * r * 0.7).lineTo(ax + dx * r * 0.5, ay + dy * r * 0.5).lineTo(ax - dx * r * 0.5 + dy * r * 0.7, ay - dy * r * 0.5 + dx * r * 0.7);
+    }
+    g.stroke({ width: 0.08 * U, color: deep, alpha: 0.6, cap: 'round', join: 'round' });
+  }
+  // Pipo Imán about to pull (Mau's picture): in each square between it and what it pulls, a dashed field line with an
+  // arrow towards it, and an arc of its field in the square next to it.
+  for (const [mx, my, list] of pullAim) {
+    if (!views[my * N + mx] || !grow[my * N + mx]) continue;
+    for (const [x, y] of list) {
+      const dx = Math.sign(mx - x), dy = Math.sign(my - y);
+      for (let X = x + dx, Y = y + dy; X !== mx || Y !== my; X += dx, Y += dy) {
+        const g = grow[Y * N + X] && aimG(Y * N + X);
+        if (!g) continue;
+        const cx = sx(X) + U / 2, cy = sx(Y) + U / 2, near = X + dx === mx && Y + dy === my, px = -dy, py = dx;
+        // Dashes from the far side towards it (to the arrow's tip in the square next to it).
+        const end = near ? 0.18 : 0.5;
+        for (let t = -0.5; t < end - 0.05; t += 0.17) g.moveTo(cx + dx * t * U, cy + dy * t * U).lineTo(cx + dx * Math.min(end, t + 0.09) * U, cy + dy * Math.min(end, t + 0.09) * U);
+        g.stroke({ width: 0.055 * U, color: FIELD, cap: 'round' });
+        if (!near) continue;
+        const tip = [cx + dx * 0.2 * U, cy + dy * 0.2 * U], a = 0.13 * U;
+        g.moveTo(tip[0] - dx * a + px * a, tip[1] - dy * a + py * a).lineTo(...tip).lineTo(tip[0] - dx * a - px * a, tip[1] - dy * a - py * a).stroke({ width: 0.055 * U, color: FIELD, cap: 'round', join: 'round' });
+        // Its field: an arc bowing away from it, just before it.
+        const ax = cx + dx * 0.3 * U, ay = cy + dy * 0.3 * U, b = 0.24 * U;
+        g.moveTo(ax + px * b - dx * 0.08 * U, ay + py * b - dy * 0.08 * U).quadraticCurveTo(ax + dx * 0.06 * U, ay + dy * 0.06 * U, ax - px * b - dx * 0.08 * U, ay - py * b - dy * 0.08 * U).stroke({ width: 0.045 * U, color: mix(FIELD, '#ffffff', 0.7), cap: 'round' });
+      }
+    }
+  }
+  // Jefe Tinta aims at a pipo: a drop of ink hangs over its top edge, with a dark ring round the pipo.
+  for (const i of inkAim) {
+    if (!views[i] || !grow[i]) continue;
+    const x = sx(i % N), y = sx(Math.floor(i / N)), g = aimG(i);
+    if (!g) continue;
+    g.roundRect(x - 0.04 * U, y - 0.04 * U, 1.08 * U, 1.08 * U, 0.24 * U).stroke({ width: 0.06 * U, color: BLOT, alpha: 0.7 });
+    g.circle(x + 0.5 * U, y - 0.02 * U, 0.15 * U).fill(BLOT).poly([x + 0.37 * U, y - 0.06 * U, x + 0.5 * U, y - 0.32 * U, x + 0.63 * U, y - 0.06 * U]).fill(BLOT)
+      .circle(x + 0.45 * U, y - 0.05 * U, 0.035 * U).fill({ color: '#ffffff', alpha: 0.5 });
   }
   paperAt.forEach((p, i) => {
     if (p?.mark !== 'print' || !views[i] || !grow[i]) return;
@@ -893,13 +1182,101 @@ export function setPaper(list, hop = [], enter = null) {
     markK[i] = 1;
     if (enter != null && !calm() && p) markWave(i, 0, 1, enter + ((i % N) + Math.floor(i / N)) * 30);
   });
+  // A new level's rolled paper unrolls over its block, a little after its squares come in.
+  // (Once the board has its new shape: its squares may still be growing in.) The last level's sheets roll up and go.
+  if (enter != null && !calm()) {
+    const gone = new Map();
+    was.forEach(p => { if (p?.fold && !paperAt.some(q => q?.fold && q.id === p.id && q.box.join() === p.box.join())) gone.set(p.id + p.box.join(), p); });
+    gone.forEach(p => rollUp(p.box, p.side, true));
+  }
+  if (enter != null && !calm() && paperAt.some(p => p?.fold)) {
+    const delay = Math.max(enter + 120, morphEnd - performance.now() + 60);
+    foldIn = performance.now() + delay;
+    tween(520, () => foldTags(), { delay, ease: EASE.linear, done: () => { foldIn = 0; foldTags(); } });
+  }
+  drawPlate(); foldTags();
+  const rolledUp = new Set();
   for (const [x, y] of hop) {
     const i = y * N + x, c = center(x, y);
+    if (was[i]?.fold && !paperAt[i]?.fold) { if (!rolledUp.has(was[i].id)) { rolledUp.add(was[i].id); rollUp(was[i].box, was[i].side); } continue; }
+    if (paperAt[i]?.plate) { if (paperAt[i].shown && !was[i]?.shown) reveal(i); continue; }
     if (was[i]?.torn && !paperAt[i]?.torn) { mend(i, c); continue; }
     if (was[i]?.shut && !paperAt[i]?.shut) { unstamp(x, y); continue; }
     if (!calm()) bits(c.x, c.y, U * 0.7, paperAt[i]?.mark === 'print' ? color(paperAt[i].c) : paperAt[i] ? INK : '#c7cdd6', 5);
   }
   drawSlots(performance.now()); drawMarks(); kick();
+}
+// Papel plegado: on the first square of each fold, its count of lines on a round tag, and what it keeps: a ribbon if a
+// gift, dots of the colors of its pipos.
+let foldIn = 0, morphEnd = 0;
+function foldTags() {
+  foldL.removeChildren().forEach(c => c.destroy());
+  const done = new Set(), t = foldIn ? Math.min(1, Math.max(0, (performance.now() - foldIn) / 520)) : 1, k = 1 - (1 - t) ** 3;
+  paperAt.forEach((p, i) => {
+    if (!p?.fold || done.has(p.id) || !grow[i]) return;
+    done.add(p.id);
+    const g = rolled(p.box, p.side, k), b = sheetBox(p.box);
+    if (k < 1) { if (k > 0) foldL.addChild(g); else g.destroy(); kick(); return; }
+    // Its count on a round tag in the middle of its upper part, and the colors of what it keeps under it.
+    const cx = b.x + b.w / 2 + (p.side === 'l' ? 0.2 * U : p.side === 'r' ? -0.2 * U : 0), cy = b.y + Math.min(b.h * 0.3, 1.6 * U) + (p.side === 't' ? 0.3 * U : 0), r = 0.42 * U;
+    g.circle(cx, cy, r).fill(FOLD_TAG);
+    const t = new Text({ text: String(p.n), style: { fontFamily: 'Baloo 2', fontWeight: '800', fontSize: Math.round(0.56 * U), fill: '#ffffff' }, resolution: Math.min(devicePixelRatio || 1, 3) });
+    t.anchor.set(0.5); t.position.set(cx, cy + 0.03 * U); g.addChild(t);
+    foldL.addChild(g);
+  });
+}
+// The block's sheet in board pixels (a little bigger than its squares, over the gaps).
+const sheetBox = ([x0, y0, x1, y1]) => ({ x: sx(x0) - GAP / 2, y: sx(y0) - GAP / 2, w: sx(x1) + U - sx(x0) + GAP, h: sx(y1) + U - sx(y0) + GAP });
+// Papel enrollado (Mau's picture): the sheet, and the roll along its side that faces the board (side: l, r, t, b), a
+// light cylinder with a deeper edge and a shine. k: how much of the sheet is still out (1 all of it, 0 rolled up at
+// the far edge).
+function rolled(box, side, k) {
+  const b = sheetBox(box), g = new Graphics(), across = side === 'l' || side === 'r', len = across ? b.w : b.h, out = len * k, R = 0.42 * U;
+  // The sheet left out: from the far edge back towards the board.
+  const sheet = side === 'l' ? [b.x + len - out, b.y, out, b.h] : side === 'r' ? [b.x, b.y, out, b.h] : side === 't' ? [b.x, b.y + len - out, b.w, out] : [b.x, b.y, b.w, out];
+  g.roundRect(...sheet, 0.18 * U).fill(FOLD);
+  // The roll at the sheet's open edge.
+  const at = side === 'l' ? b.x + len - out : side === 'r' ? b.x + out - R : side === 't' ? b.y + len - out : b.y + out - R;
+  const roll = across ? [at, b.y - 0.02 * U, R, b.h + 0.04 * U] : [b.x - 0.02 * U, at, b.w + 0.04 * U, R];
+  g.roundRect(roll[0], roll[1] + (across ? 0.05 * U : 0), roll[2], roll[3], R / 2).fill(FOLD_EDGE).roundRect(...roll, R / 2).fill(ROLL);
+  if (across) g.rect(roll[0] + R * 0.18, roll[1] + R * 0.3, R * 0.16, roll[3] - R * 0.6).fill(ROLL_SHINE).rect(roll[0] + R * 0.62, roll[1] + 0.06 * U, R * 0.08, roll[3] - 0.12 * U).fill(FOLD_EDGE);
+  else g.rect(roll[0] + R * 0.3, roll[1] + R * 0.18, roll[2] - R * 0.6, R * 0.16).fill(ROLL_SHINE).rect(roll[0] + 0.06 * U, roll[1] + R * 0.62, roll[2] - 0.12 * U, R * 0.08).fill(FOLD_EDGE);
+  return g;
+}
+// Opened: the sheet rolls itself up to the far edge, and the roll pops away («¡Plop!» on the screen).
+function rollUp(box, side, quiet = false) {
+  if (calm()) return;
+  const host = new Container(); popL.addChild(host);
+  let g = null;
+  tween(560, k => { g?.destroy(); g = rolled(box, side, 1 - k); host.addChild(g); kick(); }, { ease: EASE.inOut, from: true, done: () => {
+    const b = sheetBox(box), [cx, cy] = side === 'l' ? [b.x + b.w, b.y + b.h / 2] : side === 'r' ? [b.x, b.y + b.h / 2] : side === 't' ? [b.x + b.w / 2, b.y + b.h] : [b.x + b.w / 2, b.y];
+    host.pivot.set(cx, cy); host.position.set(cx, cy);
+    tween(220, k => { host.scale.set(1 + 0.25 * Math.sin(k * Math.PI) - k * 0.9); host.alpha = 1 - k * k; kick(); }, { done: () => host.destroy({ children: true }) });
+    bits(B.x + cx, B.y + cy, U * 1.1, FOLD, 6); bits(B.x + cx, B.y + cy, U * 0.8, ROLL, 4); if (!quiet) sfx.snap();
+  } });
+}
+// Jefe Nube's cloud over its squares (null: none), soft and pale so the pipos under it still show. anim: it rolls in, or
+// blows away in puffs.
+export function setCloud(cells, anim = false) {
+  const had = cloudAt;
+  cloudAt = cells?.length ? cells.map(([x, y]) => [x, y]) : null;
+  if (!anim || calm()) { cloudG.alpha = 1; drawCloud(had && !cloudAt ? null : cloudAt); kick(); return; }
+  if (cloudAt) { drawCloud(cloudAt); tween(420, k => { cloudG.alpha = k; kick(); }, { ease: EASE.out }); return; }
+  if (!had) return;
+  for (const [x, y] of had) { const c = center(x, y); bits(c.x, c.y, U * 0.6, CLOUD_EDGE, 3); }
+  tween(380, k => { cloudG.alpha = 1 - k; kick(); }, { done: () => { drawCloud(null); cloudG.alpha = 1; } });
+}
+function drawCloud(cells) {
+  cloudG.clear();
+  if (!cells) return;
+  const has = (x, y) => cells.some(([a, b]) => a === x && b === y);
+  for (const [w, col, a] of [[0.1 * U, CLOUD_EDGE, 0.55], [0, CLOUD, 0.5]]) {
+    for (const [x, y] of cells) {
+      const X = sx(x), Y = sx(y), e = GAP / 2 + 1;
+      cloudG.roundRect(X - (has(x - 1, y) ? e : 0) - w / 2, Y - (has(x, y - 1) ? e : 0) - w / 2, U + (has(x - 1, y) ? e : 0) + (has(x + 1, y) ? e : 0) + w, U + (has(x, y - 1) ? e : 0) + (has(x, y + 1) ? e : 0) + w, 0.3 * U).fill({ color: col, alpha: a });
+      if (!has(x, y - 1)) for (const o of [0.28, 0.72]) cloudG.circle(X + o * U, Y + 0.04 * U, 0.2 * U + w / 2).fill({ color: col, alpha: a });
+    }
+  }
 }
 // Mended: the ragged edges close up and the square is whole again, with a little shine.
 function mend(i, c) {
@@ -956,10 +1333,12 @@ export function pinch(x, y, delay = 0) {
 // in the new shape shrink away in a wave and the new ones pop in, and a square board gets its sheet (and its tape) back.
 // Returns how long until the squares are in, so the pipos wait for them.
 let morphing = 0;
-export function setVoids(list, morph = false) {
+// order: squares torn off by Papel perforado, each with its step from the line: they go right away, with the pipos.
+export function setVoids(list, morph = false, order = null) {
   const was = voids.slice(), from = sheet;
   list.forEach((v, i) => { voids[i] = v; });
   const square = !voids.some(Boolean), id = ++morphing;
+  morphEnd = 0;
   if (!morph || calm() || voids.every((v, i) => v === was[i])) {
     voids.forEach((v, i) => { grow[i] = v ? 0 : 1; }); sheet = square ? 1 : 0; corners.fill(sheet);
     drawBoardBg(); kick(); return 0;
@@ -974,12 +1353,13 @@ export function setVoids(list, morph = false) {
   voids.forEach((v, i) => {
     const a = grow[i], b = v ? 0 : 1;
     if (a === b) return;
-    const delay = peel + melt + wave(i, 22), ms = b ? 300 : 240;
+    const delay = order?.has(i) ? 320 + order.get(i) * 80 : peel + melt + wave(i, 22), ms = b ? 300 : 240;
     // Off: a little swell, then down to nothing. On: up past its size and settling.
     tween(ms, live(k => { grow[i] = b ? EASE.spring(k) : (1 - k) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, k * 2.2))); }),
       { delay, ease: b ? EASE.linear : EASE.in, done: () => { if (id === morphing) grow[i] = b; } });
     end = Math.max(end, delay + ms);
   });
+  morphEnd = performance.now() + end;
   if (square) {
     tween(240, live(k => { sheet = k; }), { delay: end, ease: EASE.easeOut, done: () => { if (id === morphing) sheet = 1; } });
     corners.forEach((_, j) => tween(260, live(k => { corners[j] = k; }), { delay: end + 200 + j * 70, ease: EASE.easeOut, done: () => { if (id === morphing) corners[j] = 1; } }));
@@ -1003,11 +1383,12 @@ export function put(x, y, cell, how) {
   if (how?.born) {
     p.mood('wow', true); p.move('born', { delay: how.delay });
     setTimeout(() => views[i] === p && p.mood('wow', false), 900 + how.delay);
-    p.tapes.forEach((t, k) => { t.scale.x = 0; tween(300, e => { t.scale.x = e; }, { delay: how.delay + 420 + k * 140, ease: EASE.out, from: true }); });
+    p.tapes.forEach((t, k) => { t.scale.x = 0; tween(300, e => { if (!t.destroyed) t.scale.x = e; }, { delay: how.delay + 420 + k * 140, ease: EASE.out, from: true }); });
   } else if (how?.taped) {
     // Rush ran out: the pipo is slapped down and its two strips stretch across it, one after the other.
     p.move('slam');
-    p.tapes.forEach((t, k) => { t.scale.x = 0; tween(260, e => { t.scale.x = e; }, { delay: 120 + k * 170, ease: EASE.out, from: true, done: () => sfx.rip() }); });
+    // (The pipo may be drawn again before its strips are on: a strip gone stops.)
+    p.tapes.forEach((t, k) => { t.scale.x = 0; tween(260, e => { if (!t.destroyed) t.scale.x = e; }, { delay: 120 + k * 170, ease: EASE.out, from: true, done: () => sfx.rip() }); });
   } else if (how) p.move(how.move, { delay: how.delay || 0 });
   drawMarks(); kick();
 }
@@ -1230,8 +1611,8 @@ export function wowAll(ms) {
   setTimeout(() => list.forEach(p => alive.has(p) && p.mood('wow', false)), ms);
 }
 // While a piece hovers over the board: its squares tint, and the lines it would fill turn gold, their pipos excited.
-export function preview(cells, c, lines) {
-  ghost.clear(); will.clear();
+export function preview(cells, c, lines, zone = null) {
+  ghost.clear(); will.clear(); willZone = zone;
   for (const [x, y] of cells) ghost.set(y * N + x, c);
   for (const [x, y] of lines) will.add(y * N + x);
   views.forEach((p, i) => p?.mood('will', will.has(i)));
@@ -1253,8 +1634,11 @@ export function rollMark(cell) {
   rollAt = i; drawSlots(performance.now()); kick();
 }
 // tide: squares a strip grows onto with the next piece; glue: Pegamento's squares for his next turn. [[x, y]] each.
-export function setAims({ tide = [], glue = [], wind = [] }) {
-  tideAt = new Set(tide.map(([x, y]) => y * N + x)); glueAim = new Set(glue.map(([x, y]) => y * N + x)); windAim = wind;
+// grow: [[x, y, face x, face y, its color]] where accordions stretch next; pull: magnets about to pull, [[x, y, [[x, y, to x, to y]]]].
+export function setAims({ tide = [], glue = [], wind = [], ink = [], grow: g = [], pull = [], cloud = [] }) {
+  cloudAim = cloud; aimK.fill(1);
+  tideAt = new Set(tide.map(([x, y]) => y * N + x)); glueAim = new Set(glue.map(([x, y]) => y * N + x)); windAim = wind; inkAim = new Set(ink.map(([x, y]) => y * N + x));
+  growAt = new Map(g.map(([x, y, hx, hy, c]) => [y * N + x, { c: color(c || 'g'), d: [Math.sign(x - hx), Math.sign(y - hy)] }])); pullAim = pull;
   drawSlots(performance.now()); drawMarks(); kick();
 }
 // Calcar done (Mau): every pipo off the figure goes, only the figure's colored ones stay, and they give a short shine in
@@ -1305,6 +1689,37 @@ export function wind({ k, i, d }) {
   const end = d > 0 ? N - 1 : 0, [ex, ey] = k === 'row' ? [end, i] : [i, end], c = center(ex, ey);
   setTimeout(() => bits(c.x + (k === 'row' ? d * U * 0.5 : 0), c.y + (k === 'row' ? 0 : d * U * 0.5), U * 0.8, mix(TRACE, '#ffffff', 0.4), 6), ms * 0.5);
 }
+// Pipo Acordeón grew (its face at x, y, from: its squares before): its bellows stretch out from the face with a spring.
+export function accStretch(x, y, from) {
+  const v = views[y * N + x], e = v?.ext, len = v?.cell.len || 1;
+  if (!e || calm() || from >= len) return;
+  const sign = Math.sign(e.scale.x) || 1, r = ((from - 1) * (U + GAP) + U) / ((len - 1) * (U + GAP) + U);
+  tween(520, k => { if (!e.destroyed) e.scale.x = sign * (r + (1 - r) * k); kick(); }, { ease: EASE.spring });
+  v.move({ ms: 360, ease: EASE.out, f: [[0, {}], [0.3, { sx: 1.06, sy: 0.94 }], [1, {}]] });
+}
+// Prisa en cadena: a spark runs from the one that ran out to the one beside it.
+export function spark(x, y, X, Y) {
+  if (calm()) return;
+  const a = center(x, y), b = center(X, Y), g = new Graphics(); lightL.addChild(g);
+  tween(260, e => { g.clear().circle(a.x + (b.x - a.x) * e - B.x, a.y + (b.y - a.y) * e - B.y, 0.14 * U * (1 - e * 0.4)).fill('#f6c445'); kick(); },
+    { done: () => { g.destroy(); bits(b.x, b.y - U * 0.3, U * 0.5, '#f6c445', 4); } });
+}
+// Pipo Imán pulled: a few red sparks where each pipo lands.
+// Pulled: each pipo slides to it; one that ends up stuck to the magnet hits it with a little knock (it squashes against
+// it and bounces back a bit, the magnet jolts, a few sparks fly between them).
+export function pullFx(moves) {
+  if (calm()) return;
+  for (const [x, y, X, Y] of moves) {
+    const dx = Math.sign(X - x), dy = Math.sign(Y - y), m = views[(Y + dy) * N + X + dx];
+    if (m?.cell.magnet == null) continue;
+    setTimeout(() => {
+      views[Y * N + X]?.move({ ms: 300, ease: EASE.out, f: [[0, {}], [0.3, { x: dx * 0.1, y: dy * 0.1, sx: dx ? 0.86 : 1.1, sy: dy ? 0.86 : 1.1 }], [0.65, { x: -dx * 0.05, y: -dy * 0.05 }], [1, {}]] });
+      m.move({ ms: 260, ease: EASE.out, f: [[0, {}], [0.3, { x: dx * 0.06, y: dy * 0.06, r: (dx || dy) * 4 }], [1, {}]] });
+      const c = center(X, Y); bits(c.x + dx * U / 2, c.y + dy * U / 2, U * 0.4, MAG_BAR, 4);
+      sfx.snap(); kick();
+    }, 470);
+  }
+}
 // Blown pipos slide one square, leaning hard into the wind, overshoot a little and settle.
 export function slide(cells, ms = 560) {
   for (const [x, y, X, Y] of cells) views[Y * N + X]?.move({ ms, ease: EASE.out, before: true, f: [[0, { x: (x - X) * (U + GAP) / U, y: (y - Y) * (U + GAP) / U, r: (X - x) * 16 }], [0.55, { x: (X - x) * 0.12, y: (Y - y) * 0.12, r: (X - x) * -6, sx: 1.06, sy: 0.94 }], [0.8, { x: (X - x) * -0.03, y: (Y - y) * -0.03 }], [1, {}]] });
@@ -1327,6 +1742,35 @@ export function splat(x, y, delay = 0) {
   if (calm()) return;
   const c = center(x, y);
   setTimeout(() => { bits(c.x, c.y + U * 0.2, U * 0.8, GLUE, 6); bits(c.x, c.y + U * 0.2, U * 0.6, GLUE_DROP, 4); }, delay);
+}
+// Pipo Espejo copies (cell: what it is now): it turns on its upright axis, silver, and comes round as the copy, with
+// a few silver bits and a flash from the one it copied (from: [x, y]).
+export function mirrorFlip(x, y, cell, from, delay = 0) {
+  const v = views[y * N + x], c = center(x, y);
+  if (!v || calm()) return setTimeout(() => put(x, y, cell), delay);
+  views[from[1] * N + from[0]]?.move('jump', { delay });
+  v.move({ ms: 200, ease: EASE.in, hold: true, f: [[0, {}], [1, { sx: 0.04, sy: 1.06 }]] }, { delay, done: () => {
+    put(x, y, cell, { move: { ms: 380, ease: EASE.out, before: true, f: [[0, { sx: 0.04, sy: 1.06 }], [0.6, { sx: 1.12, sy: 0.96 }], [1, {}]] } });
+    bits(c.x, c.y, U * 0.8, MIRROR_EDGE, 5); bits(c.x, c.y, U * 0.6, '#ffffff', 3);
+  } });
+}
+// Jefe Tinta inks a pipo: it is splashed and goes ink blue, with ink drops flying.
+export function blot(x, y, cell, delay = 0) {
+  setTimeout(() => {
+    put(x, y, cell, { move: 'slap' });
+    if (calm()) return;
+    const c = center(x, y);
+    bits(c.x, c.y, U * 0.9, BLOT, 6); bits(c.x, c.y, U * 0.6, BLOT_DEEP, 3);
+  }, delay);
+}
+// Ink wiped off: the pipo hops with its color back, and the ink runs off in drops.
+export function wipe(x, y, cell, delay = 0) {
+  setTimeout(() => {
+    put(x, y, cell, { move: 'hop' });
+    if (calm()) return;
+    const c = center(x, y);
+    bits(c.x, c.y + U * 0.3, U * 0.6, BLOT, 5);
+  }, delay);
 }
 // A crease ironed out: the pipo hops, smoother, with a few white bits.
 // A crease ironed out: the pipo is pressed flat and hops back, smoother, with a puff of steam and a few white bits.
@@ -1376,6 +1820,11 @@ export function boardFx(kind, power = 1) {
 export function shrinkAll() {
   views.forEach((p, k) => p?.move('gone', { delay: ((k % N) + Math.floor(k / N)) * 14 }));
   if (!calm()) paperAt.forEach((p, k) => { if (p) markWave(k, 1, 0, ((k % N) + Math.floor(k / N)) * 14); });
+  // What the board was about to do (a boss's aim, a magnet, an accordion) shrinks away with its square; the cloud fades.
+  // (One tween for all of them, in the pipos' wave: drawMarks once a frame.)
+  const wave = k => ((k % N) + Math.floor(k / N)) * 14, ms = 280, total = ms + wave(N * N - 1);
+  if (calm()) { aimK.fill(0); drawMarks(); } else tween(total, e => { for (let k = 0; k < N * N; k++) aimK[k] = 1 - EASE.in(Math.min(1, Math.max(0, (e * total - wave(k)) / ms))); drawMarks(); kick(); }, { ease: EASE.linear });
+  if (cloudAt) setCloud(null, true);
   let k = 0;
   for (const pc of pieces) for (const p of pc?.pipos || []) p.move('gone', { delay: k++ * 20 });
 }

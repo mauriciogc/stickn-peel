@@ -47,6 +47,11 @@ export const CATALOG = {
     text: 'Arriba sale un pedido a la vez: una fila roja, dos líneas de golpe... Cúmplelo y llega el siguiente; el que sigue se ve chiquito. Cada jugada solo cumple el pedido de ahora.', art: 'goal' },
   trace: { name: 'Calcar', type: 'goals', modes: ['levels'], can: [],
     text: 'Cubre toda la figura con tus pipos. ¡No importa si sobresalen! Lo importante es cubrir todas las casillas marcadas al mismo tiempo.', art: [{ slot: 'trace' }, { c: 'g' }, { slot: 'trace' }] },
+  plate: { name: 'Descubrir la lámina', type: 'goals', modes: ['levels'], can: [],
+    text: '¡Hay un dibujo escondido! Despega los pipos de las casillas marcadas para descubrir todos sus pedacitos.', art: [{ slot: 'plate' }, { c: 'g' }, { slot: 'plate', shown: true }] },
+  // Colección (Mau, 11 dic 2026): goal { set: { color: n, ... }, need }; art: its goal icon.
+  set: { name: 'Colección', type: 'goals', modes: ['levels'], can: [],
+    text: '¡Júntalos todos! Despega en una misma jugada los colores que muestra la meta y completas una colección. Otros colores no cuentan; si sobran, no pasa nada.', art: 'goal' },
   daily: { name: 'Reto del día', type: 'goals', modes: ['daily'], can: [] },
 
   // ---------- Adhesivos ----------
@@ -94,11 +99,26 @@ export const CATALOG = {
   painter: { name: 'Pintor', type: 'pipos', modes: ['levels'], can: ['color', 'pure', 'piece'],
     text: 'Al ponerlo pinta de su color a los ocho pipos de alrededor. Úsalo para armar filas de un color.', art: [{ c: 'g' }, { c: 'b', painter: true }, { c: 'r' }] },
   rush: { name: 'Prisa', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
-    params: { from: 3, to: 9 },
+    params: { from: 3, to: 9, prize: 2, points: 100 }, // prize: pieces a Prisa con premio gives (points: in Infinito)
     text: 'Su número baja con cada pieza que pones. Si llega a cero, queda pegado con diurex.', art: [{ c: 'g', rush: 3 }, { c: 'r', rush: 1 }] },
+  // Prisa avanzada (Mau, 11 dic 2026): the same Prisa with a ring that changes what counts (values in rush's params).
+  rushColor: { name: 'Prisa de color', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+    text: 'Su número solo baja cuando pones una pieza de su color. Si llega a cero, queda pegado con diurex.', art: [{ c: 'b', rush: 3, rushc: true }, { c: 'r', rush: 2, rushc: true }] },
+  rushChain: { name: 'Prisa en cadena', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+    text: 'Si llega a cero, se pega con diurex y a las Prisas que tiene al lado les baja 1. Despégala antes y no pasa nada.', art: [{ c: 'o', rush: 1, rushChain: true }, { c: 'g', rush: 2, rushChain: true }] },
+  rushPrize: { name: 'Prisa con premio', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+    text: 'Si la despegas antes de que llegue a cero, te da 2 piezas más. Si llega a cero, se pega con diurex y no da nada.', art: [{ c: 'r', rush: 3, rushPrize: true }] },
+  accordion: { name: 'Pipo Acordeón', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'spawns', 'board'],
+    params: { every: 3, max: 3 }, // every: pieces between growths; max: its squares at most
+    text: 'Cada 3 piezas estira su fuelle una casilla, hasta medir 3. Es un solo pipo: una línea que toque cualquier parte se lo lleva entero, y cada casilla cuenta para su color.', art: [{ c: 'g', acc: [1, 0], stretch: true }, { c: 'g', fold: [-1, 0] }, { c: 'g', fold: [-2, 0], tip: true }] },
+  magnet: { name: 'Pipo Imán', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+    params: { every: 2 },
+    text: 'Cada 2 piezas jala hacia él al primer pipo de cada lado, una casilla, si hay un hueco entre los dos. Lo que está pegado no se mueve.', art: [{ c: 'y' }, { c: 'r', magnet: 2 }] },
   mom: { name: 'Mamá pipo', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'spawns', 'dependents', 'board'],
     params: { every: 2, limit: 4 }, // limit: babies each mom puts down at most; a level may set 4 to 8 with momBabies
     text: 'Cada 2 piezas pone un bebé a su alrededor, hasta llenar su cuenta. Los bebés no se despegan con líneas: se van todos cuando despegas a su mamá.', art: [{ c: 'r', mom: 2 }, { c: 'r', baby: [0, 0] }] },
+  mirror: { name: 'Pipo Espejo', type: 'pipos', modes: ['levels'], can: ['board'],
+    text: 'Es plateado y no tiene color. Copia al primer pipo especial que le quede al lado: su color y lo que hace, para siempre. Hasta que copia, nada lo despega. Cada copia cuenta.', art: [{ c: 'b', holo: true }, { mirror: true }, { c: 'b', holo: true, mirrored: true }] },
   holo: { name: 'Holo', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'piece'],
     params: { chance: 0.05, points: 50, goal: 2 }, // goal: what it adds to each color goal whose color is in its line
     text: 'Brilla. Al despegarlo suma 2 a cada meta de color que tenga su color en esa línea.', art: [{ c: 'b', holo: true }, { c: 'r', holo: true }] },
@@ -139,6 +159,12 @@ export const CATALOG = {
   brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 72,
     text: 'Toca Pincel, luego un pipo del tablero y elige su nuevo color. Conserva lo que es: estrella, Prisa, flecha... Un grandote se pinta entero y una mamá con sus bebés.', art: 'help' },
 
+  fold: { name: 'Papel enrollado', type: 'paper', modes: ['levels'], can: [], // (it was Papel plegado: Mau, 11 dic 2026)
+    params: { lines: 3 }, // lines: a roll's count when the level does not say (def.fold)
+    text: 'Una parte del papel viene enrollada: ahí no cabe nada. Cada línea que hagas le baja 1; a cero se enrolla del todo y aparecen casillas nuevas, con lo que tenía guardado.', art: [{ slot: 'fold', n: 3 }] },
+  perf: { name: 'Papel perforado', type: 'paper', modes: ['levels'], can: [],
+    text: 'Llena la línea perforada y todo lo que hay más allá se va, pipos y casillas: los pipos cuentan para tus metas. ¡Limpias más, pero te queda menos espacio!', art: [{ slot: 'perf' }, { c: 'b' }, { c: 'r' }] },
+
   // ---------- Jefes de papelería ----------
   boss: { name: 'Jefe', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],
     text: 'Cada pocos turnos escupe grumos al tablero.', beat: 'Cada pipo que despegas le quita resistencia.', art: [{ blob: true }, { blob: true }] },
@@ -152,6 +178,13 @@ export const CATALOG = {
     text: 'Estampa sellos en el papel cada pocos turnos.', beat: 'Cada sello que limpias le quita resistencia y, en combo, lo retrasa un turno. Si dejas sellos cuando vuelve a sellar, recupera&nbsp;1.', art: [{ slot: 'seal' }, { c: 'g' }, { slot: 'seal' }] },
   fan: { name: 'Jefe Ventilador', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     text: 'Cada pocos turnos sopla una fila (y después también columnas): sus pipos se recorren una casilla. Un turno antes marca la línea y hacia dónde. Lo pegado no se mueve.', beat: 'Cada línea que despega un pipo que él movió le quita resistencia.', art: [{ c: 'b', blown: true }, { c: 'r', blown: true }, { c: 'y' }] },
+  tinta: { name: 'Jefe Tinta', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Mancha tus pipos con tinta: pierden su color y lo que hacen hasta que los limpias. Un turno antes marca cuáles.', beat: 'Cada mancha que limpias le quita resistencia: con una línea o con el Pincel, el Borrador o el Despegador.', art: [{ c: 'r', blot: true }, { c: 'b' }, { c: 'g', blot: true }] },
+  nube: { name: 'Jefe Nube', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { lasts: 4 }, // lasts: pieces a cloud stays if nobody blows it away
+    text: 'Tapa con una nube la parte donde estás armando: ahí no se pone nada, pero lo de abajo sigue igual. Un turno antes marca dónde. Si nadie la quita, se va sola en 4 piezas.', beat: 'Haz una línea que pase por la nube (o una flecha): se disipa toda y cada casilla le quita resistencia.', art: [{ c: 'b', cloud: true }, { cloud: true }, { c: 'y', cloud: true }] },
+  sombra: { name: 'Jefe Sombra', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Copia la forma de tu pieza y la pone, sin color, lo más lejos que puede. Un turno antes avisa: copia la siguiente que pongas.', beat: 'Cada pipo sombra que despegas le quita resistencia. Cuando avise, dale una pieza chica.', art: [{ shadow: true }, { shadow: true }, { c: 'b' }] },
   pegamento: { name: 'Jefe Pegamento', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     text: 'Cada pocos turnos embarra pegamento en casillas y pipos. Un turno antes marca dónde.', beat: 'Cada mancha de pegamento que quitas le quita resistencia, también con ayudas.', art: [{ c: 'g', glue: true }, { slot: 'glue' }, { c: 'r', glue: true }] },
 };

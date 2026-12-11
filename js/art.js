@@ -42,6 +42,13 @@ const COSTUMES = {
   gluestick: { noHorns: true, front: `<g transform="rotate(8 60 26)"><rect x="34" y="18" width="46" height="15" rx="4" fill="#f5f3ee"/><rect x="34" y="18" width="46" height="5" rx="2" fill="#ffffff"/><rect x="52" y="22" width="16" height="7" rx="2" fill="#5aaee8"/><rect x="80" y="17" width="16" height="17" rx="4" fill="#f5a04e"/><rect x="80" y="28" width="16" height="6" rx="3" fill="#e08a3a"/><rect x="24" y="20" width="11" height="11" rx="4" fill="#f3d377"/></g>` },
   // Cartas y recortes: a postman's cap, navy with a short peak and a gold badge.
   postman: { noHorns: true, front: `<path d="M30 30 Q30 10 60 10 Q90 10 90 30 Z" fill="#3f4d7e"/><path d="M60 10 Q90 10 90 30 H60 Z" fill="#33406b"/><path d="M24 30 H96 Q96 38 60 38 Q24 38 24 30Z" fill="#2b365c"/><circle cx="60" cy="22" r="5" fill="#f6c445"/>` },
+  // Un mundo de color: a little rainbow over his head, a cloud at each end.
+  rainbow: { noHorns: true, front: ['#ee6b7d', '#f5a04e', '#f2cf4a', '#6cc46a', '#5aaee8'].map((c, k) => `<path d="M${30 + k * 5} 32 A${30 - k * 5} ${28 - k * 5} 0 0 1 ${90 - k * 5} 32" fill="none" stroke="${c}" stroke-width="5.4"/>`).join('')
+    + '<g fill="#ffffff"><circle cx="26" cy="34" r="7"/><circle cx="35" cy="36" r="6"/><circle cx="94" cy="34" r="7"/><circle cx="85" cy="36" r="6"/></g><g fill="#dfe6f0"><rect x="20" y="37" width="21" height="5" rx="2.5"/><rect x="79" y="37" width="21" height="5" rx="2.5"/></g>' },
+  // Todo se mueve: a red horseshoe magnet lying across his head, its grey tips to the right.
+  magnet: { noHorns: true, front: `<g transform="rotate(-8 60 26)"><path d="M86 15 H52 Q34 15 34 27 Q34 39 52 39 H86 V30 H52 Q45 30 45 27 Q45 24 52 24 H86Z" fill="#ee6b7d"/><path d="M86 30 H52 Q45 30 45 27 Q45 32 52 34 H86Z" fill="#d9566a"/><rect x="80" y="15" width="11" height="9" rx="2" fill="#c7ccd6"/><rect x="80" y="30" width="11" height="9" rx="2" fill="#c7ccd6"/></g>` },
+  // Recortar y doblar: a pair of scissors lying across his head, open, blue handles.
+  scissors: { noHorns: true, front: `<g transform="rotate(-12 60 26)"><path d="M52 24 L96 14 L97 18 L55 28Z" fill="#c7ccd6"/><path d="M52 28 L96 34 L95 38 L54 32Z" fill="#aab3c0"/><circle cx="56" cy="26" r="3" fill="#7d8597"/><ellipse cx="38" cy="18" rx="12" ry="8" fill="none" stroke="#5aaee8" stroke-width="6"/><ellipse cx="38" cy="35" rx="12" ry="8" fill="none" stroke="#4592cc" stroke-width="6"/></g>` },
   paperhat: { noHorns: true, front: `<g transform="rotate(-6 60 26)"><path d="M30 33 L60 -4 L90 33Z" fill="#f5f1e6"/><path d="M60 -4 L90 33 H60Z" fill="#e6dfcc"/><path d="M47 16 H62 M43 21 H66 M52 11 H62" stroke="#c9c2ae" stroke-width="2.4" stroke-linecap="round"/><rect x="24" y="27" width="72" height="10" rx="2" fill="#ebe5d4"/><rect x="60" y="27" width="36" height="10" rx="2" fill="#ddd5c0"/></g>` },
   hero: { back: `<path d="M24 46 Q6 90 18 112 L60 100 L102 112 Q114 90 96 46 Z" fill="#ee6b7d"/>`,
     mask: `<rect x="26" y="48" width="68" height="17" rx="8.5" fill="#5aaee8"/><rect x="60" y="48" width="34" height="17" rx="8.5" fill="#4592cc"/>`,
@@ -254,6 +261,29 @@ const BOSS_FACES = {
     <path d="M50 10 V94 M8 52 H92 M20 22 L80 82 M80 22 L20 82" stroke="#7fa8d2" stroke-width="2.4"/>
     <circle cx="50" cy="52" r="26" fill="#7fb3d5"/>
     <g transform="translate(0 -4)">${bEyes(48, mood === 'beat')}${bBrows(mood, 2)}${bCheeks(warn ? 'angry' : mood, 60)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 0)}${bSweat(mood)}</g>`,
+  // Tinta: an inkwell, deep ink blue, his face on its cream label and a drip down its side; the turn before he inks
+  // he tips over, a drop at his mouth.
+  tinta: ({ mood, warn }) => `<g transform="rotate(${warn ? -18 : 0} 50 60)">
+    <rect x="35" y="4" width="30" height="14" rx="4" fill="#b98250"/><rect x="35" y="13" width="30" height="5" rx="2" fill="#9a6a45"/>
+    <rect x="39" y="17" width="22" height="14" fill="#5d5b88"/>
+    <rect x="10" y="26" width="80" height="68" rx="18" fill="#5d5b88"/>
+    <rect x="10" y="74" width="80" height="20" rx="10" fill="#4a4870"/>
+    <path d="M78 26 Q84 46 79 56 Q73 46 78 26Z" fill="#36345a"/>
+    <rect x="20" y="36" width="60" height="44" rx="10" fill="#f1e9d6"/>
+    ${bEyes(52, mood === 'beat')}${bBrows(mood, 4)}${bCheeks(mood, 66)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 4)}${bSweat(mood)}</g>
+    ${warn ? '<path d="M24 22 Q19 32 24 36 Q29 32 24 22Z" fill="#36345a"/>' : ''}`,
+  // Nube: a soft pale blue cloud with his face in it; the turn before he covers the board he puffs up.
+  nube: ({ mood, warn }) => `<g transform="translate(50 56) scale(${warn ? 1.08 : 1}) translate(-50 -56)">
+    <g fill="#c6d4ec"><circle cx="30" cy="54" r="22"/><circle cx="52" cy="40" r="28"/><circle cx="74" cy="54" r="21"/><rect x="14" y="54" width="72" height="30" rx="15"/></g>
+    <g fill="#e6eefa"><circle cx="30" cy="50" r="20"/><circle cx="52" cy="36" r="26"/><circle cx="74" cy="50" r="19"/><rect x="14" y="50" width="72" height="28" rx="14"/></g>
+    ${bEyes(54, mood === 'beat')}${bBrows(mood, 12)}${bCheeks(mood, 68)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 4)}${bSweat(mood)}</g>`,
+  // Sombra: a soft wavy shade, lilac grey, almost empty: pale eyes and a small mouth. The turn before he copies, he
+  // stretches up and his eyes go to your pieces (down).
+  sombra: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -6 : 0})">
+    <path d="M50 ${warn ? 4 : 10} C72 ${warn ? 4 : 10} 86 26 86 50 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V50 C14 26 28 ${warn ? 4 : 10} 50 ${warn ? 4 : 10}Z" fill="#7a7299"/>
+    <path d="M86 56 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V56 C24 70 76 70 86 56Z" fill="#665e86"/>
+    ${mood === 'beat' ? bEyes(44, true) : `<ellipse cx="37" cy="44" rx="10" ry="11" fill="#e6e2f2"/><ellipse cx="63" cy="44" rx="10" ry="11" fill="#e6e2f2"/><circle cx="38" cy="${warn ? 49 : 46}" r="5" fill="#4a4366"/><circle cx="64" cy="${warn ? 49 : 46}" r="5" fill="#4a4366"/>`}
+    ${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, -2)}${bSweat(mood)}</g>`,
   // Pegamento: a fat drop of pale yellow glue, alive; his eyes sit in the gel and threads of goo hang from him. The turn
   // before he glues he stretches up, sticky.
   pegamento: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -6 : 0}) scale(1 ${warn ? 1.06 : 1})" transform-origin="50 86">
@@ -422,6 +452,106 @@ export const bowSvg = c => svg(`<g transform="rotate(-8 50 50)"><path d="M46 56L
 // Grandote: four squares of its color, 2 by 2, as one.
 export const bigSvg = c => svg(sq(6, 6, 42, c, 9) + sq(52, 6, 42, c, 9) + sq(6, 52, 42, c, 9) + sq(52, 52, 42, c, 9));
 // Diurex: a grey square with its two strips crossed.
+// Pipo Espejo (stage.js reflection): silver, with two bands of light across it. Copied: its silver edge.
+// Papel enrollado on its card: the sheet, its roll along the left and its count on a round tag (n).
+export const foldSvg = n => svg('<rect width="100" height="100" rx="14" fill="#e8dfcb"/><rect x="0" y="-2" width="30" height="104" rx="15" fill="#c9bea4"/><rect x="0" y="-4" width="28" height="104" rx="14" fill="#f5eedf"/><rect x="6" y="10" width="5" height="80" fill="#fffaf0"/><rect x="18" y="6" width="2.4" height="88" fill="#c9bea4"/>'
+  + (n != null ? `<circle cx="64" cy="46" r="22" fill="#b8a98c"/><text x="64" y="57" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="30" fill="#fff">${n}</text>` : ''));
+// Papel perforado on its card: a square with its row of holes across; the part beyond them is already going.
+export const perfSvg = () => svg('<rect width="100" height="44" rx="16" fill="#e6e9ee"/><rect x="2" y="58" width="96" height="40" rx="15" fill="none" stroke="#c3c9d3" stroke-width="3" stroke-dasharray="8 7"/>' + [12, 31, 50, 69, 88].map(x => `<circle cx="${x}" cy="51" r="4.5" fill="#9aa3b2"/>`).join(''));
+export function mirrorSvg() {
+  const id = 'mir' + uid++;
+  return svg(`<clipPath id="${id}"><rect width="100" height="93" rx="20"/></clipPath><rect width="100" height="100" rx="20" fill="#c3ccd8"/><rect width="100" height="93" rx="20" fill="#dde3eb"/>`
+    + `<g clip-path="url(#${id})" fill="#ffffff" opacity=".75"><path d="M12 -10 H42 L-10 42 V12Z"/><path d="M52 -10 H60 L-10 60 V52Z"/></g>`, 'mirror');
+}
+// Descubrir la lámina's pictures (def.picture), one list for the board (stage.js) and the goal and card (below). Each is
+// drawn in a box of its own (W × H) over its background (bg), with flat shapes (name: what the player is told it was): ['e', cx, cy, rx, ry, color],
+// ['c', cx, cy, r, color], ['r', x, y, w, h, corner, color] and ['p', [x, y, ...], color]. Four of each shape, for the
+// block of squares it covers: wide, tall and square (PICTURES in levels.js).
+// The top half of a circle, as a polygon.
+const dome = (cx, cy, r, n = 18) => Array.from({ length: n + 1 }, (_, j) => { const a = Math.PI * (1 + j / n); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }).flat();
+// The lighthouse: x across its tower at a height y (it narrows toward the top).
+const tower = y => 10 + (y - 40) / 78 * 16;
+const band = (y0, y1) => [50 - tower(y0), y0, 50 + tower(y0), y0, 50 + tower(y1), y1, 50 - tower(y1), y1];
+export const PICTURE_ART = {
+  fish: { name: 'un pez', W: 160, H: 100, bg: '#bfe3f2', shapes: [
+    ['e', 18, 92, 12, 22, '#8fd18c'], ['e', 34, 96, 8, 14, '#6cc46a'], ['e', 140, 94, 10, 18, '#8fd18c'],
+    ['p', [112, 50, 148, 22, 140, 50, 148, 78], '#e88a3c'], ['e', 72, 50, 46, 30, '#f5a04e'],
+    ['p', [62, 24, 84, 8, 92, 26], '#e88a3c'], ['p', [70, 66, 86, 82, 92, 64], '#e88a3c'],
+    ['p', [90, 22, 100, 30, 100, 70, 90, 78, 84, 50], '#fbd5a8'],
+    ['c', 44, 42, 10, '#fff'], ['c', 46, 43, 5.5, INK], ['c', 22, 22, 5, '#fff'], ['c', 14, 8, 3.5, '#fff'], ['c', 30, 10, 2.5, '#fff']] },
+  car: { name: 'un carro', W: 160, H: 100, bg: '#cfe6f5', shapes: [
+    ['c', 146, 16, 9, '#f6c445'], ['r', 0, 80, 160, 20, 0, '#b9bfcc'], ['r', 8, 89, 22, 4, 2, '#fff'], ['r', 68, 89, 22, 4, 2, '#fff'], ['r', 128, 89, 22, 4, 2, '#fff'],
+    ['r', 44, 22, 66, 34, 12, '#ee6b7d'], ['r', 18, 44, 124, 32, 12, '#ee6b7d'],
+    ['r', 52, 29, 23, 17, 5, '#bfe3f2'], ['r', 81, 29, 22, 17, 5, '#bfe3f2'], ['r', 132, 52, 8, 9, 3, '#f6c445'],
+    ['c', 50, 78, 13, INK], ['c', 50, 78, 5.5, '#e3e0d6'], ['c', 112, 78, 13, INK], ['c', 112, 78, 5.5, '#e3e0d6']] },
+  whale: { name: 'una ballena', W: 160, H: 100, bg: '#bfe3f2', shapes: [
+    ['c', 58, 14, 6, '#fff'], ['c', 70, 9, 6, '#fff'], ['c', 66, 22, 4.5, '#fff'], ['r', 62, 22, 4, 12, 2, '#fff'],
+    ['p', [118, 62, 150, 30, 140, 62], '#5a7cc4'], ['p', [118, 62, 156, 56, 140, 62], '#5a7cc4'],
+    ['e', 74, 60, 52, 28, '#6c8fd6'], ['e', 80, 72, 40, 12, '#c9d8f5'],
+    ['c', 44, 54, 5.5, '#fff'], ['c', 45, 55, 3, INK], ['c', 56, 64, 5, '#f29bb0'], ['r', 0, 84, 160, 16, 0, '#8ccbe8']] },
+  rainbow: { name: 'un arcoíris', W: 160, H: 100, bg: '#cfe6f5', shapes: [
+    ...[['#ee6b7d', 70], ['#f5a04e', 60], ['#f6c445', 50], ['#8fd18c', 40], ['#7fc4ec', 30], ['#cfe6f5', 20]].map(([c, r]) => ['p', dome(80, 88, r), c]),
+    ['e', 24, 88, 22, 11, '#fff'], ['e', 40, 82, 14, 10, '#fff'], ['e', 136, 88, 22, 11, '#fff'], ['e', 120, 82, 14, 10, '#fff']] },
+  rocket: { name: 'un cohete', W: 100, H: 140, bg: '#5a68a8', shapes: [
+    ...[[14, 18, 3], [84, 12, 2.5], [78, 60, 3], [12, 84, 2.5], [90, 104, 2], [20, 120, 3]].map(([x, y, r]) => ['c', x, y, r, '#ffe28a']),
+    ['p', [38, 112, 50, 138, 62, 112], '#f5a04e'], ['p', [43, 112, 50, 128, 57, 112], '#f6c445'],
+    ['p', [32, 74, 16, 106, 34, 104], '#ee6b7d'], ['p', [68, 74, 84, 106, 66, 104], '#ee6b7d'],
+    ['r', 32, 36, 36, 78, 14, '#f5f3ee'], ['r', 50, 36, 18, 78, 9, '#e3e0d6'], ['p', [32, 46, 50, 6, 68, 46], '#ee6b7d'],
+    ['c', 50, 64, 11, '#fff'], ['c', 50, 64, 7.5, '#7fc4ec'], ['r', 36, 104, 28, 6, 0, '#ee6b7d']] },
+  lighthouse: { name: 'un faro', W: 100, H: 140, bg: '#bfe3f2', shapes: [
+    ['p', [62, 30, 100, 16, 100, 44], '#fff3c4'], ['e', 50, 120, 36, 10, '#b9bfcc'],
+    ['p', band(40, 118), '#f5f3ee'], ['p', band(56, 70), '#ee6b7d'], ['p', band(86, 100), '#ee6b7d'],
+    ['r', 34, 36, 32, 5, 2, '#5a68a8'], ['r', 39, 24, 22, 13, 3, '#f6c445'], ['p', [34, 25, 50, 8, 66, 25], '#ee6b7d'],
+    ['r', 45, 104, 10, 14, 4, '#5a68a8'], ['r', 0, 124, 100, 16, 0, '#7fc4ec']] },
+  icecream: { name: 'un helado', W: 100, H: 140, bg: '#f9d9e2', shapes: [
+    ['p', [30, 66, 70, 66, 50, 134], '#f5c27a'], ['p', [36, 76, 64, 76, 61, 82, 39, 82], '#e8a85e'], ['p', [41, 92, 59, 92, 57, 98, 43, 98], '#e8a85e'],
+    ['c', 50, 58, 22, '#f29bb0'], ['e', 36, 76, 5, 8, '#f29bb0'], ['c', 50, 34, 18, '#a9d98f'],
+    ['r', 40, 26, 6, 2.5, 1, '#fff'], ['r', 56, 38, 6, 2.5, 1, '#f6c445'], ['r', 38, 54, 6, 2.5, 1, '#fff'], ['r', 58, 62, 6, 2.5, 1, '#7fc4ec'],
+    ['r', 52, 6, 2.5, 10, 1, '#6cc46a'], ['c', 50, 16, 6.5, '#ee6b7d']] },
+  cactus: { name: 'un cactus', W: 100, H: 140, bg: '#fbe3b8', shapes: [
+    ['c', 82, 18, 10, '#f6c445'], ['e', 50, 134, 58, 14, '#f5c27a'],
+    ['r', 14, 58, 13, 36, 6.5, '#6cc46a'], ['r', 14, 82, 30, 12, 6, '#6cc46a'], ['r', 73, 44, 13, 32, 6.5, '#6cc46a'], ['r', 56, 64, 30, 12, 6, '#6cc46a'],
+    ['r', 37, 30, 26, 100, 13, '#6cc46a'], ['r', 48, 38, 4, 84, 2, '#8fd18c'],
+    ['c', 50, 30, 7, '#f29bb0'], ['c', 50, 30, 3, '#f6c445']] },
+  flower: { name: 'una flor', W: 100, H: 100, bg: '#d6efcf', shapes: [
+    ['c', 86, 14, 9, '#f6c445'], ['r', 47, 50, 6, 50, 0, '#6cc46a'], ['e', 34, 78, 14, 7, '#6cc46a'], ['e', 66, 70, 14, 7, '#8fd18c'],
+    ...Array.from({ length: 6 }, (_, k) => ['c', 50 + Math.cos(k * Math.PI / 3) * 18, 40 + Math.sin(k * Math.PI / 3) * 18, 13, k % 2 ? '#f29bb0' : '#ee8ba3']),
+    ['c', 50, 40, 12, '#f6c445'], ['c', 46, 37, 3, '#fbe29a']] },
+  house: { name: 'una casita', W: 100, H: 100, bg: '#cfe6f5', shapes: [
+    ['c', 14, 14, 8, '#f6c445'], ['r', 0, 84, 100, 16, 0, '#8fd18c'], ['r', 64, 18, 9, 22, 0, '#e3576c'],
+    ['r', 22, 44, 56, 42, 0, '#f5f3ee'], ['p', [12, 50, 50, 14, 88, 50], '#ee6b7d'],
+    ['r', 43, 60, 14, 26, 4, '#f5a04e'], ['c', 54, 74, 1.6, INK], ['r', 28, 56, 11, 11, 2, '#7fc4ec'], ['r', 61, 56, 11, 11, 2, '#7fc4ec']] },
+  mushroom: { name: 'un hongo', W: 100, H: 100, bg: '#d6efcf', shapes: [
+    ['e', 20, 92, 16, 6, '#6cc46a'], ['e', 80, 92, 16, 6, '#6cc46a'], ['r', 37, 46, 26, 44, 11, '#f5f3ee'],
+    ['p', dome(50, 54, 40), '#ee6b7d'], ['c', 32, 40, 6, '#fff'], ['c', 56, 28, 7.5, '#fff'], ['c', 74, 44, 5, '#fff'],
+    ['c', 44, 66, 3.5, INK], ['c', 56, 66, 3.5, INK]] },
+  cat: { name: 'un gato', W: 100, H: 100, bg: '#fbe3b8', shapes: [
+    ['p', [18, 44, 24, 8, 48, 30], '#f5a04e'], ['p', [82, 44, 76, 8, 52, 30], '#f5a04e'],
+    ['p', [25, 36, 28, 18, 40, 30], '#f29bb0'], ['p', [75, 36, 72, 18, 60, 30], '#f29bb0'],
+    ['e', 50, 58, 36, 30, '#f5a04e'], ['e', 50, 70, 16, 11, '#fbd5a8'],
+    ['c', 37, 52, 5.5, INK], ['c', 63, 52, 5.5, INK], ['p', [45, 63, 55, 63, 50, 69], '#ee6b7d'],
+    ['r', 6, 64, 20, 2.5, 1, INK], ['r', 74, 64, 20, 2.5, 1, INK]] },
+};
+// A picture as SVG, fit in a box w × h at x, y, its background over all of the box.
+const pictureSvg = (name, x = 0, y = 0, w = 100, h = 100, rx = 20) => {
+  const P = PICTURE_ART[name] || PICTURE_ART.fish, k = Math.min(w / P.W, h / P.H) * 0.94;
+  const body = P.shapes.map(([t, ...a]) => {
+    const c = a.pop();
+    if (t === 'e') return `<ellipse cx="${a[0]}" cy="${a[1]}" rx="${a[2]}" ry="${a[3]}" fill="${c}"/>`;
+    if (t === 'c') return `<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="${c}"/>`;
+    if (t === 'r') return `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" rx="${a[4]}" fill="${c}"/>`;
+    return `<polygon points="${a[0].map(v => +v.toFixed(1)).join(' ')}" fill="${c}"/>`;
+  }).join('');
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${P.bg}"/><g transform="translate(${x + (w - P.W * k) / 2} ${y + (h - P.H * k) / 2}) scale(${k})">${body}</g>`;
+};
+// Descubrir la lámina: a square still hidden is lilac foil with light stripes and a sparkle (stage.js plateCover); shown,
+// a piece of the picture. The goal: the level's picture, with a corner of foil still on it, peeling.
+export const plateSvg = (shown, name) => svg(shown ? pictureSvg(name)
+  : `<rect width="100" height="100" rx="20" fill="#c4bcdc"/><rect width="100" height="93" rx="20" fill="#d9d3ea"/><path d="${STRIPES}" stroke="#ebe7f4" stroke-width="3.5" stroke-linecap="round"/><path d="M75 8 L78 20 L90 23 L78 26 L75 38 L72 26 L60 23 L72 20Z" fill="#fff"/>`);
+// The whole picture, as a sticker shows it when it is all shown (in its own proportions).
+export const pictureFullSvg = name => { const P = PICTURE_ART[name] || PICTURE_ART.fish, w = 100 * Math.max(1, P.W / P.H), h = 100 * Math.max(1, P.H / P.W);
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${pictureSvg(name, 0, 0, w, h, 0)}</svg>`; };
+export const plateGoalSvg = name => svg(pictureSvg(name, 4, 10, 92, 84, 16) + `<path d="M52 94 H80 Q96 94 96 78 V50Z" fill="#d9d3ea"/><path d="M52 94 L96 50 L70 66Z" fill="#c4bcdc"/>`);
 export const tapedSvg = () => svg(sq(10, 10, 80, '#c3cad6', 18) + '<g fill="#f4dc8c" opacity="0.9"><rect x="-6" y="40" width="112" height="20" transform="rotate(32 50 50)"/><rect x="-6" y="40" width="112" height="20" transform="rotate(-32 50 50)"/></g>');
 // Layers: one square over another that peeks out below.
 export const layersSvg = (c, under) => svg(`<g transform="rotate(10 62 62)">${sq(26, 26, 66, under, 14)}</g>` + sq(6, 6, 66, c, 14));
