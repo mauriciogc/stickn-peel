@@ -38,7 +38,7 @@ export function dailyLevel(d = new Date()) {
 
 export const BOOKS = [
   {
-    id: 'lined', name: 'Rayas', color: '#3a86ff', paper: 'lined', costume: 'wizard',
+    id: 'lined', name: 'Rayas', color: '#5b8def', paper: 'lined', costume: 'wizard',
     levels: [
       { intro: 'color', moves: 22, goals: [{ kind: 'color', c: 'r', need: 10 }],
         board: [E, E, E, E, E, E, 'gb.yo..b.', 'yob..gy.r', 'b.gyo.bgy'] },
@@ -71,7 +71,7 @@ export const BOOKS = [
       goals: [{ kind: 'boss', need: 80 }], board: ['__.....__', '_......._', E, E, E, '....O....', 'g..y.b...', '_r..o..y_', '__.....__'] },
   },
   {
-    id: 'grid', name: 'Cuadros', color: '#2ec4b6', paper: 'grid', costume: 'cowboy',
+    id: 'grid', name: 'Cuadros', color: '#3fb5a5', paper: 'grid', costume: 'cowboy',
     levels: [
       // Stars: on the board and inside the pieces.
       { intro: 'star', moves: 22, stickers: { star: 0.35 }, goals: [{ kind: 'star', need: 6 }],
@@ -102,7 +102,7 @@ export const BOOKS = [
       goals: [{ kind: 'boss', need: 100 }], board: ['__.....__', '_......._', E, E, E, '...H.....', 'g..y.b.r.', '_r..o..y_', '__.....__'] },
   },
   {
-    id: 'dots', name: 'Puntos', color: '#ff8fab', paper: 'dots', costume: 'artist',
+    id: 'dots', name: 'Puntos', color: '#e86f9a', paper: 'dots', costume: 'artist',
     levels: [
       // Grandotes: two on the board, two to clear; more come as 2×2 pieces (Mau: waiting for the 2×2 piece lost the level).
       { intro: 'big', moves: 26, stickers: { big: 0.5 }, goals: [{ kind: 'big', need: 2 }],
@@ -136,7 +136,7 @@ export const BOOKS = [
   {
     // Mi pequeño escritorio (Mau, 9 dic 2026). Levels proposed by the generator (lab/gen.js, Lab › Nuevos) and picked
     // by the bots' numbers; 35 brings in Broche and 37 Pipo Cangrejo.
-    id: 'desk', name: 'Mi pequeño escritorio', color: '#9b5de5', paper: 'plain', costume: 'pencil',
+    id: 'desk', name: 'Mi pequeño escritorio', color: '#9b7fe0', paper: 'plain', costume: 'pencil',
     levels: [
       // 30 · Dormilón: asleep, its line is not one color; a line beside it wakes it.
       { intro: 'sleepy', moves: 30,
@@ -182,7 +182,7 @@ export const BOOKS = [
   {
     // Papel por todas partes (the plan's name, 9 dic 2026). Levels proposed by the generator and picked by the bots'
     // numbers: 40 torn paper, 42 Borrador comes in, 43 Bordado, 44 clean the paper, 47 carbon paper.
-    id: 'paper', name: 'Papel por todas partes', color: '#f4a261', paper: 'plain', costume: 'paperhat',
+    id: 'paper', name: 'Papel por todas partes', color: '#f08a5d', paper: 'plain', costume: 'paperhat',
     levels: [
       // 40 · Papel rasgado: a line beside it mends it (generator n40b: Normal 79%, Casual 26%).
       { intro: 'torn', moves: 22, goals: [{ kind: 'color', c: 'g', need: 16 }, { kind: 'lines', need: 6 }],
@@ -228,7 +228,7 @@ export const BOOKS = [
     // Todo se pega (the plan's name, 10 dic 2026; Mau may change it). Mochi with a glue stick on his head. Levels proposed
     // by the generator and picked by the bots' numbers: 50 glue spots, 53 Pipo Arrugado, 54 Despegador comes in, 56
     // Marea de cinta, 58 Tablero vacío.
-    id: 'glue', name: 'Todo se pega', color: '#46b39d', paper: 'plain', costume: 'gluestick',
+    id: 'glue', name: 'Todo se pega', color: '#42b883', paper: 'plain', costume: 'gluestick',
     levels: [
       // 50 · Mancha de pegamento: a pipo on it is stuck, the first hit only takes the glue (n50 #4: Normal 78%, Casual 17%).
       { intro: 'glue', moves: 20, goals: [{ kind: 'clean', need: 6 }, { kind: 'color', c: 'o', need: 14 }],
@@ -266,7 +266,7 @@ export const BOOKS = [
   },
   {
     // Cuaderno 7 (Mau, 10 dic 2026): 60 Entrega postal, 63 Pedidos que llegan, 64 Repapel, 67 Calcar, 69 Jefe Ventilador.
-    id: 'mail', name: 'Cartas y recortes', color: '#de7b6e', paper: 'plain', costume: 'postman',
+    id: 'mail', name: 'Cartas y recortes', color: '#4fb0c6', paper: 'plain', costume: 'postman',
     levels: [
       // 60 · Entrega postal: 4 up and 1 right to the mailbox (generator n60 #1 with 30 pieces: Normal 70%, Casual 17%).
       { intro: 'mail', moves: 30, goals: [{ kind: 'mail', need: 1 }, { kind: 'color', c: 'o', need: 12 }],
@@ -305,7 +305,7 @@ export const BOOKS = [
   {
     // Cuaderno 8 (Mau, 11 dic 2026): 70 Holo, 72 Pincel, 73 Pipo Espejo, 76 Descubrir la lámina, 79 Jefe Tinta. Mochi
     // with a little rainbow on his head (Claude's pick, to review).
-    id: 'color', name: 'Un mundo de color', color: '#6c7bd6', paper: 'plain', costume: 'rainbow',
+    id: 'color', name: 'Un mundo de color', color: '#9b7fe0', paper: 'plain', costume: 'rainbow',
     levels: [
       // 70 · Holo: three on the board and more in the pieces; each adds 2 to every color goal its line holds (Normal 82%, Casual 34%).
       { intro: 'holo', moves: 24, stickers: { holo: 0.15 }, goals: [{ kind: 'color', c: 'o', need: 16 }, { kind: 'color', c: 'b', need: 16 }],
@@ -344,7 +344,7 @@ export const BOOKS = [
   {
     // Todo se mueve (Mau's roadmap, 11 dic 2026): Prisa avanzada (80 de color, 81 en cadena, 82 con premio), Pipo
     // Acordeón (83), Pipo Imán (86) and Jefe Sombra (89). Lime, Mochi with a magnet on his head.
-    id: 'move', name: 'Todo se mueve', color: '#8fb339', paper: 'plain', costume: 'magnet',
+    id: 'move', name: 'Todo se mueve', color: '#42b883', paper: 'plain', costume: 'magnet',
     levels: [
       // 80 · Prisa de color: each counts only with pieces of its color (Normal 81%, Casual 9%).
       { intro: 'rushColor', moves: 26, goals: [{ kind: 'lines', need: 7 }],
@@ -383,7 +383,7 @@ export const BOOKS = [
   {
     // Recortar y doblar (Mau's roadmap, 11 dic 2026): Colección (90), Papel plegado (93), Papel perforado (96) and Jefe
     // Nube (99). Mustard, Mochi with scissors on his head.
-    id: 'cut', name: 'Recortar y doblar', color: '#d4a72c', paper: 'plain', costume: 'scissors',
+    id: 'cut', name: 'Recortar y doblar', color: '#d99a2b', paper: 'plain', costume: 'scissors',
     levels: [
       // 90 · Colección: two reds and two blues in one move, three times (Normal 76%, Casual 36%).
       { intro: 'set', moves: 24, goals: [{ kind: 'set', set: { r: 2, b: 2 }, need: 3 }],

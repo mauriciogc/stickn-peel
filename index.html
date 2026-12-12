@@ -29,7 +29,8 @@
         <button class="btn tile wide orange" id="daily-btn"><span class="bi" id="daily-ic"></span><b>Reto del día</b><i class="badge-ok hide" id="daily-ok"></i></button>
       </div>
     </nav>
-    <button class="gear" id="gear"><span class="gear-ic" data-icon="gear" data-size="30"></span><small>Ajustes</small></button>
+    <button class="booklet hide" id="booklet"></button>
+    <button class="gear" id="gear" aria-label="Ajustes"><span class="gear-ic" data-icon="gear" data-size="28"></span></button>
   </section>
 
   <section class="screen hide" id="daily">
@@ -39,9 +40,20 @@
     <p class="month" id="month"></p>
   </section>
 
+  <section class="screen hide" id="books">
+    <div class="topbar bk-bar"><button class="ib" id="books-home" aria-label="Inicio" data-icon="home" data-size="26"></button><h2 class="name-tag" style="--n:9"><span class="t">Cuadernos</span></h2><span class="spacer"></span></div>
+    <div class="nb-shelf" id="shelf"></div>
+  </section>
+
+  <section class="screen hide" id="book">
+    <div class="topbar bk-bar"><span class="lead"><button class="ib" id="book-home" aria-label="Inicio" data-icon="home" data-size="26"></button><button class="ib" id="book-shelf" aria-label="Cuadernos" data-icon="books" data-size="26"></button></span><span></span><span class="spacer"></span></div>
+    <h2 class="name-tag bk-name" id="book-title"><span class="t"></span><small></small></h2>
+    <div class="nb-stage"><div class="nb open" id="nb-open"></div></div>
+  </section>
+
   <section class="screen hide" id="game">
     <div class="topbar">
-      <button class="ib" id="to-home" aria-label="Inicio" data-icon="home" data-size="26"></button>
+      <span class="lead"><button class="ib" id="to-home" aria-label="Inicio" data-icon="home" data-size="26"></button><button class="ib hide" id="to-shelf" aria-label="Cuadernos" data-icon="books" data-size="26"></button></span>
       <span class="dev-tag hide" id="dev-tag">Prueba</span>
       <h2 class="name-tag" id="title"><span class="t"></span><button class="ask hide" id="help" aria-label="Qué hay en este nivel" data-icon="ask" data-size="18"></button></h2>
       <span class="spacer"><button class="ib hide" id="restart" aria-label="Empezar el nivel otra vez" data-icon="restart" data-size="26"></button><button class="ib hide" id="skip" aria-label="Saltar el tutorial" data-icon="skip" data-size="26"></button></span>

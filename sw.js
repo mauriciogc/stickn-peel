@@ -5,7 +5,7 @@
 // seconds (a Wi-Fi with no internet) gets the saved copy, and the answer still updates it when it comes.
 const CACHE = 'stickn-peel';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/game.css', 'js/main.js', 'js/engine.js', 'js/levels.js',
-  'js/art.js', 'js/fx.js', 'js/haptics.js', 'js/stage.js', 'js/rng.js', 'js/catalog.js', 'vendor/pixi.min.mjs', 'fonts/lilita-one.woff2', 'fonts/baloo2.woff2', 'img/logo-sign.png',
+  'js/art.js', 'js/fx.js', 'js/haptics.js', 'js/stage.js', 'js/rng.js', 'js/catalog.js', 'js/books.js', 'vendor/pixi.min.mjs', 'fonts/lilita-one.woff2', 'fonts/baloo2.woff2', 'img/logo-sign.png',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const PATIENCE = 4000;
 

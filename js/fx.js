@@ -48,6 +48,9 @@ export const sfx = {
   tray: () => [0, 1, 2].forEach(i => tone(note(i * 2 + 4), 0.06, 'sine', 0.05, i * 0.07)),
   button: () => tone(660, 0.05, 'sine', 0.06, 0, 1.2),
   // A strip of tape yanked off: two quick hisses.
+  // A notebook slammed on the table, and its cover or sheet turning.
+  slam: () => { noise(0.14, 0.5, 0, 520); tone(95, 0.18, 'sine', 0.45, 0, 0.5); noise(0.05, 0.12, 0.01, 2400, 'highpass'); },
+  page: () => { noise(0.2, 0.09, 0, 1700, 'highpass'); noise(0.12, 0.07, 0.12, 3600, 'highpass'); },
   rip: () => { noise(0.12, 0.16, 0, 2600, 'highpass'); noise(0.08, 0.1, 0.07, 4200, 'highpass'); },
   count: i => tone(note(Math.min(i, 9)) * 2, 0.04, 'sine', 0.035),
 };

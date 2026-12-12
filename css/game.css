@@ -66,7 +66,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    peeling up. --n is the letter count: long titles (Nivel 9999, Reto del día) get a smaller font so the tag keeps clear
    of the two buttons (--side: both plus a little air). Mochi swaps it when the title changes (retitle in main.js). */
 .name-tag { --fs: 27px; --curl: 20px; position: relative; justify-self: center; margin: 0; padding: 9px 22px; border-radius: 14px;
-  font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; background: var(--rib); box-shadow: 0 3px 8px -3px #0000003d; rotate: -2deg;
+  font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; background: var(--rib); box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 70%, #1d2333); rotate: -2deg;
   font-size: min(var(--fs), calc((100cqi - var(--side, 120px) - 44px) / (var(--n, 6) * 0.55))); }
 /* The peeled corner: the screen shows through where the tag lifted, and the flap's paler back folds over it. */
 .name-tag::after { content: ''; position: absolute; right: 0; top: 0; width: var(--curl); height: var(--curl); border-radius: 0 14px 0 9px;
@@ -90,6 +90,32 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .ask.nudge { animation: askNudge 720ms var(--ease-out); }
 @keyframes askNudge { 15% { transform: translateY(-4px) rotate(-12deg) scale(1.12); } 35% { transform: rotate(10deg); } 55% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
 .spacer { min-width: 46px; display: flex; justify-content: flex-end; }
+/* A top bar's buttons: a scrap torn from the paper of the notebook they are in (plain white elsewhere), a little crooked,
+   on a hard shadow of the screen's deep tone; the icon in that tone too. Each scrap tears its own way. */
+.topbar .ib { --torn: polygon(4% 9%, 16% 3%, 27% 7%, 39% 1%, 52% 6%, 63% 2%, 76% 7%, 88% 2%, 97% 8%, 94% 20%, 99% 33%, 95% 46%, 100% 59%, 95% 71%, 99% 84%, 96% 95%, 84% 99%, 71% 94%, 58% 99%, 46% 94%, 33% 99%, 21% 95%, 9% 99%, 3% 92%, 6% 79%, 1% 66%, 5% 53%, 0 40%, 4% 27%, 1% 16%);
+  --paper: #fff; position: relative; border-radius: 0; background: none; color: var(--panel); rotate: -5deg; }
+.topbar .ib + .ib { rotate: 4deg; --torn: polygon(3% 5%, 14% 1%, 26% 6%, 38% 2%, 50% 7%, 62% 1%, 74% 6%, 86% 1%, 98% 4%, 95% 17%, 100% 29%, 96% 42%, 99% 55%, 95% 68%, 100% 81%, 97% 96%, 87% 100%, 75% 95%, 62% 100%, 49% 95%, 37% 99%, 24% 94%, 12% 99%, 2% 97%, 5% 84%, 0 71%, 4% 58%, 1% 45%, 5% 32%, 0 19%); }
+.topbar .spacer .ib { rotate: 5deg; }
+.topbar .ib::before, .topbar .ib::after { content: ''; position: absolute; inset: 0; clip-path: var(--torn); }
+.topbar .ib::before { translate: 0 4px; background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.topbar .ib::after { background: var(--paper); }
+.topbar .ib > svg { position: relative; z-index: 1; }
+/* Each notebook's paper, small enough to read on a scrap. Where on the sheet a scrap was torn from is random (scraps()
+   in main.js): --ax/--ay and --bx/--by place its blobs, --sx/--sy shift its lines and dots, --mx its margin, --ang a band. */
+.topbar .ib { --ax: 22%; --ay: 28%; --bx: 82%; --by: 78%; --sx: 0px; --sy: 0px; --mx: 8px; --ang: 8deg; }
+[data-paper='lined'] .topbar .ib { --paper: linear-gradient(90deg, transparent var(--mx), #f3a7b4 var(--mx) calc(var(--mx) + 1.5px), transparent 0), linear-gradient(transparent 10px, #c9dcf5 10px) var(--sx) var(--sy) / 100% 11.5px, #fffdf6; }
+[data-paper='grid'] .topbar .ib { --paper: linear-gradient(90deg, #cfe9e5 1.2px, transparent 0) var(--sx) var(--sy) / 9px 9px, linear-gradient(#cfe9e5 1.2px, transparent 0) var(--sx) var(--sy) / 9px 9px, #fffdf6; }
+[data-paper='dots'] .topbar .ib { --paper: radial-gradient(circle, #f2bfcd 1.3px, transparent 1.8px) var(--sx) var(--sy) / 9px 9px, #fffdf6; }
+[data-paper='desk'] .topbar .ib { --paper: repeating-linear-gradient(calc(100deg + var(--ang) / 3), #f1e3cc 0 9px, #ecdbbf 9px 11px) var(--sx) 0; }
+[data-paper='paper'] .topbar .ib { --paper: linear-gradient(var(--ang), transparent calc(var(--ay) - 8%), #fde6cf calc(var(--ay) - 8%) calc(var(--ay) + 6%), transparent 0), #fffaf3; }
+[data-paper='glue'] .topbar .ib { --paper: radial-gradient(circle at var(--ax) var(--ay), #d6efe8 0 7px, transparent 8px), radial-gradient(circle at var(--bx) var(--by), #d6efe8 0 8px, transparent 9px), #fbfffd; }
+[data-paper='mail'] .topbar .ib { --paper: repeating-linear-gradient(135deg, #f2b3aa 0 5px, #fffdf8 5px 8px, #a9c2ec 8px 13px, #fffdf8 13px 16px) var(--sx) 0 / 100% 6px no-repeat, #fffdf8; }
+[data-paper='color'] .topbar .ib { --paper: radial-gradient(circle at var(--ax) var(--ay), #dfe3fb 0 9px, transparent 10px), radial-gradient(circle at var(--bx) var(--by), #fde3ea 0 10px, transparent 11px), #fffdf8; }
+[data-paper='move'] .topbar .ib { --paper: repeating-radial-gradient(circle at var(--ax) var(--ay), transparent 0 8px, #e2edc9 8px 9.5px), #fdfff6; }
+[data-paper='cut'] .topbar .ib { --paper: linear-gradient(transparent var(--ay), #e6cf8e var(--ay) calc(var(--ay) + 4%), transparent 0), #fffcf2; }
+
+/* The bar's left side: home, or (a level opened from its notebook) back to the notebook and to the shelf. */
+.lead { display: flex; gap: 8px; }
 /* Discreet round button: a translucent white disc with a white drawing. */
 .ib { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--back); color: #fff; transition: transform 120ms var(--ease-out), background 120ms; }
 .ib:active { transform: scale(0.9); }
@@ -158,8 +184,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .btn.tile { min-height: 86px; padding-top: 12px; }
   .btn.tile.wide { min-height: 64px; padding-top: 5px; }
 }
-.gear { display: grid; justify-items: center; gap: 2px; margin-top: auto; color: var(--muted); font-weight: 800; font-size: 14px; }
-.gear-ic { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--grey); color: #fff; box-shadow: inset 0 -4px 0 var(--grey-d); transition: transform 160ms var(--ease-out); }
+.gear { position: absolute; z-index: 2; top: calc(var(--st) + 12px); right: max(16px, calc((100% - var(--bw)) / 2)); display: grid; }
+.gear-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--grey); color: #fff; box-shadow: inset 0 -4px 0 var(--grey-d); transition: transform 160ms var(--ease-out); }
 .gear:active .gear-ic { transform: rotate(40deg) scale(0.92); }
 
 /* ---------- Game ---------- */
@@ -168,7 +194,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    the middle, the pieces left on the right. Endless: record and points. Tutorial: Mochi and what he says. Boss: its life,
    its face, the pieces. */
 .hud { position: relative; z-index: 3; width: var(--bw); height: 60px; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  margin-top: clamp(6px, 1.6vh, 14px); padding: 0 12px; border-radius: 18px; background: #fff; box-shadow: 0 3px 8px -3px #00000033; color: var(--fg); }
+  margin-top: clamp(6px, 1.6vh, 14px); padding: 0 12px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--panel) 70%, transparent); color: var(--fg); }
 /* It is a sticker too: its top left corner peels up (the title's peels on the other side), a grey flap so it shows on white.
    The flap lies over everything on the sticker (a mom's bow in the goals tucks under it). */
 .hud::before { content: ''; position: absolute; z-index: 9; left: 0; top: 0; width: 24px; height: 24px; border-radius: 18px 0 10px 0;
@@ -797,7 +823,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card.in { animation: cardin 420ms var(--spring); }
 @keyframes cardin { from { transform: scale(0.6); opacity: 0; } }
 .bar { position: relative; display: grid; place-items: center; min-height: 58px; padding: 6px 52px 8px; background: var(--rib); color: #fff; font-weight: 800; font-size: 24px; line-height: 1.1; }
-.bar .x { position: absolute; right: 8px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; }
+.bar .x { position: absolute; right: 7px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; }
 .bar .x:active { background: #ffffff33; }
 .card .body { padding: 18px 20px 22px; }
 /* Every card: the same sticker, its top left corner peeled over (the win card, its top right); the shadow follows the cut. */
@@ -851,10 +877,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card .new { display: inline-block; margin-bottom: 10px; padding: 2px 12px 4px; border-radius: 10px; background: var(--hot); color: #fff; font-weight: 800; font-size: 16px; }
 /* Mechanic cards: badges, tapes and the sheets under a layered pipo stick out of their cell, so the cells keep clear air around them. */
 .intro-art { display: flex; justify-content: center; align-items: flex-start; gap: 20px; margin: 10px 0 18px; }
-.intro-cell:has(.layered) { margin: 0 14px 16px 0; }
+.intro-cell:has(.layered) { margin: 0 .23em .27em 0; }
 .intro-cell { position: relative; width: 60px; height: 60px; font-size: 60px; }
 /* Pipo Acordeón on its card: its bellows join it, one square after another (no gap between them). */
-.intro-cell:has(> .pipo.fold) { margin-left: -16px; }
+.intro-cell:has(> .pipo.fold) { margin-left: -.27em; }
 .intro-txt { display: block !important; max-width: 280px; margin-left: auto !important; margin-right: auto !important; color: var(--fg) !important; font-weight: 600 !important; }
 /* Settings, inside the modal. */
 .set-row { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 14px; width: 100%; padding: 10px 12px 14px; text-align: left; border-radius: 16px;
@@ -895,6 +921,178 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .mini-shape i { width: var(--px); height: var(--px); border-radius: 22%; }
 .mini-shape i.v { visibility: hidden; }
 
+/* ---------- Notebooks: the notebook (home, shelf, open), the shelf and each notebook's sheet (js/books.js) ---------- */
+/* Home: the notebook being played, big, in the middle at the bottom, a quarter of it below the screen's edge. */
+#home { --bkw: min(176px, 46vw, 22vh); }
+.booklet { position: relative; flex: none; width: var(--bkw); margin: auto 0 calc(var(--bkw) / -0.64 * 0.25 - var(--sb) - 14px); rotate: -4deg; transition: transform 140ms var(--ease-out); }
+.booklet:active { transform: translateY(5px) scale(0.97); }
+
+/* The notebook: one drawing at any size, measured in its own width. */
+.nb { --c: #5b8def; --cd: color-mix(in srgb, var(--c) 70%, #1d2333); position: relative; display: block; width: 100%; aspect-ratio: 0.64; container-type: inline-size; }
+.nb-face { position: absolute; inset: 0; border-radius: 3cqw 7cqw 7cqw 3cqw; overflow: hidden; background-color: var(--c);
+  box-shadow: inset 0 -2.6cqw 0 var(--cd), inset 2.4cqw 0 0 #0000000f, 0 2.4cqw 6cqw -1.6cqw #1d233350; }
+/* Spiral: white rings through holes down the left edge. */
+.nb-rings { position: absolute; z-index: 3; left: -3.4cqw; top: 6%; bottom: 6%; width: 10cqw; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.nb-rings i { position: relative; height: 3.2cqw; border-radius: 1.6cqw; background: linear-gradient(#ffffff, #e2e6ee); box-shadow: 0 0.7cqw 0 #1d233333; }
+.nb-rings i::after { content: ''; position: absolute; z-index: -1; right: -1.2cqw; top: 50%; width: 3.8cqw; height: 3.8cqw; translate: 0 -50%; border-radius: 50%; background: #1d23334d; }
+/* The boss big at the bottom, cut by the edge; two little stickers of his power about. */
+.nb .face { position: absolute; left: 50%; bottom: 8cqw; width: 60cqw; translate: -50% 0; }
+.nb .face svg { display: block; width: 100%; height: auto; }
+.nb .pw { position: absolute; width: 16cqw; }
+.nb .pw svg { display: block; width: 100%; height: auto; }
+.nb .p1 { left: 12cqw; top: 39%; rotate: -14deg; }
+.nb .p2 { right: 9cqw; top: 45%; width: 12cqw; rotate: 16deg; }
+/* The name and count: a white sticker, a little crooked, its top right corner lifted. */
+.nb .lbl { position: absolute; left: 15cqw; right: 8cqw; top: 9%; padding: 5cqw 4cqw 5.5cqw; border-radius: 4cqw; background: #fff; rotate: -3deg; text-align: center; }
+.nb .lbl::after { content: ''; position: absolute; right: 0; top: 0; width: 7.5cqw; height: 7.5cqw; border-radius: 0 4cqw 0 3cqw; background: linear-gradient(225deg, var(--c) 50%, #e3e6ed 50%); }
+.nb .lbl b { display: block; font: 400 11.5cqw/1.02 'Lilita One', 'Baloo 2', sans-serif; color: #343a48; text-wrap: balance; }
+.nb .lbl small { display: block; margin-top: 2cqw; font-weight: 800; font-size: 7.5cqw; line-height: 1; color: var(--cd); font-variant-numeric: tabular-nums; }
+/* Won: a gold star on the corner. */
+.nb .star { position: absolute; z-index: 4; right: 3cqw; top: 3cqw; width: 22cqw; rotate: 12deg; }
+.nb .star svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* Shut: grey, the boss a silhouette, taped across. */
+.nb.shut .nb-face { background-color: #cdd1d9; box-shadow: inset 0 -2.6cqw 0 #b2b7c1, inset 2.4cqw 0 0 #0000000a, 0 2.4cqw 6cqw -1.6cqw #1d233333; }
+.nb.shut .face svg > :not(.brim, .bshade), .nb.shut .face svg > :not(.brim, .bshade) * { fill: #b6bbc6 !important; stroke: #b6bbc6 !important; }
+.nb.shut .face svg .brim * { fill: #e4e7ed; stroke: #e4e7ed; }
+.nb.shut .pw { display: none; }
+.nb.shut .lbl b, .nb.shut .lbl small { color: #8d939f; }
+.nb.shut .lbl::after { background: linear-gradient(225deg, #cdd1d9 50%, #e3e6ed 50%); }
+.nb .tape { position: absolute; left: -12%; right: -12%; height: 10cqw; background: #fffaf0c4; box-shadow: 0 0 0 0.3cqw #1d23330a; }
+.nb .t1 { top: 52%; rotate: -17deg; }
+.nb .t2 { top: 58%; rotate: 13deg; }
+/* A faint print of each notebook's paper on its cover. */
+.cov-lined { background-image: repeating-linear-gradient(transparent 0 7cqw, #ffffff30 7cqw 7.8cqw); }
+.cov-grid { background-image: repeating-linear-gradient(90deg, #ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw), repeating-linear-gradient(#ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw); }
+.cov-dots { background-image: radial-gradient(circle, #ffffff45 0.9cqw, transparent 1.25cqw); background-size: 6.5cqw 6.5cqw; }
+.cov-desk { background-image: repeating-linear-gradient(100deg, transparent 0 9cqw, #ffffff1f 9cqw 11cqw); }
+.cov-paper { background-image: linear-gradient(8deg, transparent 58%, #ffffff24 58% 68%, transparent 68%), linear-gradient(-12deg, transparent 20%, #ffffff1c 20% 28%, transparent 28%); }
+.cov-glue { background-image: radial-gradient(circle at 24% 30%, #ffffff26 0 9cqw, transparent 9.3cqw), radial-gradient(circle at 80% 64%, #ffffff22 0 12cqw, transparent 12.3cqw); }
+.cov-mail { background-image: repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw), repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw);
+  background-size: 100% 4.5cqw; background-position: top, bottom; background-repeat: no-repeat; }
+.cov-color { background-image: radial-gradient(circle at 20% 34%, #ffffff26 0 13cqw, transparent 13.3cqw), radial-gradient(circle at 84% 58%, #ffffff1f 0 16cqw, transparent 16.3cqw); }
+.cov-move { background-image: repeating-radial-gradient(circle at 50% 46%, transparent 0 8cqw, #ffffff22 8cqw 9cqw); }
+.cov-cut { background-image: repeating-linear-gradient(90deg, #ffffff60 0 4cqw, transparent 4cqw 7cqw); background-size: 100% 0.9cqw; background-position: 0 38%; background-repeat: no-repeat; }
+
+/* The notebook coming and going over the screen: its cover turns on the spiral, the inside of the cover on its back. */
+.bk-flip { position: fixed; z-index: 30; left: 0; top: 0; transform-origin: 0 0; perspective: 1800px; pointer-events: none; }
+.bk-flip .leaf { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; }
+.bk-flip .leaf > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bk-flip .back { position: absolute; inset: 0; border-radius: 7cqw 3cqw 3cqw 7cqw; transform: rotateY(180deg); background: color-mix(in srgb, var(--c) 26%, #fff); box-shadow: inset 0 -2.6cqw 0 color-mix(in srgb, var(--c) 42%, #fff); }
+
+/* Notebooks' top bar: exactly a level's. */
+.bk-bar { width: var(--bw); max-width: none; container-type: inline-size; }
+
+/* The shelf: every notebook's cover, two by two; it scrolls. */
+.nb-shelf { flex: 1; min-height: 0; width: var(--bw); margin-top: 8px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 30px 26px; padding: 18px 12px 34px 16px;
+  scrollbar-width: none; overscroll-behavior: contain; }
+.nb-shelf::-webkit-scrollbar { display: none; }
+.nb-slot { display: block; transition: transform 160ms var(--ease-out); }
+.nb-slot:active { transform: scale(0.96); }
+.nb-slot.no { animation: bkNo 360ms var(--ease-out); }
+.bk-node.no, .bk-boss.no { animation: bkNo 360ms var(--ease-out); }
+@keyframes bkNo { 25% { rotate: -5deg; } 50% { rotate: 4deg; } 75% { rotate: -2deg; } }
+
+/* The open notebook: its back cover peeking out behind the page, the spiral through the page, the sheet scrolling inside.
+   A strip of tape with an arrow says there is more up or down. */
+.nb-stage { flex: 1; min-height: 0; width: var(--bw); margin-top: 4px; display: grid; place-items: center; container-type: size; }
+.nb.open { width: min(calc(100cqw - 14px), calc((100cqh - 24px) * 0.64)); margin-top: 10px; }
+.nb.open::before { content: ''; position: absolute; inset: 1.6cqw -1.8cqw -2.2cqw 0.6cqw; border-radius: 3cqw 7cqw 7cqw 3cqw; background: var(--c); box-shadow: inset 0 -2.6cqw 0 var(--cd), 0 2.4cqw 6cqw -1.6cqw #1d233350; }
+.nb-paper { position: absolute; inset: 0; border-radius: 2.4cqw 6cqw 6cqw 2.4cqw; overflow: hidden; background: #fffdf8; box-shadow: inset 0 -1.4cqw 0 #ebe4d6; }
+.bk-sheet { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.bk-sheet::-webkit-scrollbar { display: none; }
+.nb-more { position: absolute; z-index: 4; left: 50%; display: grid; place-items: center; width: 30cqw; height: 9cqw; translate: -50% 0; color: #b4974a;
+  filter: drop-shadow(0 3px 0 #1d233347); opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 200ms ease, scale 320ms var(--spring); }
+/* The tape itself (torn ends); the shadow is on the button, so the torn edge casts it too. */
+.nb-more::before { content: ''; position: absolute; inset: 0; background: #f6e7b0;
+  clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
+.nb-more svg { position: relative; width: 6cqw; height: 6cqw; }
+.nb-more.on { opacity: 1; scale: 1; pointer-events: auto; }
+.nb-more.up { top: -2.6cqw; left: auto; right: 8cqw; translate: none; rotate: 4deg; }
+/* The notebook's name: a wide strip of colored tape like a boss's, the screen's dark tone with faint lines along it and
+   ridged torn ends, on a hard shadow, between the bar and the notebook. Its levels won (n/nn) on a scrap of cream tape
+   stuck over its bottom right corner (the scroll tapes' tape). A long name goes on two lines rather than shrink too far. */
+#book .bk-name { --ridge: polygon(0 0, 100% 0, 97.5% 12.5%, 100% 25%, 97.5% 37.5%, 100% 50%, 97.5% 62.5%, 100% 75%, 97.5% 87.5%, 100% 100%, 0 100%, 2.5% 87.5%, 0 75%, 2.5% 62.5%, 0 50%, 2.5% 37.5%, 0 25%, 2.5% 12.5%);
+  flex: none; align-self: center; box-sizing: border-box; width: calc(var(--bw) - 8px); margin: 6px 0 4px; padding: 10px 40px 12px; text-align: center; border-radius: 0; background: none; box-shadow: none; isolation: isolate;
+  container-type: normal; white-space: normal; text-wrap: balance; line-height: 1.05; font-size: clamp(21px, 6.4vw, 28px); }
+#book .bk-name::before, #book .bk-name::after { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; clip-path: var(--ridge); }
+#book .bk-name::before { z-index: -1; background: repeating-linear-gradient(transparent 0 6px, #ffffff12 6px 7px), var(--rib); }
+#book .bk-name::after { z-index: -2; translate: 0 4px; background: color-mix(in srgb, var(--rib) 70%, #1d2333); }
+.bk-name small { position: absolute; right: 14px; bottom: -15px; padding: 5px 14px 6px; font-size: 15px; letter-spacing: 0.5px; color: #8a7a4e; font-variant-numeric: tabular-nums; white-space: nowrap;
+  rotate: 6deg; filter: drop-shadow(0 3px 0 #1d233340); }
+.bk-name small::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #f6e7b0;
+  clip-path: polygon(0 0, 100% 0, 96% 20%, 100% 40%, 96% 60%, 100% 80%, 96% 100%, 0 100%, 4% 80%, 0 60%, 4% 40%, 0 20%); }
+/* Mochi in the notebook's costume, a sticker taped on a corner of the open notebook. */
+.nb-mochi { position: absolute; z-index: 2; width: 23cqw; translate: -50% -50%; rotate: -7deg; pointer-events: none;
+  filter: drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff); }
+.nb-mochi .art { display: block; width: 100%; height: auto; }
+.nb-mochi .tape { position: absolute; z-index: 1; left: 18%; top: -6%; width: 64%; height: 22%; background: #fffaf0c4; rotate: -24deg; }
+.nb-mochi .tape.b { left: 30%; top: auto; bottom: 2%; width: 40%; height: 15%; rotate: 16deg; }
+/* A little sticker of what a level brings in, beside it on the sheet (won levels and the next one). */
+.bk-stk { position: absolute; z-index: 1; translate: -50% -50%; padding: 4px; border-radius: 11px; background: #fff; rotate: var(--r, -8deg); pointer-events: none; }
+.bk-stk .intro-cell { width: 28px; height: 28px; font-size: 28px; }
+.nb-more.down { bottom: -2.6cqw; left: auto; right: 8cqw; translate: none; rotate: -4deg; }
+.nb-more.down svg { rotate: 180deg; }
+.nb-more::after { content: ''; position: absolute; inset: -12px -6px; }
+.bk-page { position: relative; width: 100%; }
+.bk-path { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Papers, one per notebook. */
+.paper-lined { background: linear-gradient(90deg, transparent 34px, #f3a7b4 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #c9dcf5 27px 29px); }
+.paper-grid { background: repeating-linear-gradient(90deg, #cfe9e5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#cfe9e5 0 1.5px, transparent 1.5px 22px); }
+.paper-dots { background: radial-gradient(circle, #f2bfcd 1.8px, transparent 2.3px) 0 0 / 20px 20px; }
+.paper-desk { background: repeating-linear-gradient(100deg, #f1e3cc 0 18px, #ecdbbf 18px 22px, #f1e3cc 22px 46px, #efdfc6 46px 48px); }
+.paper-paper { background: linear-gradient(8deg, transparent 62%, #fde6cf 62% 70%, transparent 70%) 0 0 / 100% 520px, linear-gradient(-12deg, transparent 22%, #fdeedd 22% 32%, transparent 32%) 0 0 / 100% 430px, #fffaf3; }
+.paper-glue { background: radial-gradient(circle at 20% 30%, #d6efe8 0 14px, transparent 15px) 0 0 / 100% 300px, radial-gradient(circle at 78% 70%, #d6efe8 0 18px, transparent 19px) 0 0 / 100% 340px, #fbfffd; }
+.paper-mail { background: repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) top / 100% 12px no-repeat,
+  repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) bottom / 100% 12px no-repeat, #fffdf8; }
+.paper-color { background: radial-gradient(circle at 18% 22%, #dfe3fb 0 40px, transparent 41px) 0 0 / 100% 380px, radial-gradient(circle at 84% 60%, #fde3ea 0 46px, transparent 47px) 0 0 / 100% 420px, radial-gradient(circle at 30% 85%, #e1f5e4 0 40px, transparent 41px) 0 0 / 100% 460px, #fffdf8; }
+.paper-move { background: repeating-radial-gradient(circle at 50% 40%, transparent 0 26px, #e2edc9 26px 28px), #fdfff6; }
+.paper-cut { background: repeating-linear-gradient(transparent 0 118px, #e6cf8e 118px 120px), #fffcf2; }
+/* A level: a square sticker with a white edge, a deeper bottom and its top right corner lifted, a little crooked.
+   Won: green with its medal. Next: bigger, the notebook's color, a dashed ring. Shut: grey with a padlock. Gift: yellow,
+   a pink ribbon and bow. */
+.bk-node { --f: #c9cdd5; --e: #a9aebb; position: absolute; z-index: 2; translate: -50% -50%; rotate: var(--t, 0deg); display: block; transition: transform 120ms var(--ease-out); }
+.bk-node .tile { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--f); overflow: hidden;
+  box-shadow: inset 0 0 0 4px var(--e); }
+.bk-node .tile::after { content: ''; position: absolute; right: 0; top: 0; width: 15px; height: 15px; border-radius: 0 0 0 8px; background: linear-gradient(225deg, #fff 50%, color-mix(in srgb, var(--f) 35%, #fff) 50%); box-shadow: -2px 2px 3px -1px #0000002a; }
+.bk-node b { position: relative; z-index: 1; font: 400 25px/1 'Lilita One', 'Baloo 2', sans-serif; color: #fff; padding-bottom: 2px; text-shadow: 0 2px 0 var(--e); }
+.bk-node:active { transform: scale(0.9); }
+.bk-node.won { --f: var(--green); --e: var(--green-d); }
+.bk-node.next { --f: var(--rib); --e: var(--deep); z-index: 3; }
+.bk-node.next .tile { width: 66px; height: 66px; border-radius: 19px; outline: 3px dashed #fff; outline-offset: 9px; }
+.bk-node.next b { font-size: 31px; }
+.bk-node.shut b { color: #f4f5f8; text-shadow: 0 2px 0 var(--e); }
+.bk-node .lock { position: absolute; right: -9px; bottom: -9px; z-index: 2; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #fff; color: #8a909c; box-shadow: 0 2px 0 #0000001a; }
+.bk-node .md, .bk-boss .md { position: absolute; z-index: 2; left: 50%; bottom: -22px; translate: -50% 0; rotate: -6deg; }
+/* The boss: his face on his own color, a gold crown over it, his name on red below. */
+.bk-boss { position: absolute; z-index: 2; translate: -50% -50%; display: grid; justify-items: center; gap: 8px; transition: transform 120ms var(--ease-out); }
+.bk-boss:active { transform: scale(0.94); }
+.bk-boss .tile { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; background: var(--bc);
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--bc) 68%, #1d2333); }
+.bk-boss .crown { position: absolute; top: -28px; rotate: 8deg; z-index: 1; }
+/* His name on a strip of tape of his level's bar color (torn ends, a hard shadow). */
+.bk-boss b { position: relative; padding: 4px 14px 6px; color: #fff; font: 400 15px/1.1 'Lilita One', 'Baloo 2', sans-serif; rotate: -4deg;
+  text-shadow: 0 1.5px 0 color-mix(in srgb, var(--bc) 55%, #1d2333); filter: drop-shadow(0 3px 0 #1d233347); }
+.bk-boss b::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--bc) 82%, #1d2333);
+  clip-path: polygon(0 12%, 4% 0, 50% 6%, 96% 0, 100% 16%, 97% 52%, 100% 88%, 95% 100%, 50% 94%, 5% 100%, 0 86%, 3% 50%); }
+.bk-boss.shut .tile { background: #c9cdd5; box-shadow: inset 0 0 0 5px #a9aebb; }
+.bk-boss.shut .tile .art { filter: grayscale(1) opacity(0.5); }
+.bk-boss.shut .crown { filter: grayscale(1) opacity(0.5); }
+.bk-boss.shut b::before { background: #b8bdc6; }
+.bk-boss.shut b { text-shadow: none; }
+.bk-boss.next .tile { outline: 3px dashed #fff; outline-offset: 10px; }
+.bk-boss .md { bottom: 14px; }
+/* The card of a won level: the medal it was won with, big; the three medals, what the next one asks for, and the
+   sticker of what the level brings in. */
+.card.replay .rp-name { margin: 0 0 8px; font: 400 26px/1.1 'Lilita One', 'Baloo 2', sans-serif; color: var(--deep); }
+.card.replay .rp-ladder { display: flex; justify-content: center; gap: 6px; margin: 0 0 8px; }
+.card.replay .rp-ladder i { display: grid; }
+.card.replay .rp-goal { display: block; margin: 0 0 14px; color: var(--fg); text-wrap: balance; }
+.card.replay .rp-goal b { display: inline; color: var(--deep); white-space: nowrap; }
+.card.replay .rp-intro { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 18px; font-weight: 800; color: var(--fg); }
+.card.replay .rp-stk { display: grid; padding: 4px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 2px #1d233314; rotate: -8deg; }
+.card.replay .rp-stk .intro-cell { width: 30px; height: 30px; font-size: 30px; }
+.card:focus { outline: none; }
+
 /* ---------- Daily challenge ---------- */
 .week { display: flex; gap: 6px; margin-top: 14px; }
 .day { display: grid; justify-items: center; gap: 4px; font-weight: 800; font-size: 14px; color: #fff; }
@@ -921,6 +1119,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #home .gear { position: absolute; top: calc(var(--st) + 12px); right: calc(env(safe-area-inset-right, 0px) + 20px); margin: 0; }
   /* The two columns keep clear of the settings corner, and the buttons get a little shorter. */
   #home:not(:has(#gear.hide)) { padding-right: calc(env(safe-area-inset-right, 0px) + 84px); }
+  /* The notebook stays at the bottom, in the left corner, a third of it below the edge; the shelf goes four by four. */
+  #home { --bkw: min(100px, 24vh); }
+  #home .booklet { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 26px); bottom: calc(var(--bkw) / -0.64 * 0.4); margin: 0; }
+  .nb-shelf { width: min(760px, 86vw); grid-template-columns: repeat(4, 1fr); }
   #home .hero { width: min(300px, 30vw, 70vh); }
   #home .menu { gap: 10px; }
   .btn.main { min-height: 60px; }

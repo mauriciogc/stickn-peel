@@ -121,6 +121,10 @@ const P = {
   gear: '<path fill-rule="evenodd" d="M21 4 H27 L28 9 L32.5 11 L37 8 L41 12 L38 16.5 L40 21 L45 22 V28 L40 29 L38 33.5 L41 38 L37 42 L32.5 39 L28 41 L27 46 H21 L20 41 L15.5 39 L11 42 L7 38 L10 33.5 L8 29 L3 28 V22 L8 21 L10 16.5 L7 12 L11 8 L15.5 11 L20 9 Z M24 18 A7 7 0 1 0 24.01 18 Z"/>',
   back: '<path d="M20 9 L7 22 Q5 24 7 26 L20 39 Q23 42 25 39 Q27 36 24 33 L17 27 H39 Q43 27 43 24 Q43 21 39 21 H17 L24 15 Q27 12 25 9 Q23 6 20 9 Z"/>',
   restart: '<path d="M24 6 Q33 6 38 13 L41 10 Q43 8 43.5 11 L44 21 Q44 23 42 23 L32 22.5 Q29 22 31 20 L34 17 Q30.5 12 24 12 Q15 12 13 21 Q12 30 19 34.5 Q26 38 32 33 Q34.5 31 36.5 33 Q38.5 35 36 37.5 Q27 45 16 40 Q5 34 7 21 Q10 6 24 6 Z"/>',
+  // Cuadernos: three notebooks standing side by side, one leaning.
+  books: '<rect x="5" y="9" width="10" height="33" rx="2.5"/><rect x="18" y="13" width="10" height="29" rx="2.5"/><rect x="31" y="8" width="10" height="34" rx="2.5" transform="rotate(12 36 42)"/>',
+  // Cuaderno: one notebook, its spiral rings down the left edge and a label on the cover.
+  book: '<path fill-rule="evenodd" d="M14 5 H37 Q42 5 42 10 V38 Q42 43 37 43 H14 Q11 43 11 40 V8 Q11 5 14 5 Z M22 14 Q20 14 20 16 V21 Q20 23 22 23 H33 Q35 23 35 21 V16 Q35 14 33 14 Z"/><rect x="5" y="10" width="10" height="4.5" rx="2.25"/><rect x="5" y="19" width="10" height="4.5" rx="2.25"/><rect x="5" y="28" width="10" height="4.5" rx="2.25"/><rect x="5" y="37" width="10" height="4.5" rx="2.25"/>',
   home: '<path d="M22 6 Q24 4.5 26 6 L42 19 Q44 21 42 23 Q40.5 24 39 23 V39 Q39 42 36 42 H29 V31 H19 V42 H12 Q9 42 9 39 V23 Q7.5 24 6 23 Q4 21 6 19 Z"/>',
   x: '<path d="M12 8 L24 20 L36 8 Q38.5 5.5 41 8 Q43.5 10.5 41 13 L29 25 L41 37 Q43.5 39.5 41 42 Q38.5 44.5 36 42 L24 30 L12 42 Q9.5 44.5 7 42 Q4.5 39.5 7 37 L19 25 L7 13 Q4.5 10.5 7 8 Q9.5 5.5 12 8 Z"/>',
   help: '<path fill-rule="evenodd" d="M24 4 A20 20 0 1 1 23.99 4 Z M24 10 Q16 10 15 17 Q15 20 18 20 Q20.5 20 21 17.5 Q21.5 15.5 24 15.5 Q27 15.5 27 18 Q27 20 24.5 21.5 Q21 23.5 21 28 Q21 31 24 31 Q27 31 27 28 Q27 26 29.5 24.5 Q33 22 33 18 Q33 10 24 10 Z M24 33 A3.5 3.5 0 1 0 24.01 33 Z"/>',

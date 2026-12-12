@@ -5,6 +5,7 @@ import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
 import { sfx, audio, sticker, floatPts, restart, flyMini, stamp, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
+import { sheetHtml, shelfHtml, coverHtml, ringsHtml } from './books.js';
 import { haptic } from './haptics.js';
 import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, orderSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
 
@@ -30,7 +31,7 @@ const THEMES = [
   { mo: '#5b8def', pal: { r: '#ef7088', o: '#f39a58', y: '#f4cb52', g: '#76c867', b: '#5bc1d6' } },
 ];
 // Screen colors from Mochi's color: the background is lighter than him, panels and modal bars a little deeper.
-const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0' };
+const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0', books: '#9a8a74' };
 // Each boss paints the screen its own way (its paper is the dark tone of it): Grumo gum lilac, Urraca night blue, Cucú wood.
 const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a', pegamento: '#d9b04e', fan: '#7fa8d2', tinta: '#6c6a9c', sombra: '#7a7299', nube: '#8fa6cf' };
 // Every level has its own color, in turn.
@@ -50,7 +51,7 @@ function paint(mo, bg = tint(mo, 0.45)) {
   colors = { '--mo': mo, '--bg': bg, '--deep': deep, '--panel': forWhite(mixHex(deep, bg, 0.3)), '--rib': forWhite(mo) };
   for (const k in colors) document.documentElement.style.setProperty(k, colors[k]);
   document.querySelector('meta[name="theme-color"]').content = bg;
-  stage.setBackdrop(bg, mo);
+  stage.setBackdrop(bg, mo, colors['--panel']);
 }
 const COLORS = { ...THEMES[0].pal };
 stage.usePalette(COLORS);
@@ -174,7 +175,7 @@ let busy = false, over = false, shown = 0, cardDue = false; // cardDue: a level'
 // ---------- Screens ----------
 // Changing screens: the new one rises whole over the old one, its color and all; going home, the old one drops away instead.
 // Already there (next level, next tutorial step) nothing moves.
-function show(id) {
+function show(id, back = id === 'home') {
   if (id === 'home' && stale) location.reload();
   const to = $('#' + id), from = [...document.querySelectorAll('.screen')].find(s => s !== to && !s.classList.contains('hide'));
   for (const s of document.querySelectorAll('.screen.moving')) { s.getAnimations().forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); if (s !== to) s.classList.add('hide'); }
@@ -184,7 +185,7 @@ function show(id) {
   // The screen being left keeps the colors it had.
   if (colorsBefore) for (const k in colorsBefore) from.style.setProperty(k, colorsBefore[k]);
   from.classList.add('moving'); to.classList.add('moving');
-  const back = id === 'home', top = back ? from : to, under = back ? to : from;
+  const top = back ? from : to, under = back ? to : from;
   top.style.zIndex = 2;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const anim = calm ? top.animate({ opacity: back ? [1, 0] : [0, 1] }, 200)
@@ -212,6 +213,21 @@ function homeIntro(delay = 0) {
       at(svg.querySelector('.rise'), { transform: ['translateY(92px)', 'translateY(92px)', 'translateY(-8px)', 'none'], opacity: [0, 1, 1, 1], offset: [0, 0.01, 0.7, 1] }, 500, 640),
       ...items.map((el, k) => at(el, { transform: ['scale(0.4)', 'none'], opacity: [0, 1] }, 380, 720 + k * 50, 'cubic-bezier(0.34, 1.56, 0.64, 1)')),
     ];
+  // The notebook comes last, slammed down from the front onto the bottom of the screen: a thump and a little dust.
+  const bl = $('#booklet');
+  if (!bl.classList.contains('hide')) {
+    const t = 760 + items.length * 50;
+    if (calm()) anims.push(at(bl, { opacity: [0, 1] }, 260, t, 'ease'));
+    else {
+      anims.push(at(bl, [{ transform: 'translateY(-30vh) scale(2.3) rotate(-10deg)', opacity: 0 }, { transform: 'scale(0.96)', opacity: 1, offset: 0.72 }, { transform: 'none', opacity: 1 }], 440, t, 'cubic-bezier(0.55, 0, 0.8, 0.4)'));
+      setTimeout(() => {
+        if ($('#home').classList.contains('hide')) return;
+        sfx.slam(); haptic.place();
+        const r = bl.getBoundingClientRect();
+        for (const x of [r.left + 8, r.right - 8]) puff({ getBoundingClientRect: () => ({ left: x - 22, top: Math.min(r.bottom, innerHeight) - 46, width: 44, height: 40 }) }, false);
+      }, delay + t + 320);
+    }
+  }
   // The record counts up from zero as its tile grows in.
   if (best && !calm()) { $('#home-best').textContent = 0; countUp($('#home-best'), best, delay + 820, short); }
   // Hidden until now so nothing flashes on load; the animations hold everything hidden until its turn.
@@ -240,10 +256,37 @@ function homeUI() {
   $('#daily-ic').innerHTML = iconSvg('cal', 42);
   $('#daily-ok').classList.toggle('hide', !dailyDone.includes(dayKey()));
   for (const el of [$('#home .modes'), $('#gear')]) el.classList.toggle('hide', fresh());
+  // The notebook being played, little, stuck in a corner: a tap opens its sheet (Mau, D4 of dev/cuadernos.html).
+  const b = nowBook(), bk = BOOKS[b], booklet = $('#booklet');
+  booklet.classList.toggle('hide', fresh());
+  booklet.innerHTML = coverHtml(bk, bookLevels(bk).at(-1), bookInfo(b));
+  booklet.setAttribute('aria-label', `Cuaderno ${bk.name}`);
   devBar();
 }
 // (Whatever card was up goes too: leaving test mode from the Lab in the middle of a boss's card left it open.)
-function goHome() { if (G) forfeit(); G = null; closeModal(); document.querySelectorAll('.boss-in').forEach(e => e.remove()); stopHint(); peeling?.remove(); peeling = null; paint(SCREENS.home, HOME_BG); show('home'); homeUI(); homeIntro(250); }
+// The top bar's buttons of screen scr are scraps of paper (a notebook's, or plain white): each one torn from
+// somewhere else on the sheet, so its print (lines, dots, blobs) never sits the same way twice.
+// On a screen in view (a new level in the game) each scrap flips over to show its new paper, one after the other.
+function scraps(scr, paper) {
+  const r = (a, b) => a + Math.random() * (b - a), btns = [...scr.querySelectorAll('.topbar .ib')];
+  const tear = b => { for (const [k, v] of Object.entries({
+    '--ax': r(10, 45) + '%', '--ay': r(10, 90) + '%', '--bx': r(55, 90) + '%', '--by': r(10, 90) + '%',
+    '--sx': r(0, 9) + 'px', '--sy': r(0, 11) + 'px', '--mx': r(4, 14) + 'px', '--ang': r(-30, 30) + 'deg' })) b.style.setProperty(k, v); };
+  const apply = () => { if (paper) scr.dataset.paper = paper; else delete scr.dataset.paper; };
+  if (scr.classList.contains('hide') || calm()) { apply(); btns.forEach(tear); return; }
+  btns.filter(b => b.offsetParent).forEach((b, k) => {
+    const out = b.animate({ transform: ['none', 'scaleX(0) rotate(-6deg)'] }, { duration: 150, delay: k * 90, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards' });
+    out.finished.then(() => {
+      if (k === 0) apply();
+      tear(b); out.cancel();
+      b.animate({ transform: ['scaleX(0) rotate(6deg)', 'scaleX(1.08)', 'none'], offset: [0, 0.65, 1] }, { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
+    }, () => {});
+  });
+  if (!btns.some(b => b.offsetParent)) apply();
+}
+// Out of the game: what was on screen for it goes.
+function leaveGame() { if (G) forfeit(); G = null; closeModal(); document.querySelectorAll('.boss-in').forEach(e => e.remove()); stopHint(); peeling?.remove(); peeling = null; }
+function goHome() { leaveGame(); paint(SCREENS.home, HOME_BG); show('home'); homeUI(); homeIntro(250); }
 $('#play').onclick = () => { tap(); const s = localStorage.getItem(SAVE); s ? resume(JSON.parse(s)) : newGame(); };
 $('#next').onclick = () => {
   tap();
@@ -259,16 +302,27 @@ $('#gear').onclick = () => { tap(); showSettings(); };
 $('#to-home').onclick = () => {
   if (busy) return;
   tap(); save();
-  goHome();
+  G?.src === 'book' ? backToBook() : goHome();
+};
+// Opened from its notebook, a second way out: straight to the shelf.
+$('#to-shelf').onclick = () => {
+  if (busy) return;
+  tap(); save();
+  const b = G.book;
+  leaveGame(); showShelf(true, b, true);
 };
 // Restart asks first: a stray tap must not throw away a level in progress.
 $('#restart').onclick = () => {
   if (busy || drag) return;
   tap();
   modal({ title: '¿Empezar otra vez?', close: true, icon: mascotSvg('worried', 96, MO, wear()), body: '<p>Se borra lo que llevas en este nivel.</p>',
-    buttons: [{ text: 'Seguir', cls: 'grey', fn: () => {} }, { text: 'Otra vez', cls: 'red', fn: again, swap: 'same' }] });
+    buttons: [{ text: 'Seguir', cls: 'grey', fn: () => {} }, { text: 'Otra vez', cls: 'red', fn: fromScratch, swap: 'same' }] });
 };
 $('#daily-back').onclick = () => { tap(); goHome(); };
+$('#booklet').onclick = () => { if (booking) return; tap(); openBook(nowBook(), $('#booklet .nb')); };
+$('#book-home').onclick = () => { tap(); closeBook('home'); };
+$('#book-shelf').onclick = () => { tap(); closeBook('shelf'); };
+$('#books-home').onclick = () => { tap(); leaveShelf(); };
 const isLevel = () => G?.mode === 'level';
 
 // ---------- Size ----------
@@ -304,12 +358,13 @@ function fit() {
   root.setProperty('--tabroom', out(CELL) + 3 + 'px');
   // The air kept between the sticker, the board and the tray: less than a tab sticks out; a tab may lie over their edge.
   root.setProperty('--tabgap', Math.max(6, out(CELL) - 7) + 'px');
-  stage.layout({ cell: CELL, gap: GAP, pc: TRAY.pc });
+  if (!$('#game').classList.contains('hide')) stage.layout({ cell: CELL, gap: GAP, pc: TRAY.pc });
 }
 // Turning the phone: size the board again once the new layout is in. Safari gives the new size late (sometimes after
 // the resize event), so it measures on the next frame and again a little later, and on any change of the page's size.
 let refitT = [];
-const refitNow = () => { if (!$('#game').classList.contains('hide')) fit(); };
+// (Every screen takes the board's width, so it is measured whatever screen is up.)
+const refitNow = () => fit();
 const refit = () => {
   refitT.forEach(clearTimeout);
   requestAnimationFrame(refitNow);
@@ -319,6 +374,7 @@ addEventListener('resize', refit);
 addEventListener('orientationchange', refit);
 visualViewport?.addEventListener('resize', refit);
 sideways.addEventListener('change', refit);
+fit();
 new ResizeObserver(refit).observe(document.documentElement);
 
 // ---------- Board ----------
@@ -1002,6 +1058,12 @@ function begin() {
   $('#skip').classList.toggle('hide', G.mode !== 'tutorial');
   $('#restart').classList.toggle('hide', !isLevel());
   $('#dev-tag').classList.toggle('hide', !G.dev); $('#game').classList.toggle('dev', !!G.dev);
+  // A notebook's level, however it was opened: its ways out go back to its notebook or to the shelf.
+  const toBook = G.src === 'book';
+  $('#to-shelf').classList.toggle('hide', !toBook);
+  // The bar's buttons are scraps of its notebook's paper (plain white out of the notebooks).
+  scraps($('#game'), G.src === 'book' ? BOOKS[G.book].id : null);
+  $('#to-home').innerHTML = iconSvg(toBook ? 'book' : 'home', 26); $('#to-home').setAttribute('aria-label', toBook ? 'Volver al cuaderno' : 'Inicio');
   devBar();
   const help = $('#help'), g = G;
   help.classList.toggle('hide', !isLevel() || !mechanics(G.def).length);
@@ -1271,15 +1333,16 @@ function bossAdhesion(left, need) {
 }
 // Tape going on, unrolled from its left end, or coming off, pulled from its right end. The edge where it meets the paper
 // is the back of the tape, curled up (curl: draw that edge; only on the boss's wide strip, in the screen's dark tone).
-function tapeRun(el, on, { delay = 0, duration = 480, curl } = {}) {
+// host: the screen it is on (the curl is drawn there).
+function tapeRun(el, on, { delay = 0, duration = 480, curl, host = $('#game') } = {}) {
   const cut = x => `polygon(-4% -90%, ${x}% -90%, ${x}% 190%, -4% 190%)`, from = on ? -4 : 104, to = on ? 104 : -4;
   const timing = { duration, delay, easing: on ? 'cubic-bezier(0.3, 0.6, 0.4, 1)' : 'cubic-bezier(0.55, 0, 0.6, 0.4)' };
   const a = go(el.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { ...timing, fill: on ? 'backwards' : 'forwards' }));
   if (curl) {
-    const r = el.getBoundingClientRect(), o = $('#game').getBoundingClientRect(), c = document.createElement('i');
+    const r = el.getBoundingClientRect(), o = host.getBoundingClientRect(), c = document.createElement('i');
     c.className = 'tcurl'; c.style.opacity = 0;
     Object.assign(c.style, { left: r.left - o.left + 'px', top: r.top - o.top - 2 + 'px', height: r.height + 4 + 'px' });
-    $('#game').append(c);
+    host.append(c);
     const x = p => `translateX(${r.width * p / 100 - (on ? 8 : 4)}px)`;
     go(c.animate([{ transform: x(from), opacity: 1 }, { transform: x(to), opacity: 1 }], { ...timing, fill: 'forwards' })).finished.then(() => c.remove(), () => c.remove());
   }
@@ -1574,6 +1637,8 @@ const isBeaten = src => src.src === 'book' && !src.dev && (progress[BOOKS[src.bo
 const startLevel = (b, i, dev = false) => startPlay(bookLevels(BOOKS[b])[i], { src: 'book', book: b, level: i, dev });
 const startDaily = () => startPlay(dailyLevel(), { src: 'daily', day: dayKey() });
 // A level the lab proposes (Lab › Nuevos) is played again as it is, not the notebook level it sits on.
+// Starting over from scratch gives back the helps spent in this attempt too: the level starts with what it started with.
+const fromScratch = () => { if (G?.helpsAt && !G.won) { Object.assign(bag(), G.helpsAt); if (!G.dev) store(HELPS, { ...helps }); } again(); };
 const again = () => G.proposal ? labApi.play(G.def) : G.src === 'book' ? startLevel(G.book, G.level, G.dev) : startDaily();
 
 async function winLevel() {
@@ -1659,6 +1724,7 @@ function modal({ title, close = false, icon = '', medals = null, body = '', butt
   card.getAnimations().forEach(a => a.cancel());
   // Every card is the same sticker with two corners peeled (only its color and content change).
   card.className = 'card peel ' + cls;
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title); card.tabIndex = -1;
   card.innerHTML = `<div class="bar"><span>${title}</span>${close ? `<button class="x" aria-label="Cerrar">${iconSvg('x', 22)}</button>` : ''}</div><div class="body">`
     + (icon ? `<div class="icon-big">${icon}</div>` : '')
     // Only the medal that was won, big, over a cloud of colored squares.
@@ -1675,6 +1741,7 @@ function modal({ title, close = false, icon = '', medals = null, body = '', butt
   }
   $('#overlay').classList.remove('hide');
   restart(card, 'in');
+  card.focus({ preventScroll: true });
   // The medal lands with a tick and a pinch of confetti of its metal.
   if (medals) setTimeout(() => {
     sfx.count(medals * 3); haptic.snap();
@@ -2400,7 +2467,7 @@ function showSettings() {
   $('#set-reset').onclick = () => { tap(); $('#set-confirm').classList.add('on'); restart($('#set-confirm'), 'hop-in'); };
   $('#set-cancel').onclick = () => { tap(); $('#set-confirm').classList.remove('on'); };
   $('#set-wipe').onclick = () => {
-    for (const k of ['pipo-save', 'pipo-level', 'pipo-best', 'pipo-progress', 'pipo-seen', 'pipo-daily']) localStorage.removeItem(k);
+    for (const k of ['pipo-save', 'pipo-level', 'pipo-best', 'pipo-progress', 'pipo-seen', 'pipo-daily', 'pipo-book-seen']) localStorage.removeItem(k);
     location.reload();
   };
 }
@@ -2521,6 +2588,296 @@ const swapOrStart = fn => G ? swapTo(fn) : (closeModal(true), fn());
 
 // ---------- Daily challenge ----------
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// ---------- Notebooks: the shelf and each notebook's sheet (js/books.js) ----------
+// A notebook opens once the one before it is won whole (its boss too). The one being played: where the next level is.
+// In test mode the level being played in the Lab is the last one open: every level before it shows won.
+const medalsOf = b => {
+  const real = progress[BOOKS[b].id] || [];
+  if (!devOn) return real;
+  const at = devAt();
+  return bookLevels(BOOKS[b]).map((_, i) => levelNumber(b, i) < at ? real[i] || 3 : 0);
+};
+const shownDone = b => medalsOf(b).filter(v => v > 0).length;
+const bookDone = b => shownDone(b) >= bookLevels(BOOKS[b]).length;
+const nowBook = () => devOn ? DEV_LEVELS[devAt()].b : nextLevel()?.b ?? BOOKS.length - 1;
+function bookInfo(b) {
+  const total = bookLevels(BOOKS[b]).length, done = shownDone(b);
+  return { state: done >= total ? 'won' : b === 0 || bookDone(b - 1) ? 'now' : 'shut', done, total };
+}
+// How many levels of each notebook its sheet last showed won: one more since then is the moment (its medal slaps on,
+// Mochi hops to the next one). The UI's memory only: nothing of the game.
+const BOOK_SEEN = 'pipo-book-seen';
+// The notebooks' screens do not slide (Mau, 11 dic 2026). One moment carries them: the notebook you tap zooms from where
+// it is to the middle and opens on its spiral, while the color changes, the bar's buttons pop, the title sticks on and
+// the levels come out along the path. Going back it closes and goes back to its place (home's corner, its slot on the
+// shelf) while the bar goes and the color changes back. Home does not build again.
+let booking = false, bookAt = 0; // booking: a notebook is coming or going, taps wait
+const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)', ZOOM = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
+const anim = (el, frames, ms, delay = 0, easing = EASE_OUT, fill = 'both') => el.animate(frames, { duration: ms, delay, easing, fill });
+// Once a build is over its animations let go, so presses and the usual transitions work again.
+const settle = list => Promise.all(list.map(a => a.finished)).then(() => list.forEach(a => a.cancel())).catch(() => {});
+const bossOf = bk => bookLevels(bk).at(-1);
+// Only this screen, at once, with nothing left over from what moved on it.
+function only(id) {
+  for (const s of document.querySelectorAll('.screen')) {
+    s.getAnimations({ subtree: true }).forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); s.classList.toggle('hide', s.id !== id);
+  }
+}
+function homeBack() {
+  if (stale) location.reload();
+  G = null; closeModal(); paint(SCREENS.home, HOME_BG); only('home'); homeUI();
+  document.documentElement.classList.remove('boot');
+}
+// The top bar of a notebooks' screen: its buttons pop, its title sticks on from the front (as Mochi presses a level's).
+function barIn(scr, t) {
+  const bar = scr.querySelector('.bk-bar'), tag = bar.querySelector('.name-tag'), btns = [...bar.querySelectorAll('.ib')];
+  return [...btns.map((el, i) => anim(el, [{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420, t + i * 90, SPRING)),
+    ...(!tag ? [] : [anim(tag, [{ transform: 'translateY(-26px) scale(1.5) rotate(6deg)', opacity: 0 }, { transform: 'translateY(2px) scale(0.97)', opacity: 1, offset: 0.62 }, { transform: 'none', opacity: 1 }], 480, t + 60)])];
+}
+const barOut = scr => [...scr.querySelectorAll('.bk-bar .ib, .bk-bar .name-tag')].map((el, i) => anim(el, { transform: ['none', 'scale(0.4)'], opacity: [1, 0] }, 220, i * 30, EASE_IN, 'forwards'));
+// The notebook's name goes on as a boss's tape does: unrolled from its left end with its curled edge, then its count's
+// little tape after it; going, both are pulled off from their right ends at once.
+const titleRun = (on, delay = 0) => {
+  const t = $('#book-title'), host = $('#book');
+  tapeRun(t, on, { delay, curl: true, host });
+  tapeRun(t.querySelector('small'), on, { delay: on ? delay + 420 : delay, duration: 300 });
+  if (on) setTimeout(() => sfx.rip(), delay);
+};
+// The sheet fills: the path draws itself from the bottom up as the levels come out, each medal lands on its level,
+// Mochi drops beside the next one. moment: a level won since the sheet last showed (its own moment comes after).
+function sheetIn(t, moment) {
+  const page = $('#bk-sheet .bk-page'), nodes = [...page.querySelectorAll('[data-k]')], step = 55, run = [];
+  run.push(anim(page.querySelector('.bk-path'), { clipPath: ['inset(100% 0 0 0)', 'inset(0 0 0 0)'] }, nodes.length * step + 260, t, 'cubic-bezier(0.4, 0, 0.2, 1)'));
+  nodes.forEach((el, k) => {
+    run.push(anim(el, [{ transform: 'translateY(10px) scale(0.4)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 400, t + 60 + k * step, SPRING));
+    const md = el.querySelector('.md');
+    if (md && k !== moment) run.push(anim(md, [{ transform: 'translateY(-8px) scale(1.6) rotate(-24deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, t + 220 + k * step));
+    const stk = page.querySelector(`.bk-stk[data-s="${k}"]`);
+    if (stk) run.push(anim(stk, [{ transform: 'scale(0.3) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360, t + 200 + k * step, SPRING));
+    setTimeout(() => sfx.count(k), t + 100 + k * step);
+  });
+  // Mochi's sticker slaps onto its corner, then its tape.
+  document.querySelectorAll('#nb-open .nb-mochi').forEach((mo, j) => run.push(
+    anim(mo, [{ transform: 'translateY(-30px) scale(1.6) rotate(-20deg)', opacity: 0 }, { transform: 'scale(0.94)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }], 440, t + 120 + j * 160 + nodes.length * step),
+    ...[...mo.querySelectorAll('.tape')].map((tp, i) => anim(tp, { transform: ['scaleX(0)', 'none'], opacity: [0, 1] }, 220, t + 480 + j * 160 + i * 140 + nodes.length * step))));
+  return run;
+}
+function sheetOut() {
+  const page = $('#bk-sheet .bk-page'), els = [...page.querySelectorAll('[data-k], .bk-stk, .nb-mochi')].reverse();
+  return [...els.map((el, i) => anim(el, { transform: ['none', 'scale(0.4)'], opacity: [1, 0] }, 180, i * 14, EASE_IN, 'forwards')),
+    anim(page.querySelector('.bk-path'), { opacity: [1, 0] }, 180, 80, 'ease', 'forwards'),
+    ...[...document.querySelectorAll('.nb-more')].map(el => anim(el, { opacity: [getComputedStyle(el).opacity, 0] }, 120, 0, 'ease', 'forwards'))];
+}
+// Settings' gear turns away when a notebook comes up from home, and turns back in when it goes back.
+const gearOut = () => anim($('#gear'), { transform: ['none', 'rotate(-120deg) scale(0.5)'], opacity: [1, 0] }, 260, 0, EASE_IN, 'forwards');
+const gearIn = t => anim($('#gear'), { transform: ['rotate(120deg) scale(0.5)', 'none'], opacity: [0, 1] }, 420, t, SPRING, 'backwards');
+// The notebook b over the screen, as big as rect r, its cover on a leaf that can turn on the spiral.
+function leafOver(b, r) {
+  const bk = BOOKS[b], el = document.createElement('div');
+  el.className = 'bk-flip';
+  el.innerHTML = coverHtml(bk, bossOf(bk), bookInfo(b));
+  const nb = el.firstElementChild, face = nb.querySelector('.nb-face'), leaf = document.createElement('div');
+  leaf.className = 'leaf'; face.replaceWith(leaf); leaf.append(face);
+  const star = nb.querySelector('.star'); if (star) leaf.append(star);
+  leaf.insertAdjacentHTML('beforeend', '<span class="back"></span>');
+  Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: '50% 50%' });
+  $('#app').append(el);
+  return el;
+}
+// The transform that puts a notebook laid over rect r where element src is (its center, its width, its tilt).
+function placeAt(src, r) {
+  const s = src.getBoundingClientRect(), k = src.offsetWidth / r.width, rot = parseFloat(getComputedStyle(src.closest('.booklet') || src).rotate) || 0;
+  return `translate(${s.left + s.width / 2 - r.left - r.width / 2}px, ${s.top + s.height / 2 - r.top - r.height / 2}px) scale(${k}) rotate(${rot}deg)`;
+}
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 L12 8 L19 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// The open notebook of b, ready for its screen: its title, its sheet and what a tap on a level does.
+function fillBook(b) {
+  bookAt = b;
+  const bk = BOOKS[b], levels = bookLevels(bk), list = medalsOf(b), from = levelNumber(b, 0), info = bookInfo(b);
+  const kind = bossOf(bk).boss?.kind || bossOf(bk).kind;
+  const nb = $('#nb-open');
+  scraps($('#book'), bk.id);
+  // Its name and count on the bar's name-tag, as a level's title in the game.
+  const title = $('#book-title'); title.querySelector('.t').textContent = bk.name; title.querySelector('small').textContent = `${info.done}/${info.total}`;
+  nb.style.setProperty('--c', bk.color);
+  nb.innerHTML = ringsHtml() + `<div class="nb-paper"><div class="bk-sheet" id="bk-sheet">${sheetHtml(bk, levels, { from, list, bossColor: BOSS_SCREENS[kind] || SCREENS.boss })}</div></div>`
+    + `<button class="nb-more up" aria-label="Ver más arriba">${ARROW}</button><button class="nb-more down" aria-label="Ver más abajo">${ARROW}</button>`;
+  const sheet = $('#bk-sheet'), up = nb.querySelector('.up'), down = nb.querySelector('.down'), page = sheet.querySelector('.bk-page');
+  // The notebook's costumed Mochi taped onto the page beside level 2 (its left is free), scrolling with it.
+  const second = page.querySelectorAll('.bk-node')[1];
+  if (second) page.insertAdjacentHTML('beforeend', `<div class="nb-mochi" style="left:24%;top:${second.style.top}"><i class="tape"></i><i class="tape b"></i>${mascotSvg('cheer', 80, bk.color, bk.costume)}</div>`);
+  // Beside each level, a little sticker of what it brings in (on the side away from Mochi and the path).
+  for (const el of page.querySelectorAll('.bk-node')) {
+    const k = +el.dataset.k, cells = CATALOG[levels[k].intro]?.art;
+    if (!Array.isArray(cells)) continue;
+    const x = parseFloat(el.style.left), side = x < 40 ? 1 : x > 60 ? -1 : el.classList.contains('next') || k % 2 ? 1 : -1;
+    const st = document.createElement('div'); st.className = 'bk-stk'; st.dataset.s = k;
+    st.style.cssText = `left:calc(${x}% + ${side * 58}px);top:calc(${el.style.top} + 14px);--r:${side * 9}deg`;
+    cardArt(st, levels[k].intro, [cells[0]]);
+    page.append(st);
+  }
+  // A strip of tape with an arrow at the edge where there are more levels.
+  sheet.onscroll = () => { up.classList.toggle('on', sheet.scrollTop > 8); down.classList.toggle('on', sheet.scrollTop + sheet.clientHeight < sheet.scrollHeight - 8); };
+  up.onclick = () => { tap(); sheet.scrollBy({ top: -sheet.clientHeight * 0.6, behavior: 'smooth' }); };
+  down.onclick = () => { tap(); sheet.scrollBy({ top: sheet.clientHeight * 0.6, behavior: 'smooth' }); };
+  for (const el of sheet.querySelectorAll('[data-k]')) el.onclick = () => {
+    if (booking) return;
+    const k = +el.dataset.k;
+    if (el.classList.contains('shut') || info.state === 'shut') { sfx.no(); haptic.no(); animOnce(el, 'no', 380); return; }
+    tap();
+    if (el.classList.contains('won')) return replayCard(b, k);
+    playFromBook(b, k);
+  };
+  // If a level was won since the sheet last showed, its moment.
+  const seenBooks = load(BOOK_SEEN, {}), before = seenBooks[bk.id];
+  if (!devOn) { seenBooks[bk.id] = info.done; store(BOOK_SEEN, seenBooks); }
+  return before != null && info.done > before && info.done < levels.length ? info.done - 1 : null;
+}
+// A level opened from its notebook. Test mode plays it in its own run (the Lab's buttons on), and it becomes the run's level.
+function playFromBook(b, k) {
+  if (devOn) { localStorage.setItem(DEV_AT, levelNumber(b, k)); return startLevel(b, k, true); }
+  const halfway = load(LEVEL_SAVE, null);
+  halfway && halfway.book === b && halfway.level === k ? resumeLevel(halfway) : startLevel(b, k);
+}
+// Out of a level opened from its notebook: the game drops away over the notebook's sheet.
+function backToBook() {
+  const b = G.book;
+  leaveGame();
+  const moment = fillBook(b);
+  paint(BOOKS[b].color); show('book', true); scrollToNext();
+  if (moment != null && !calm()) wonMoment($('#bk-sheet .bk-page'), bookLevels(BOOKS[b]).length, moment, 400);
+}
+// Brings the next level into view (and the tapes up to date).
+function scrollToNext() {
+  const sheet = $('#bk-sheet'), next = sheet.querySelector('.bk-node.next, .bk-boss.next');
+  sheet.scrollTop = next ? next.offsetTop - sheet.clientHeight * 0.55 : 0;
+  sheet.onscroll();
+}
+// A won level: its own sticker big with its medal stuck on the corner, the medal's name, what the level brings in,
+// and «Jugar otra vez».
+function replayCard(b, k) {
+  const bk = BOOKS[b], levels = bookLevels(bk), l = levels[k], m = Math.min(3, Math.max(1, medalsOf(b)[k] || 1)), boss = k === levels.length - 1;
+  const intro = !boss && Array.isArray(CATALOG[l.intro]?.art) ? l.intro : null;
+  // The medal it was won with leads; under it the three medals, what the next one asks for, and what the level brings in.
+  const ladder = [1, 2, 3].map(r => `<i class="${r <= m ? 'got' : ''}">${medalSvg(r, r <= m, 30)}</i>`).join('');
+  const goal = m < 3 ? `Gana con <b>${Math.ceil(l.moves * P.medals[m === 1 ? 'silver' : 'gold'])} piezas</b> de sobra para ${m === 1 ? 'la plata' : 'el oro'}.` : 'Lo ganaste con todo.';
+  modal({ title: boss ? `Jefe ${l.name}` : `Nivel ${levelNumber(b, k)}`, close: true, cls: `replay m${m}`, medals: m,
+    body: `<h3 class="rp-name">Medalla de ${['bronce', 'plata', 'oro'][m - 1]}</h3>`
+      + `<div class="rp-ladder" aria-hidden="true">${ladder}</div><p class="rp-goal">${goal}</p>`
+      + (intro ? `<div class="rp-intro"><span class="rp-stk"></span><span>${CATALOG[intro].name}</span></div>` : ''),
+    buttons: [m < 3 ? { text: m === 1 ? 'Ir por la plata' : 'Ir por el oro', cls: 'green', fn: () => playFromBook(b, k) }
+      : { text: 'Jugar otra vez', cls: 'yellow', fn: () => playFromBook(b, k) }] });
+  const st = $('#card .rp-stk');
+  if (st) cardArt(st, intro, [CATALOG[intro].art[0]]);
+}
+
+// Opens notebook b from the notebook drawn at src (home's, or its cover on the shelf).
+async function openBook(b, src) {
+  if (booking) return;
+  booking = true;
+  const bk = BOOKS[b], moment = fillBook(b), was = document.querySelector('.screen:not(.hide)');
+  // Where it will lie: the book screen measured unseen.
+  const book = $('#book');
+  book.classList.remove('hide'); book.style.visibility = 'hidden'; scrollToNext();
+  const r = $('#nb-open').getBoundingClientRect();
+  book.style.visibility = ''; book.classList.add('hide');
+  if (calm()) { paint(bk.color); only('book'); scrollToNext(); anim(book, { opacity: [0, 1] }, 260, 0, 'ease', 'none'); booking = false; return; }
+  const fl = leafOver(b, r), leaf = fl.querySelector('.leaf');
+  fl.style.transform = placeAt(src, r);
+  src.style.visibility = 'hidden';
+  // What was around it fades as it comes up; the color changes under it.
+  for (const el of was.querySelectorAll(was.id === 'home' ? '#logo, .menu' : '.bk-bar > *, .nb-slot')) anim(el, { opacity: [1, 0], transform: ['none', 'scale(0.97)'] }, 200, 0, 'ease', 'forwards');
+  if (was.id === 'home') gearOut();
+  paint(bk.color); sfx.pick();
+  const zoom = anim(fl, [{ transform: fl.style.transform }, { transform: 'translateY(-6px) scale(1.015)', offset: 0.78 }, { transform: 'none' }], 560, 0, ZOOM);
+  await wait(230);
+  src.style.visibility = '';
+  only('book'); scrollToNext();
+  const paper = $('#nb-open'); paper.style.visibility = 'hidden';
+  // Everything of the new screen is held hidden from now until its turn (nothing shows and then pops).
+  const n = bookLevels(bk).length, run = [...barIn(book, 360), ...sheetIn(560, moment)]; titleRun(true, 640);
+  if (moment != null) wonMoment($('#bk-sheet .bk-page'), n, moment, 560 + n * 55 + 300);
+  await zoom.finished;
+  fl.style.transform = 'none'; zoom.cancel(); paper.style.visibility = '';
+  // It opens: the cover turns over on the spiral while the screen builds behind it.
+  sfx.page(); haptic.pick();
+  await anim(leaf, [{ transform: 'none' }, { transform: 'rotateY(-100deg)', offset: 0.5 }, { transform: 'rotateY(-180deg)', opacity: 1, offset: 0.85 }, { transform: 'rotateY(-180deg)', opacity: 0 }], 720, 0, 'cubic-bezier(0.5, 0, 0.3, 1)').finished;
+  fl.remove(); booking = false;
+  settle(run);
+}
+// The notebook closes over its sheet while the levels and the bar go and the color changes back, then it goes back to
+// its place: home's corner (to 'home') or its cover on the shelf (to 'shelf').
+async function closeBook(to) {
+  if (booking) return;
+  booking = true;
+  const b = bookAt, bk = BOOKS[b];
+  if (calm()) { booking = false; return to === 'home' ? homeBack() : showShelf(false); }
+  const r = $('#nb-open').getBoundingClientRect(), fl = leafOver(b, r), leaf = fl.querySelector('.leaf');
+  leaf.style.transform = 'rotateY(-180deg)'; leaf.style.opacity = '0';
+  sheetOut(); barOut($('#book')); titleRun(false);
+  if (to === 'home') paint(SCREENS.home, HOME_BG); else paint(SCREENS.books);
+  sfx.page();
+  await anim(leaf, [{ transform: 'rotateY(-180deg)', opacity: 0 }, { transform: 'rotateY(-180deg)', opacity: 1, offset: 0.12 }, { transform: 'rotateY(-80deg)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], 560, 60, 'cubic-bezier(0.5, 0, 0.3, 1)').finished;
+  leaf.style.transform = ''; leaf.style.opacity = '';
+  haptic.snap();
+  // Under it, the screen it goes back to; it goes to its place and lands there.
+  if (to === 'home') {
+    homeBack();
+    for (const el of document.querySelectorAll('#logo, #home .menu')) anim(el, { opacity: [0, 1], transform: ['scale(0.97)', 'none'] }, 260, 120, 'ease', 'backwards');
+    gearIn(200);
+  } else showShelf(false, b);
+  const target = to === 'home' ? $('#booklet .nb') : $(`#shelf [data-b="${b}"] .nb`);
+  if (target && target.offsetWidth) {
+    target.style.visibility = 'hidden';
+    await anim(fl, [{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.01)', offset: 0.18 }, { transform: placeAt(target, r) }], 480, 0, 'cubic-bezier(0.55, 0, 0.25, 1)', 'forwards').finished;
+    target.style.visibility = '';
+    sfx.snap();
+  } else await anim(fl, { transform: ['none', 'translateY(110vh)'] }, 380, 0, EASE_IN, 'forwards').finished;
+  fl.remove(); booking = false;
+}
+
+// The shelf: every notebook's cover, two by two. build: its bar pops and the covers come up one by one. at: the
+// notebook coming back to it (kept in view).
+// slide: from a level, the game goes down over the shelf (as it goes back to its notebook) and every cover comes up.
+function showShelf(build = true, at = null, slide = false) {
+  G = null; paint(SCREENS.books); scraps($('#books'), null);
+  $('#shelf').innerHTML = shelfHtml(BOOKS, bookInfo, bossOf);
+  for (const el of $('#shelf').querySelectorAll('.nb-slot')) el.onclick = () => {
+    if (booking) return;
+    if (el.querySelector('.nb.shut')) { sfx.no(); haptic.no(); animOnce(el, 'no', 380); return; }
+    tap(); openBook(+el.dataset.b, el.querySelector('.nb'));
+  };
+  if (slide) show('books', true); else only('books');
+  const keep = $(`#shelf [data-b="${at ?? nowBook()}"]`);
+  if (keep) $('#shelf').scrollTop = keep.offsetTop - $('#shelf').clientHeight / 2 + keep.offsetHeight / 2;
+  if (calm()) return;
+  const t = slide ? 220 : 0, run = [...barIn($('#books'), t + (build ? 80 : 120))];
+  [...$('#shelf').querySelectorAll('.nb-slot')].forEach((el, i) => { if (slide || +el.dataset.b !== at) run.push(anim(el, [{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, t + (build ? 140 : 80) + i * 40)); });
+  settle(run);
+}
+async function leaveShelf() {
+  if (booking) return;
+  booking = true;
+  if (!calm()) {
+    barOut($('#books'));
+    [...$('#shelf').querySelectorAll('.nb-slot')].forEach((el, i) => anim(el, { transform: ['none', 'translateY(18px)'], opacity: [1, 0] }, 200, i * 16, EASE_IN, 'forwards'));
+    paint(SCREENS.home, HOME_BG);
+    await wait(320);
+  }
+  homeBack();
+  if (!calm()) { for (const el of document.querySelectorAll('#logo, #home .menu, #booklet')) anim(el, { opacity: [0, 1], transform: ['scale(0.97)', 'none'] }, 260, 0, 'ease', 'backwards'); gearIn(80); }
+  booking = false;
+}
+// The level just won: its medal lands with a thump, then the next one pops.
+function wonMoment(page, n, k, t) {
+  const md = page.querySelector(`[data-k="${k}"] .md`), next = page.querySelector(`[data-k="${k + 1}"] .tile`);
+  if (md) anim(md, [{ transform: 'scale(3) rotate(-40deg)', opacity: 0 }, { transform: 'scale(0.9) rotate(4deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 460, t);
+  setTimeout(() => { sfx.slam(); haptic.snap(); if (md) bits(md.getBoundingClientRect(), '#f6c445', 10); }, t + 280);
+  if (next) anim(next, [{ transform: 'none' }, { transform: 'scale(1.25)', offset: 0.5 }, { transform: 'none' }], 380, t + 700, SPRING, 'none');
+  setTimeout(() => { sfx.snap(); haptic.snap(); }, t + 740);
+}
+
 function showDaily() {
   G = null; paint(SCREENS.daily);
   const now = new Date(), today = dayKey(now), won = dailyDone.includes(today);

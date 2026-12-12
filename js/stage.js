@@ -767,7 +767,9 @@ function drawBoardBg() {
   boardBg.clear();
   // A shaped board has no white card: each slot brings its own white, and together they cut the shape.
   if (sheet < 1) for (let i = 0; i < N * N; i++) if (grow[i] > 0) tile(boardBg, i, GAP + 5, grow[i], 0.3).fill('#ffffff');
-  if (sheet > 0) boardBg.roundRect(0, 6, B.w, B.h, 20).fill({ color: '#000000', alpha: 0.06 * sheet }).roundRect(0, 0, B.w, B.h, 20).fill({ color: '#ffffff', alpha: sheet });
+  // The shade is only the strip that shows under the sheet (cut out under it): while the sheet fades away for a new
+  // shape, a whole shade under it showed through and the board blinked dark.
+  if (sheet > 0) boardBg.roundRect(0, 4, B.w, B.h, 20).fill({ color: SHADE, alpha: 0.7 * sheet }).roundRect(0, 0, B.w, B.h, 20).cut().roundRect(0, 0, B.w, B.h, 20).fill({ color: '#ffffff', alpha: sheet });
   drawCorners();
   drawSlots(performance.now());
   drawPlate(); foldTags(); drawCloud(cloudAt);
@@ -885,9 +887,12 @@ function markWave(i, from, to, delay) {
 const STAIN = '#b9a3e2', STAIN_HALO = '#dcd0ef', STAIN_INK = '#a58bd6', SHUT = '#dfe3ea', SHUT_LINE = '#f6f7f9', SHUT_STITCH = '#a3aab6';
 const CARBON_BACK = '#928da6', CARBON = '#b4afc4', CARBON_LINE = '#d6d3e2';
 // The screen's own color (paint() in main.js): it shows through torn paper.
-let BACK = '#dfe6f0', FIG = '#8fb0dc';
-// c: the screen's background; mo: its own strong color (the pipos on Calcar's figure take it).
-export function setBackdrop(c, mo = FIG) { BACK = c; FIG = mo; drawSlots(performance.now()); kick(); }
+// SHADE: the hard shadow under the board and the tray, the screen's deep tone (the top bar's buttons have it too).
+let BACK = '#dfe6f0', FIG = '#8fb0dc', SHADE = '#6f8fbf';
+// c: the screen's background; mo: its own strong color (the pipos on Calcar's figure take it); shade: its deep tone.
+// (The shade waits for the board and the tray to be drawn again: redrawing them here, before a new level's board is set,
+// made the board blink between a level and a boss.)
+export function setBackdrop(c, mo = FIG, shade = SHADE) { BACK = c; FIG = mo; SHADE = shade; drawSlots(performance.now()); kick(); }
 // heal: torn squares being mended (1 open to 0 shut), still drawn while their paper closes up.
 const heal = new Map();
 function paperSlot(i, p) {
@@ -1346,9 +1351,11 @@ export function setVoids(list, morph = false, order = null) {
   const live = fn => k => { if (id === morphing) { fn(k); drawBoardBg(); } };
   // The corner tape is pulled off first, one strip after another; then the sheet goes (its squares stay), the squares
   // change, and a square board's sheet comes back with its tape stuck on again, strip by strip.
-  const peel = from > 0 ? 300 : 0, melt = from > 0 ? 220 : 0, wave = (i, k) => ((i % N) + Math.floor(i / N)) * k;
+  // The sheet goes and comes back at once, never see-through: half faded, the screen showed through the whole board and
+  // it blinked (the squares' own whites under it already make nearly the same sheet, so only its edge changes).
+  const peel = from > 0 ? 300 : 0, melt = from > 0 ? 40 : 0, wave = (i, k) => ((i % N) + Math.floor(i / N)) * k;
   corners.forEach((c, j) => { if (c > 0) tween(200, live(k => { corners[j] = c * (1 - k); }), { delay: j * 50, ease: EASE.in }); });
-  if (melt) tween(melt, live(k => { sheet = from * (1 - k); }), { delay: peel, ease: EASE.easeOut });
+  if (melt) tween(1, live(() => { sheet = 0; }), { delay: peel, done: () => { if (id === morphing) { sheet = 0; drawBoardBg(); } } });
   let end = melt;
   voids.forEach((v, i) => {
     const a = grow[i], b = v ? 0 : 1;
@@ -1361,7 +1368,7 @@ export function setVoids(list, morph = false, order = null) {
   });
   morphEnd = performance.now() + end;
   if (square) {
-    tween(240, live(k => { sheet = k; }), { delay: end, ease: EASE.easeOut, done: () => { if (id === morphing) sheet = 1; } });
+    tween(1, live(() => { sheet = 1; }), { delay: end, done: () => { if (id === morphing) { sheet = 1; drawBoardBg(); } } });
     corners.forEach((_, j) => tween(260, live(k => { corners[j] = k; }), { delay: end + 200 + j * 70, ease: EASE.easeOut, done: () => { if (id === morphing) corners[j] = 1; } }));
   }
   return peel + melt + 60;
@@ -1833,12 +1840,15 @@ export function shrinkAll() {
 let tray = null, pieces = [];
 const gray = new ColorMatrixFilter(); gray.desaturate(); gray.alpha = 0.85;
 // pieces: the tray's three (or null); enter: they pop out of their squares one by one; dead: the ones that fit nowhere.
+function drawTrayBg() {
+  trayBg.clear().roundRect(0, 4, T.w, T.h, 18).fill({ color: SHADE, alpha: 0.7 }).roundRect(0, 0, T.w, T.h, 18).fill('#ffffff');
+  for (const z of T.zones) for (let k = 0; k < 25; k++) trayBg.roundRect(z.x - T.x + (k % 5) * (PC + 2), z.y - T.y + Math.floor(k / 5) * (PC + 2), PC, PC, 0.22 * PC).fill(SLOT2);
+}
 export function setTray(list, enter = false, dead = []) {
   tray = { pieces: list, dead };
   for (const pc of pieces) pc?.pipos.forEach(p => p.kill());
   piecesL.removeChildren().forEach(c => c.destroy({ children: true }));
-  trayBg.clear().roundRect(0, 5, T.w, T.h, 18).fill({ color: '#000000', alpha: 0.06 }).roundRect(0, 0, T.w, T.h, 18).fill('#ffffff');
-  for (const z of T.zones) for (let k = 0; k < 25; k++) trayBg.roundRect(z.x - T.x + (k % 5) * (PC + 2), z.y - T.y + Math.floor(k / 5) * (PC + 2), PC, PC, 0.22 * PC).fill(SLOT2);
+  drawTrayBg();
   pieces = list.map((p, i) => {
     const z = T.zones[i];
     if (!p || !z) return null;
