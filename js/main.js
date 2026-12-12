@@ -175,6 +175,7 @@ let busy = false, over = false, shown = 0, cardDue = false; // cardDue: a level'
 // Changing screens: the new one rises whole over the old one, its color and all; going home, the old one drops away instead.
 // Already there (next level, next tutorial step) nothing moves.
 function show(id) {
+  if (id === 'home' && stale) location.reload();
   const to = $('#' + id), from = [...document.querySelectorAll('.screen')].find(s => s !== to && !s.classList.contains('hide'));
   for (const s of document.querySelectorAll('.screen.moving')) { s.getAnimations().forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); if (s !== to) s.classList.add('hide'); }
   to.classList.remove('hide');
@@ -241,7 +242,8 @@ function homeUI() {
   for (const el of [$('#home .modes'), $('#gear')]) el.classList.toggle('hide', fresh());
   devBar();
 }
-function goHome() { if (G) forfeit(); G = null; stopHint(); peeling?.remove(); peeling = null; paint(SCREENS.home, HOME_BG); show('home'); homeUI(); homeIntro(250); }
+// (Whatever card was up goes too: leaving test mode from the Lab in the middle of a boss's card left it open.)
+function goHome() { if (G) forfeit(); G = null; closeModal(); document.querySelectorAll('.boss-in').forEach(e => e.remove()); stopHint(); peeling?.remove(); peeling = null; paint(SCREENS.home, HOME_BG); show('home'); homeUI(); homeIntro(250); }
 $('#play').onclick = () => { tap(); const s = localStorage.getItem(SAVE); s ? resume(JSON.parse(s)) : newGame(); };
 $('#next').onclick = () => {
   tap();
@@ -1357,6 +1359,7 @@ async function bossEnter(delay) {
 // The first time a boss comes in, its card comes once its entrance is over (the board, its tape and its face all in
 // place: the card does not hide them going up).
 function bossMeet(g) {
+  if (G !== g) return;
   const key = g.bossCard; g.bossCard = null;
   if (G !== g || over) return;
   bossCard(key, { text: '¡A pelear!', cls: 'go', fn: () => {} });
@@ -2549,3 +2552,20 @@ Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fo
 });
 // Installed on the phone it also plays offline (sw.js). Browsers only allow it over https or on localhost.
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+// The installed app stays open in the background for days, and coming back it is still the page it had. On load and on
+// every return it asks the server the date of its index.html (GitHub Pages gives every file the date of the last upload)
+// and compares it with the page's own: newer means a new version, and it reloads, right away if home is showing (still
+// hidden, it is like opening the app), otherwise the next time it goes home, so a game is never cut. Once per upload:
+// if the reload brings the old page again (no internet), it does not insist.
+let stale = false;
+const TRIED = 'pipo-reloaded';
+async function checkVersion() {
+  if (stale || document.hidden || !navigator.onLine) return;
+  const at = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? r.headers.get('last-modified') : null).catch(() => null);
+  const server = Date.parse(at), page = Date.parse(document.lastModified);
+  if (!(server > page + 1000) || sessionStorage.getItem(TRIED) === at) return;
+  sessionStorage.setItem(TRIED, at); stale = true;
+  if (!$('#home').classList.contains('hide') && !G) location.reload();
+}
+setTimeout(checkVersion, 3000);
+document.addEventListener('visibilitychange', checkVersion);
