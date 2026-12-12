@@ -377,7 +377,7 @@ export const BOOKS = [
     // Jefe Sombra (Mau, 11 dic 2026): the turn before he warns; then he copies the shape of the piece just played, no
     // color, as far from it as he can: every 4 pieces, then 3, then 2 and turned. Each of his pipos that goes takes 1 off him.
     // Resistance 16: Normal 69%, Casual 17%.
-    boss: { intro: 'sombra', kind: 'sombra', costume: 'hero', name: 'Sombra', color: '#7a7299', moves: 26, every: 4, spit: 1, phases: [[4, 1], [3, 1], [2, 1]],
+    boss: { intro: 'sombra', kind: 'sombra', costume: 'hero', name: 'Sombra', color: '#7a7299', moves: 32, every: 4, spit: 1, phases: [[4, 1], [3, 1], [2, 1]],
       goals: [{ kind: 'boss', need: 16, by: 'shadow' }], board: [E, E, E, E, E, '...hh....', '.y...b.g.', 'b..o..r..', '.g.y.b..o'] },
   },
   {
