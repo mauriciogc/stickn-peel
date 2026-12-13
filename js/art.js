@@ -74,6 +74,21 @@ function mochi(mood, color, costume, id, waveCls = '') {
 export function mascotSvg(mood = 'idle', size = 120, color = '#3fb5a5', costume = '') {
   return `<svg class="art mochi" width="${size}" height="${size}" viewBox="2 -8 116 124" aria-hidden="true">${mochi(mood, color, costume, 'mo' + uid++)}</svg>`;
 }
+// Mochi cut out of paper with scissors, for taping onto a notebook's page: a white edge all round, a little uneven like a
+// hand cut, on a faint hard shadow. An image (data URL), so the browser draws the edge once and never filters it live.
+export function cutoutUrl(mood, color, costume) {
+  const pad = 16;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${116 + 2 * pad}" height="${124 + 2 * pad}" viewBox="${2 - pad} ${-8 - pad} ${116 + 2 * pad} ${124 + 2 * pad}">`
+    + `<filter id="cut" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">`
+    + `<feMorphology in="SourceAlpha" operator="dilate" radius="9.5" result="fat"/>`
+    + `<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="5" result="wob"/>`
+    + `<feDisplacementMap in="fat" in2="wob" scale="12" xChannelSelector="R" yChannelSelector="G" result="edge"/>`
+    + `<feOffset in="edge" dy="2.5" result="low"/><feFlood flood-color="#1d2333" flood-opacity="0.16"/><feComposite in2="low" operator="in" result="shade"/>`
+    + `<feFlood flood-color="#ffffff"/><feComposite in2="edge" operator="in" result="white"/>`
+    + `<feMerge><feMergeNode in="shade"/><feMergeNode in="white"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
+    + `<g filter="url(#cut)">${mochi(mood, color, costume, 'cut' + uid++)}</g></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
 
 // ---------- Home: the «Stick’n Peel» logo, Mochi peeking from behind it and waving ----------
 // Chunky letters: a soft navy outline around both words (holes and gaps filled into one blob) with a darker edge under it, like the buttons; each word

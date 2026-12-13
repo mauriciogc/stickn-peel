@@ -66,7 +66,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    peeling up. --n is the letter count: long titles (Nivel 9999, Reto del día) get a smaller font so the tag keeps clear
    of the two buttons (--side: both plus a little air). Mochi swaps it when the title changes (retitle in main.js). */
 .name-tag { --fs: 27px; --curl: 20px; position: relative; justify-self: center; margin: 0; padding: 9px 22px; border-radius: 14px;
-  font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; background: var(--rib); box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 70%, #1d2333); rotate: -2deg;
+  font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; background: url('../img/grain.png') 0 0 / 140px, var(--rib); box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 70%, #1d2333); rotate: -2deg;
   font-size: min(var(--fs), calc((100cqi - var(--side, 120px) - 44px) / (var(--n, 6) * 0.55))); }
 /* The peeled corner: the screen shows through where the tag lifted, and the flap's paler back folds over it. */
 .name-tag::after { content: ''; position: absolute; right: 0; top: 0; width: var(--curl); height: var(--curl); border-radius: 0 14px 0 9px;
@@ -82,7 +82,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 340px) and (orientation: portrait) { .name-tag { --fs: 21px; --curl: 16px; padding: 7px 22px; } }
 /* «?»: a small round sticker stuck over the tag's left end, slightly crooked. It shows the level's cards again. */
 .ask { position: absolute; z-index: 1; left: -15px; top: -11px; display: grid; place-items: center; width: 30px; height: 30px; padding-bottom: 1px; border-radius: 50%;
-  background: #fff; color: var(--rib); rotate: -12deg; box-shadow: 0 2px 0 #00000017; transition: transform 120ms var(--ease-out); }
+  background: url('../img/paper.png') 0 0 / 140px, #fff; color: var(--rib); rotate: -12deg; box-shadow: 0 2px 0 #00000017; transition: transform 120ms var(--ease-out); }
 .ask::after { content: ''; position: absolute; inset: -9px; }
 .ask:active { transform: scale(0.88); }
 .ask.enter { animation: askIn 420ms var(--spring) var(--d, 0ms) backwards; }
@@ -98,7 +98,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .topbar .spacer .ib { rotate: 5deg; }
 .topbar .ib::before, .topbar .ib::after { content: ''; position: absolute; inset: 0; clip-path: var(--torn); }
 .topbar .ib::before { translate: 0 4px; background: color-mix(in srgb, var(--panel) 70%, transparent); }
-.topbar .ib::after { background: var(--paper); }
+.topbar .ib::after { background: url('../img/paper.png') 0 0 / 140px, var(--paper); }
 .topbar .ib > svg { position: relative; z-index: 1; }
 /* Each notebook's paper, small enough to read on a scrap. Where on the sheet a scrap was torn from is random (scraps()
    in main.js): --ax/--ay and --bx/--by place its blobs, --sx/--sy shift its lines and dots, --mx its margin, --ang a band. */
@@ -117,17 +117,32 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The bar's left side: home, or (a level opened from its notebook) back to the notebook and to the shelf. */
 .lead { display: flex; gap: 8px; }
 /* Discreet round button: a translucent white disc with a white drawing. */
-.ib { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--back); color: #fff; transition: transform 120ms var(--ease-out), background 120ms; }
+.ib { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: url('../img/grain.png') 0 0 / 140px, var(--back); color: #fff; transition: transform 120ms var(--ease-out), background 120ms; }
 .ib:active { transform: scale(0.9); }
 
-/* ---------- Buttons: flat color with a darker bottom edge. They sink when pressed. ---------- */
-.btn { --b: var(--blue); --bd: var(--blue-d);
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 4px 26px 9px; border-radius: 18px;
-  font-weight: 800; font-size: 22px; line-height: 1; color: #fff; white-space: nowrap;
+/* ---------- Buttons: double-layered card (Mau, 12 dic 2026, from dev/botones.html). A white card cut a little bigger,
+   with its own thickness under it (--sh), and on it the colored card with its darker bottom edge, the two a touch
+   crooked against each other (--t the button, --t2 the white card), both with the paper's grain (img/grain.png). Pressing
+   sets the colored card down flat. --back is the white card: barely tinted on a white modal so it still shows. ---------- */
+.btn { --b: var(--blue); --bd: var(--blue-d); --r: 18px; --back: #fff; --sh: color-mix(in srgb, var(--panel) 40%, var(--bg));
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 4px 26px 9px; border-radius: var(--r);
+  font-weight: 800; font-size: 22px; line-height: 1; color: #fff; white-space: nowrap; rotate: var(--t, 0deg);
   /* White letters on pastel get a hard edge in the button's own deep tone, so they read without darkening the fill. */
   text-shadow: 0 2px 0 var(--bd), 0 0 1px var(--bd);
-  background: var(--b); box-shadow: inset 0 -6px 0 var(--bd); transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out); }
-.btn:active { transform: translateY(3px); box-shadow: inset 0 -3px 0 var(--bd); }
+  background: none; transition: transform 140ms var(--ease-out); }
+.btn::before, .btn::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.btn::before { inset: -5px; rotate: var(--t2, 1.4deg); border-radius: calc(var(--r) + 5px); background: url('../img/grain.png') 0 0 / 140px, var(--back);
+  box-shadow: 0 5px 0 var(--sh); }
+.btn::after { inset: 0; border-radius: var(--r); background: url('../img/grain.png') var(--gx, 37px) var(--gy, 11px) / 140px, var(--b);
+  box-shadow: inset 0 -6px 0 var(--bd), inset 0 2px 0 #ffffff40, 0 3px 0 #1d23332e; transition: translate 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
+.btn:active { transform: translateY(3px); }
+.btn:active::after { translate: 0 1px; box-shadow: inset 0 -3px 0 var(--bd), inset 0 2px 0 #ffffff40, 0 0 0 #1d23332e; }
+/* On white (modals, the daily sticker) the white card gets a breath of the screen's color, its thickness a light tone of it. */
+:is(.card, .today) .btn { --back: color-mix(in srgb, var(--rib) 7%, #fff); --sh: color-mix(in srgb, var(--rib) 30%, #fff); }
+/* Side by side, each its own way crooked. */
+.btns .btn:nth-child(odd) { --t: -1.2deg; --t2: 1.6deg; }
+.btns .btn:nth-child(even) { --t: 1deg; --t2: -1.6deg; --gx: 83px; --gy: 52px; }
+.btns .btn:nth-child(3) { --t: -0.6deg; --t2: 1.2deg; --gx: 12px; --gy: 96px; }
 .btn.green, .btn.go { --b: var(--green); --bd: var(--green-d); }
 .btn.blue { --b: var(--blue); --bd: var(--blue-d); }
 .btn.again, .btn.yellow { --b: var(--yellow); --bd: var(--yellow-d); }
@@ -167,18 +182,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @keyframes bob { 50% { transform: translateY(-7px); } }
 .hero.hi .hero-art .who { animation: hiHop 520ms var(--ease-out); }
 @keyframes hiHop { 35% { transform: translateY(-18px) scale(1.03, 0.97); } 70% { transform: translateY(2px); } }
-.menu { width: 100%; max-width: 330px; display: grid; gap: 12px; margin-top: 24px; }
+.menu { width: 100%; max-width: 330px; display: grid; gap: 15px; margin-top: 24px; }
 /* A new player sees only the logo and «Jugar»: with settings hidden, they sit in the middle. */
 #home:has(#gear.hide) .menu { margin-top: 28px; margin-bottom: auto; }
 /* One main action, big: play the next level. Under it Endless gets a whole row (its record needs room), then the daily challenge, the same way. */
 /* Jugar, Infinito and Reto del día: one size (same height and corners), icons straight on the color, no disc. */
-.btn.main { width: 100%; min-height: 72px; justify-content: flex-start; gap: 10px; padding: 6px 22px 10px 12px; border-radius: 20px; }
+.btn.main { --r: 20px; width: 100%; min-height: 72px; justify-content: flex-start; gap: 10px; padding: 6px 22px 10px 12px; }
 .btn.main .bi { width: 46px; height: 46px; }
 .btn.main .mt { display: grid; justify-items: start; gap: 2px; }
 .btn.main .mt b { font-size: 30px; line-height: 1; }
 .btn.main .mt small { font-weight: 800; font-size: 16px; line-height: 1; opacity: 0.9; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; container-type: inline-size; }
-.btn.tile { flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 96px; padding: 17px 4px 13px; border-radius: 20px; font-size: 15px; white-space: nowrap; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 14px; container-type: inline-size; }
+.btn.tile { --r: 20px; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 96px; padding: 17px 4px 13px; font-size: 15px; white-space: nowrap; }
 .btn.tile .bi { width: 44px; height: 44px; }
 /* Endless: a wide row, icon and name on the left, its record (crown and number on a darker pill) on the right. */
 .btn.tile.wide { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 72px; padding: 6px 10px 10px 12px; font-size: clamp(16px, 6cqi, 20px); }
@@ -188,6 +203,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn.tile.half .bi { flex: none; width: 36px; height: 36px; }
 .btn.tile.half .bi svg { width: 100%; height: 100%; }
 /* Each wears its screen's colour, as pastel as the two above: the daily challenge's pink, the shelf's brown. */
+/* Home is neutral grey: the white cards' thickness is a grey a step darker, and each button keeps its own tilt. */
+#home .btn { --sh: #c4cad4; }
+#next { --t: -1.2deg; --t2: 2deg; }
+#play { --t: 0.8deg; --t2: -1.4deg; --gx: 90px; --gy: 40px; }
+#daily-btn { --t: -1.6deg; --t2: 1.8deg; --gx: 20px; --gy: 70px; }
+#shelf-btn { --t: 1.4deg; --t2: -2deg; --gx: 60px; --gy: 120px; }
 #daily-btn { --b: #f293b4; --bd: #d27394; }
 #shelf-btn { --b: #c9a684; --bd: #a88563; }
 .btn.tile .rec { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 13px 6px 9px; border-radius: 99px; background: #0000001f; font-size: clamp(15px, 6cqi, 20px); line-height: 1; }
@@ -202,7 +223,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .btn.tile.wide { min-height: 64px; padding-top: 5px; }
 }
 .gear { position: absolute; z-index: 2; top: calc(var(--st) + 12px); right: max(16px, calc((100% - var(--bw)) / 2)); display: grid; }
-.gear-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--grey); color: #fff; box-shadow: inset 0 -4px 0 var(--grey-d); transition: transform 160ms var(--ease-out); }
+.gear-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: url('../img/grain.png') 0 0 / 140px, var(--grey); color: #fff; box-shadow: inset 0 -4px 0 var(--grey-d); transition: transform 160ms var(--ease-out); }
 .gear:active .gear-ic { transform: rotate(40deg) scale(0.92); }
 
 /* ---------- Game ---------- */
@@ -211,7 +232,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    the middle, the pieces left on the right. Endless: record and points. Tutorial: Mochi and what he says. Boss: its life,
    its face, the pieces. */
 .hud { position: relative; z-index: 3; width: var(--bw); height: 60px; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  margin-top: clamp(6px, 1.6vh, 14px); padding: 0 12px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--panel) 70%, transparent); color: var(--fg); }
+  margin-top: clamp(6px, 1.6vh, 14px); padding: 0 12px; border-radius: 18px; background: url('../img/paper.png') 0 0 / 140px, #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--panel) 70%, transparent); color: var(--fg); }
 /* It is a sticker too: its top left corner peels up (the title's peels on the other side), a grey flap so it shows on white.
    The flap lies over everything on the sticker (a mom's bow in the goals tucks under it). */
 .hud::before { content: ''; position: absolute; z-index: 9; left: 0; top: 0; width: 24px; height: 24px; border-radius: 18px 0 10px 0;
@@ -305,7 +326,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gv.orders .gi.next { scale: .6; opacity: .45; margin: 0 -8px 0 -5px; align-self: flex-end; transform-origin: left bottom; }
 .gv.orders.ok .gi.next { display: none; }
 .gi.blob { width: 18px; height: 18px; background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; }
-.gi.tape { width: 24px; height: 10px; background: #f4dc8c; rotate: -10deg; clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
+.gi.tape { width: 24px; height: 10px; background: url('../img/tape.png') 0 0 / 140px, #f4dc8c; rotate: -10deg; clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
 /* Sticker roll: drops a star after every piece; the small number is what is left on it. */
 /* The tape roll seen from above: tape wound round a cardboard core (the same drawing that comes down to the board). */
 .gi.roll { border-radius: 50%; background: radial-gradient(circle closest-side, #fff 0 30%, #c49565 31% 46%, #fff 47% 60%, #d6dae1 61% 80%, #f5f6f8 81% 86%, #e4e7ec 87% 99%, #0000 100%); }
@@ -332,7 +353,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* A boss's own paper: a wide strip of colored tape in the screen's dark tone, with white letters and ridged torn ends
    (the title says JEFE). The same size as any level's sticker, so nothing else moves when it comes or goes. */
 .hud.boss { background: none; color: #fff; border-radius: 0; box-shadow: none; isolation: isolate; }
-.hud.boss::after { content: ''; position: absolute; z-index: -1; inset: 0 -4px; background: var(--rib);
+.hud.boss::after { content: ''; position: absolute; z-index: -1; inset: 0 -4px; background: url('../img/grain.png') 0 0 / 140px, var(--rib);
   clip-path: polygon(0 0, 100% 0, 98.6% 12.5%, 100% 25%, 98.6% 37.5%, 100% 50%, 98.6% 62.5%, 100% 75%, 98.6% 87.5%, 100% 100%, 0 100%, 1.4% 87.5%, 0 75%, 1.4% 62.5%, 0 50%, 1.4% 37.5%, 0 25%, 1.4% 12.5%); }
 /* Its shade: the same strip, a little lower and dark, under it. */
 .hud.boss::before { z-index: -2; inset: 3px -4px -3px; width: auto; height: auto; border-radius: 0; box-shadow: none; background: #00000024;
@@ -342,11 +363,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   box-shadow: 3px 2px 6px #0000003a; pointer-events: none; }
 /* Strips of tape with torn ends, ridged like the edge of a tape dispenser: JEFE on a boss level's title, VENCIDO across
    a beaten boss. */
-.jtape, .vtape { position: absolute; display: grid; place-items: center; background: #f6e391e6; color: #7a5a14; font-style: normal; font-weight: 800; line-height: 1; letter-spacing: 1.5px;
+.jtape, .vtape { position: absolute; display: grid; place-items: center; background: url('../img/paper.png') 0 0 / 140px, #f6e391e6; color: #7a5a14; font-style: normal; font-weight: 800; line-height: 1; letter-spacing: 1.5px;
   box-shadow: 0 1px 2px #00000018; pointer-events: none;
   clip-path: polygon(0 0, 100% 0, 97% 14%, 100% 28%, 97% 42%, 100% 57%, 97% 71%, 100% 85%, 97% 100%, 0 100%, 3% 85%, 0 71%, 3% 57%, 0 42%, 3% 28%, 0 14%); }
 .jtape { z-index: 3; right: -18px; bottom: -9px; padding: 5px 16px 6px; font-size: 14px; rotate: -7deg; }
-.vtape { z-index: 12; left: 50%; top: 50%; width: 74%; height: 30px; translate: -50% -50%; rotate: -8deg; font-size: 19px; background: #f6e391; }
+.vtape { z-index: 12; left: 50%; top: 50%; width: 74%; height: 30px; translate: -50% -50%; rotate: -8deg; font-size: 19px; background: url('../img/paper.png') 0 0 / 140px, #f6e391; }
 .vtape b { font-weight: 800; }
 .hud.boss .spit { color: #fff; }
 /* Its adhesive grip: three strips of clear tape with torn ends, like JEFE's; where one came off, a dashed mark of where it was. */
@@ -364,7 +385,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The boss comes in: its face big over the board with its name, then it flies to the sticker. */
 .boss-in { position: absolute; z-index: 30; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .boss-in svg { overflow: visible; }
-.boss-in b { padding: 2px 14px 5px; border-radius: 12px; background: var(--rib); color: #fff; font-weight: 800; font-size: 24px; box-shadow: 0 4px 0 #0000002a; }
+.boss-in b { padding: 2px 14px 5px; border-radius: 12px; background: url('../img/grain.png') 0 0 / 140px, var(--rib); color: #fff; font-weight: 800; font-size: 24px; box-shadow: 0 4px 0 #0000002a; }
 /* Tutorial: no sticker. Mochi peeks from behind the board and talks in a bubble next to him. His box reaches down to the
    board's top edge and clips him there, so he is always behind it (the room under him is the board's own air, given
    back with a negative margin: the board stays where it is in every game). */
@@ -539,24 +560,24 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #game .helps.full { --coin: 54px; --cgap: 10px; } /* (#game: over the landscape sizes too) */
 .helps.hide { display: flex; visibility: hidden; }
 .hslots { position: relative; display: flex; align-items: center; gap: var(--cgap); }
-.hslot { position: relative; display: grid; place-items: center; width: var(--coin); height: var(--coin); border-radius: 50%; background: #fff;
+.hslot { position: relative; display: grid; place-items: center; width: var(--coin); height: var(--coin); border-radius: 50%; background: url('../img/paper.png') 0 0 / 140px, #fff;
   box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent); touch-action: none; transition: transform 120ms var(--ease-out); }
 .hslot { rotate: var(--t, 0deg); } /* (each kind its own tilt, wherever it sits) */
 .hslot:active { transform: scale(0.9); }
 /* The envelope: its tile in the screen's dark tone, its pill turned over (white, «+N» in the dark tone). */
-.help.pack { display: grid; place-items: center; border-radius: 22%; background: var(--rib); color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
+.help.pack { display: grid; place-items: center; border-radius: 22%; background: url('../img/grain.png') 0 0 / 140px, var(--rib); color: #fff; box-shadow: inset 0 -0.08em 0 #00000024; }
 .help.pack .icon { width: 74%; height: 74%; }
 .hslot.pack > b { background: #fff; color: var(--rib); box-shadow: 0 0 0 2px var(--rib); }
 /* Its coins jump out into an arc over the row, one after the other, and back in when it closes. */
 /* Open: the whole screen above the coins darkens like behind a card, and a sheet in the tone of the coins' shadow comes
    up out of the envelope, a tip pointing down at it; its coins in even rows. It sits over the tray, never over the board. */
 .hfan { position: absolute; z-index: 8; bottom: calc(100% + 18px); display: grid; grid-template-columns: repeat(var(--cols, 3), var(--coin)); justify-content: center; gap: 16px var(--fg, 14px);
-  padding: 16px 16px 18px; border-radius: 20px; background: color-mix(in srgb, var(--rib) 45%, var(--bg)); box-shadow: 0 5px 0 color-mix(in srgb, var(--rib) 80%, var(--bg));
+  padding: 16px 16px 18px; border-radius: 20px; background: url('../img/grain.png') 0 0 / 140px, color-mix(in srgb, var(--rib) 45%, var(--bg)); box-shadow: 0 5px 0 color-mix(in srgb, var(--rib) 80%, var(--bg));
   transform-origin: var(--ox) 100%; animation: sheetIn 300ms var(--spring) backwards; }
 .hfan.flat { gap: 12px var(--fg); padding: 12px 12px 13px; bottom: calc(100% + 14px); }
 .hfan .hslot .help { font-size: calc(var(--coin) * 0.56); }
 .hfan.out { animation: sheetOut 150ms var(--ease-out) forwards; }
-.hfan::after { content: ''; position: absolute; left: calc(var(--ox) - 9px); bottom: -8px; width: 18px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--rib) 45%, var(--bg)); rotate: 45deg; box-shadow: 4px 4px 0 color-mix(in srgb, var(--rib) 80%, var(--bg)); }
+.hfan::after { content: ''; position: absolute; left: calc(var(--ox) - 9px); bottom: -8px; width: 18px; height: 18px; border-radius: 3px; background: url('../img/grain.png') 0 0 / 140px, color-mix(in srgb, var(--rib) 45%, var(--bg)); rotate: 45deg; box-shadow: 4px 4px 0 color-mix(in srgb, var(--rib) 80%, var(--bg)); }
 .hfan .hslot { box-shadow: 0 4px 0 var(--rib); animation: coinIn 260ms var(--spring) calc(80ms + var(--i) * 30ms) backwards; }
 .hfan .hslot > b { box-shadow: 0 0 0 2px #fff; }
 @keyframes sheetIn { from { scale: 0.2; opacity: 0; } }
@@ -589,7 +610,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #game.on-board .toolcue .pill { translate: -50% 4px; } /* (on the faded tray, so the board's bottom row stays free to tap) */
 #game.dragging .toolcue { visibility: hidden; }
 /* Pincel: the other four colors in a white strip over the pipo tapped. */
-.brushpick { position: absolute; z-index: 12; display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent);
+.brushpick { position: absolute; z-index: 12; display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: url('../img/paper.png') 0 0 / 140px, #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 45%, transparent);
   animation: cueIn 260ms var(--spring) backwards; }
 .brushpick button { width: 34px; height: 34px; border-radius: 9px; background: var(--c); box-shadow: inset 0 -4px 0 #00000022; }
 .brushpick button:active { transform: scale(0.9); }
@@ -622,7 +643,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   mask: radial-gradient(circle closest-side, transparent 0 30%, #000 42% 64%, transparent 100%); }
 .gcard { --u: 112px; --fold: 30px; left: calc(var(--u) / -2); top: calc(var(--u) / -2 - 14px); width: var(--u); height: var(--u);
   filter: drop-shadow(0 6px 0 #0000001f); }
-.gsheet { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 26%; background: #fff;
+.gsheet { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 26%; background: url('../img/paper.png') 0 0 / 140px, #fff;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, 0 100%); }
 .gsheet .help { font-size: calc(var(--u) - 14px); }
 /* The peeled corner: the back of the sticker, paler, folded over with a soft shadow on the face. */
@@ -630,7 +651,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   background: linear-gradient(315deg, transparent 50%, #fbf0d8 50%); filter: drop-shadow(-2px -2px 3px #00000030); }
 .gplus { position: absolute; right: -22px; top: -22px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
   background: var(--rib); box-shadow: 0 0 0 5px #fff; color: #fff; font-size: 24px; font-weight: 900; transform: scale(0); }
-.gname { left: 0; top: 66px; translate: -50% 0; padding: 8px 20px 9px; border-radius: 16px; background: #fff; white-space: nowrap;
+.gname { left: 0; top: 66px; translate: -50% 0; padding: 8px 20px 9px; border-radius: 16px; background: url('../img/paper.png') 0 0 / 140px, #fff; white-space: nowrap;
   box-shadow: 0 4px 0 #00000024; color: color-mix(in srgb, var(--hc) 68%, #000); font-size: 28px; font-weight: 900; line-height: 1; opacity: 0; }
 /* Sparkles round the sticker: four-pointed stars, once. */
 .greveal .spark { left: 0; top: -14px; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); opacity: 0; background: #fff8e6;
@@ -649,8 +670,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Masking tape: pale yellow paper tape with fine lines across it and a soft shadow (the look of the idea pages), its ends
    torn in a zigzag. */
 .intro-strip { margin: 8px 0; rotate: -4deg; filter: drop-shadow(0 2px 2px #3a2a1a22); }
-.intro-strip i { display: block; width: 190px; height: 40px; background: repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); clip-path: polygon(3% 0, 97% 0, 100% 17%, 97% 33%, 100% 50%, 97% 67%, 100% 83%, 97% 100%, 3% 100%, 0 83%, 3% 67%, 0 50%, 3% 33%, 0 17%); }
-.obj.strip { border-radius: 0; inset: 16% -4%; background: repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); box-shadow: 0 1px 2px #3a2a1a22; }
+.intro-strip i { display: block; width: 190px; height: 40px; background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); clip-path: polygon(3% 0, 97% 0, 100% 17%, 97% 33%, 100% 50%, 97% 67%, 100% 83%, 97% 100%, 3% 100%, 0 83%, 3% 67%, 0 50%, 3% 33%, 0 17%); }
+.obj.strip { border-radius: 0; inset: 16% -4%; background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #f5dd8aeb 0 6px, #e9c96a 6px 7px); box-shadow: 0 1px 2px #3a2a1a22; }
 .obj.strip.a { left: 3%; clip-path: polygon(7% 0, 100% 0, 100% 100%, 7% 100%, 0 83%, 7% 67%, 0 50%, 7% 33%, 0 17%); } .obj.strip.b { right: 3%; clip-path: polygon(0 0, 93% 0, 100% 17%, 93% 33%, 100% 50%, 93% 67%, 100% 83%, 93% 100%, 0 100%); }
 .obj.strip.a.b { clip-path: polygon(3% 0, 97% 0, 100% 17%, 97% 33%, 100% 50%, 97% 67%, 100% 83%, 97% 100%, 3% 100%, 0 83%, 3% 67%, 0 50%, 3% 33%, 0 17%); }
 
@@ -787,7 +808,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card.peel.boss-card::before, .card.peel.boss-card::after { content: ''; position: absolute; z-index: 3; top: 0; width: var(--fold); height: var(--fold); }
 .card.peel.boss-card::before { left: 0; border-radius: 22px 0 12px 0; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: 2px 3px 5px -1px #00000038; }
 .card.peel.boss-card::after { right: 0; border-radius: 0 22px 0 12px; background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: -2px 3px 5px -1px #00000038; }
-.bhero { position: relative; display: grid; justify-items: center; gap: 12px; margin: calc(-1 * var(--fold)) -20px 18px; padding: 10px 0 24px; background: var(--rib);
+.bhero { position: relative; display: grid; justify-items: center; gap: 12px; margin: calc(-1 * var(--fold)) -20px 18px; padding: 10px 0 24px; background: url('../img/grain.png') 0 0 / 140px, var(--rib);
   clip-path: polygon(var(--fold) 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%, 0 var(--fold));
   -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; }
@@ -811,9 +832,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .obj { position: absolute; inset: 0; border-radius: 20%; }
 .obj.crate, .gi.crate { border-radius: 14%; background: radial-gradient(circle at 38% 42%, var(--pupil) 0 5%, transparent 6%), radial-gradient(circle at 62% 42%, var(--pupil) 0 5%, transparent 6%), radial-gradient(ellipse at 50% 42%, #6b4a2a 0 24%, transparent 25%), #e2bb84; box-shadow: inset 0 -0.07em 0 #0000001c; }
 /* Taped pipo: two strips of tape crossed over it. */
-.pipo .tape { position: absolute; z-index: 4; left: -9%; right: -9%; top: 39%; height: 22%; background: #f4dc8cb8; box-shadow: 0 0.02em 0 #00000014; rotate: 32deg; }
+.pipo .tape { position: absolute; z-index: 4; left: -9%; right: -9%; top: 39%; height: 22%; background: url('../img/tape.png') 0 0 / 140px, #f4dc8cb8; box-shadow: 0 0.02em 0 #00000014; rotate: 32deg; }
 .pipo .tape.b { rotate: -32deg; }
-.obj.crate::before, .gi.crate::before { content: ''; position: absolute; left: -6%; right: -6%; top: 64%; height: 18%; background: #f4dc8ccc; }
+.obj.crate::before, .gi.crate::before { content: ''; position: absolute; left: -6%; right: -6%; top: 64%; height: 18%; background: url('../img/tape.png') 0 0 / 140px, #f4dc8ccc; }
 .obj.blob { background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; box-shadow: inset -0.05em -0.07em 0 #0000001c; }
 
 /* ---------- Effects ---------- */
@@ -841,10 +862,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- Modals: a title bar in this screen's deeper tone (with a close cross when it can be closed), then the content ---------- */
 .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 18px; background: #2b314066; animation: fade 220ms; }
-.card { position: relative; width: min(330px, 100%); overflow: hidden; text-align: center; border-radius: 22px; background: #fff; box-shadow: 0 8px 0 #0000001a, 0 20px 40px #0000002e; }
+.card { position: relative; width: min(330px, 100%); overflow: hidden; text-align: center; border-radius: 22px; background: url('../img/paper.png') 0 0 / 140px, #fff; box-shadow: 0 8px 0 #0000001a, 0 20px 40px #0000002e; }
 .card.in { animation: cardin 420ms var(--spring); }
 @keyframes cardin { from { transform: scale(0.6); opacity: 0; } }
-.bar { position: relative; display: grid; place-items: center; min-height: 58px; padding: 6px 52px 8px; background: var(--rib); color: #fff; font-weight: 800; font-size: 24px; line-height: 1.1; }
+.bar { position: relative; display: grid; place-items: center; min-height: 58px; padding: 6px 52px 8px; background: url('../img/grain.png') 0 0 / 140px, var(--rib); color: #fff; font-weight: 800; font-size: 24px; line-height: 1.1; }
 .bar .x { position: absolute; right: 7px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; }
 .bar .x:active { background: #ffffff33; }
 .card .body { padding: 18px 20px 22px; }
@@ -853,7 +874,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Only the title bar's top corner is peeled. Cut with a polygon (crisp on the diagonal); the folded back is a rounded
    square like the other folds of the game (the title's, the sticker's): its cut half clear, its tip rounded, a soft
    shadow falling on the bar, its color mixed light. The card itself has no background, so the cut shows through. */
-.card.peel .body { background: #fff; }
+.card.peel .body { background: url('../img/paper.png') 0 0 / 140px, #fff; }
 .card.peel .bar { clip-path: polygon(var(--fold) 0, 100% 0, 100% 100%, 0 100%, 0 var(--fold)); }
 .card.peel .bar::before { content: ''; position: absolute; left: 0; top: 0; width: var(--fold); height: var(--fold); border-radius: 22px 0 12px 0;
   background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--rib) 30%, #fff) 50%); box-shadow: 2px 3px 5px -1px #00000038; }
@@ -871,7 +892,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card .btns { display: flex; gap: 12px; justify-content: center; align-items: center; }
 .card .btns .btn:not(.sq) { flex: 1; max-width: 230px; padding-left: 14px; padding-right: 14px; gap: 8px; }
 /* Square icon button (home, again, next). */
-.btn.sq { width: 66px; height: 62px; min-height: 0; padding: 0 0 6px; border-radius: 18px; flex: none; }
+.btn.sq { width: 66px; height: 62px; min-height: 0; padding: 0 0 6px; flex: none; }
 /* Win card: drops in with a bounce; the won medal lands over a cloud of colored squares. */
 .card.win.in { animation: winIn 620ms var(--spring); }
 .card .body:has(> .medals) { position: relative; overflow: hidden; }
@@ -891,7 +912,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The whole headline drops in at once (one letter each got lost in Safari: only the «¡» showed). */
 .headline { animation: letterIn 460ms var(--spring) 1300ms backwards; }
 @keyframes letterIn { from { transform: translateY(-24px) scale(1.6); opacity: 0; } }
-.score-box { display: grid; justify-items: center; margin: 0 auto 18px; padding: 8px 18px 10px; max-width: 230px; border-radius: 16px; background: #f1f3f6; }
+.score-box { display: grid; justify-items: center; margin: 0 auto 18px; padding: 8px 18px 10px; max-width: 230px; border-radius: 16px; background: url('../img/paper.png') 0 0 / 140px, #f1f3f6; }
 .score-box small, .score-box span { font-weight: 800; font-size: 15px; color: var(--muted); }
 .score-box b { font-weight: 800; font-size: 40px; line-height: 1.05; color: var(--fg); font-variant-numeric: tabular-nums; }
 .card .new.gain { font-size: 20px; rotate: -4deg; scale: 0; transition: scale 360ms var(--spring); }
@@ -906,10 +927,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .intro-txt { display: block !important; max-width: 280px; margin-left: auto !important; margin-right: auto !important; color: var(--fg) !important; font-weight: 600 !important; }
 /* Settings, inside the modal. */
 .set-row { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 14px; width: 100%; padding: 10px 12px 14px; text-align: left; border-radius: 16px;
-  background: #f1f3f6; box-shadow: inset 0 -4px 0 #e1e5eb; transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out); }
+  background: url('../img/paper.png') 0 0 / 140px, #f1f3f6; box-shadow: inset 0 -4px 0 #e1e5eb; transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out); }
 .set-row:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #e1e5eb; }
 /* The icon is a little flat button of its meaning: blue info, red delete. */
-.set-row .ri { display: grid; place-items: center; width: 48px; height: 48px; padding-bottom: 3px; border-radius: 14px; background: var(--b); color: #fff; box-shadow: inset 0 -4px 0 var(--bd); }
+.set-row .ri { display: grid; place-items: center; width: 48px; height: 48px; padding-bottom: 3px; border-radius: 14px; background: url('../img/grain.png') 0 0 / 140px, var(--b); color: #fff; box-shadow: inset 0 -4px 0 var(--bd); }
 .set-row b { display: block; font-weight: 800; font-size: 19px; line-height: 1.15; }
 .set-row small { display: block; margin-top: 2px; font-weight: 600; font-size: 14px; line-height: 1.25; color: var(--muted); }
 .set-row + .set-row { margin-top: 10px; }
@@ -922,7 +943,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .hop-in { animation: hopIn 460ms var(--ease-out); }
 
 /* ---------- Tutorial: Mochi says it in a bubble; a hand shows where to put the piece ---------- */
-.bubble { position: relative; max-width: 100%; padding: 7px 14px 9px; border-radius: 16px; background: #fff; color: var(--fg); font-weight: 800; font-size: 16px; line-height: 1.1; text-align: left; filter: drop-shadow(0 3px 0 #00000012); }
+.bubble { position: relative; max-width: 100%; padding: 7px 14px 9px; border-radius: 16px; background: url('../img/paper.png') 0 0 / 140px, #fff; color: var(--fg); font-weight: 800; font-size: 16px; line-height: 1.1; text-align: left; filter: drop-shadow(0 3px 0 #00000012); }
 /* The tail: a rounded corner of the same bubble, pointing at Mochi. */
 .bubble::before { content: ''; position: absolute; left: -5px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 3px; background: inherit; rotate: 45deg; }
 .bubble.good { background: var(--gold); color: #fff; }
@@ -971,7 +992,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .nb .p1 { left: 12cqw; top: 39%; rotate: -14deg; }
 .nb .p2 { right: 9cqw; top: 45%; width: 12cqw; rotate: 16deg; }
 /* The name and count: a white sticker, a little crooked, its top right corner lifted. */
-.nb .lbl { position: absolute; left: 15cqw; right: 8cqw; top: 9%; padding: 5cqw 4cqw 5.5cqw; border-radius: 4cqw; background: #fff; rotate: -3deg; text-align: center; }
+.nb .lbl { position: absolute; left: 15cqw; right: 8cqw; top: 9%; padding: 5cqw 4cqw 5.5cqw; border-radius: 4cqw; background: url('../img/paper.png') 0 0 / 140px, #fff; rotate: -3deg; text-align: center; }
 .nb .lbl::after { content: ''; position: absolute; right: 0; top: 0; width: 7.5cqw; height: 7.5cqw; border-radius: 0 4cqw 0 3cqw; background: linear-gradient(225deg, var(--c) 50%, #e3e6ed 50%); }
 .nb .lbl b { display: block; font: 400 11.5cqw/1.02 'Lilita One', 'Baloo 2', sans-serif; color: #343a48; text-wrap: balance; }
 .nb .lbl small { display: block; margin-top: 2cqw; font-weight: 800; font-size: 7.5cqw; line-height: 1; color: var(--cd); font-variant-numeric: tabular-nums; }
@@ -985,7 +1006,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .nb.shut .pw { display: none; }
 .nb.shut .lbl b, .nb.shut .lbl small { color: #8d939f; }
 .nb.shut .lbl::after { background: linear-gradient(225deg, #cdd1d9 50%, #e3e6ed 50%); }
-.nb .tape { position: absolute; left: -12%; right: -12%; height: 10cqw; background: #fffaf0c4; box-shadow: 0 0 0 0.3cqw #1d23330a; }
+.nb .tape { position: absolute; left: -12%; right: -12%; height: 10cqw; background: url('../img/tape.png') 0 0 / 140px, #fffaf0c4; box-shadow: 0 0 0 0.3cqw #1d23330a; }
 .nb .t1 { top: 52%; rotate: -17deg; }
 .nb .t2 { top: 58%; rotate: 13deg; }
 /* A faint print of each notebook's paper on its cover. */
@@ -993,6 +1014,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .cov-grid { background-image: repeating-linear-gradient(90deg, #ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw), repeating-linear-gradient(#ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw); }
 .cov-dots { background-image: radial-gradient(circle, #ffffff45 0.9cqw, transparent 1.25cqw); background-size: 6.5cqw 6.5cqw; }
 .cov-desk { background-image: repeating-linear-gradient(100deg, transparent 0 9cqw, #ffffff1f 9cqw 11cqw); }
+.nb-face::before { content: ''; position: absolute; inset: 0; background: url('../img/grain.png') 0 0 / 140px; pointer-events: none; }
 .cov-paper { background-image: linear-gradient(8deg, transparent 58%, #ffffff24 58% 68%, transparent 68%), linear-gradient(-12deg, transparent 20%, #ffffff1c 20% 28%, transparent 28%); }
 .cov-glue { background-image: radial-gradient(circle at 24% 30%, #ffffff26 0 9cqw, transparent 9.3cqw), radial-gradient(circle at 80% 64%, #ffffff22 0 12cqw, transparent 12.3cqw); }
 .cov-mail { background-image: repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw), repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw);
@@ -1017,7 +1039,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .shelf-head { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: calc(var(--hh) + 16px); display: flex; justify-content: center; align-items: center;
   padding: var(--st) 0 26px; pointer-events: none; }
 .shelf-head .paper { position: absolute; top: 0; bottom: 0; left: calc((100% - var(--shw)) / 2 - 6px); right: calc((100% - var(--shw)) / 2 - 6px); clip-path: var(--tear);
-  background: radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
+  background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
 .shelf-head .paper.sh { translate: 0 5px; background: color-mix(in srgb, var(--panel) 75%, transparent); }
 .shelf-head .bk-bar { position: relative; width: var(--shw); pointer-events: auto; }
 /* Ink: the stamps' dark brown, worn in spots (--wear: a mask of little holes made each time in tearHead). */
@@ -1039,10 +1061,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .shelf-body { position: absolute; z-index: 2; left: calc((100% - var(--shw)) / 2 - 6px); right: calc((100% - var(--shw)) / 2 - 6px);
   top: calc((var(--hh) + 16px) * 0.76); bottom: calc(var(--sb) + 14px); }
 .shelf-body .paper { position: absolute; inset: 0; clip-path: var(--btear);
-  background: radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
+  background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
 .shelf-body .paper.sh { translate: 0 5px; background: color-mix(in srgb, var(--panel) 75%, transparent); }
 #books .nb-shelf { position: absolute; inset: 0; width: auto; margin: 0; padding: calc((var(--hh) + 16px) * 0.24 + 22px) 18px 44px 22px; clip-path: var(--btear); }
-.stape { position: absolute; z-index: 3; width: 40px; height: 15px; background: #f3e6c3d9; pointer-events: none;
+.stape { position: absolute; z-index: 3; width: 40px; height: 15px; background: url('../img/tape.png') 0 0 / 140px, #f3e6c3d9; pointer-events: none;
   clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
 .stape.s1 { left: -10px; top: calc((var(--hh) + 16px) * 0.24 + 6px); rotate: -38deg; }
 .stape.s2 { right: -10px; top: calc((var(--hh) + 16px) * 0.24 + 6px); rotate: 38deg; }
@@ -1050,7 +1072,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .stape.s4 { right: -10px; bottom: 26px; rotate: -38deg; }
 .shelf-more { position: absolute; z-index: 4; right: 26px; display: grid; place-items: center; width: 74px; height: 24px; padding: 0; border: 0; background: none; color: #b4974a;
   filter: drop-shadow(0 3px 0 #1d233347); opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 200ms ease, scale 320ms var(--spring); }
-.shelf-more::before { content: ''; position: absolute; inset: 0; background: #f6e7b0;
+.shelf-more::before { content: ''; position: absolute; inset: 0; background: url('../img/paper.png') 0 0 / 140px, #f6e7b0;
   clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
 .shelf-more svg { position: relative; width: 16px; height: 16px; }
 .shelf-more.on { opacity: 1; scale: 1; pointer-events: auto; }
@@ -1073,14 +1095,14 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .nb-stage { flex: 1; min-height: 0; width: var(--bw); margin-top: 4px; display: grid; place-items: center; container-type: size; }
 .nb.open { width: min(calc(100cqw - 14px), calc((100cqh - 24px) * 0.64)); margin-top: 10px; }
 .nb.open::before { content: ''; position: absolute; inset: 1.6cqw -1.8cqw -2.2cqw 0.6cqw; border-radius: 3cqw 7cqw 7cqw 3cqw; background: var(--c); box-shadow: inset 0 -2.6cqw 0 var(--cd), 0 2.4cqw 6cqw -1.6cqw #1d233350; }
-.nb-paper { position: absolute; inset: 0; border-radius: 2.4cqw 6cqw 6cqw 2.4cqw; overflow: hidden; background: #fffdf8; box-shadow: inset 0 -1.4cqw 0 #ebe4d6; }
+.nb-paper { position: absolute; inset: 0; border-radius: 2.4cqw 6cqw 6cqw 2.4cqw; overflow: hidden; background: url('../img/paper.png') 0 0 / 140px, #fffdf8; box-shadow: inset 0 -1.4cqw 0 #ebe4d6; }
 /* No bounce past the ends: on iPhone it pulled the sheet away and showed the bare paper under it. */
 .bk-sheet { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: none; }
 .bk-sheet::-webkit-scrollbar { display: none; }
 .nb-more { position: absolute; z-index: 4; left: 50%; display: grid; place-items: center; width: 30cqw; height: 9cqw; translate: -50% 0; color: #b4974a;
   filter: drop-shadow(0 3px 0 #1d233347); opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 200ms ease, scale 320ms var(--spring); }
 /* The tape itself (torn ends); the shadow is on the button, so the torn edge casts it too. */
-.nb-more::before { content: ''; position: absolute; inset: 0; background: #f6e7b0;
+.nb-more::before { content: ''; position: absolute; inset: 0; background: url('../img/paper.png') 0 0 / 140px, #f6e7b0;
   clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
 .nb-more svg { position: relative; width: 6cqw; height: 6cqw; }
 .nb-more.on { opacity: 1; scale: 1; pointer-events: auto; }
@@ -1092,20 +1114,23 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   flex: none; align-self: center; box-sizing: border-box; width: calc(var(--bw) - 8px); margin: 6px 0 4px; padding: 10px 40px 12px; text-align: center; border-radius: 0; background: none; box-shadow: none; isolation: isolate;
   container-type: normal; white-space: normal; text-wrap: balance; line-height: 1.05; font-size: clamp(21px, 6.4vw, 28px); }
 #book .bk-name::before, #book .bk-name::after, #daily .bk-name::before, #daily .bk-name::after { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; clip-path: var(--ridge); }
-#book .bk-name::before, #daily .bk-name::before { z-index: -1; background: repeating-linear-gradient(transparent 0 6px, #ffffff12 6px 7px), var(--rib); }
+#book .bk-name::before, #daily .bk-name::before { z-index: -1; background: url('../img/grain.png') 0 0 / 140px, repeating-linear-gradient(transparent 0 6px, #ffffff12 6px 7px), var(--rib); }
 #book .bk-name::after, #daily .bk-name::after { z-index: -2; translate: 0 4px; background: color-mix(in srgb, var(--rib) 70%, #1d2333); }
 .bk-name small { position: absolute; right: 14px; bottom: -15px; padding: 5px 14px 6px; font-size: 15px; letter-spacing: 0.5px; color: #8a7a4e; font-variant-numeric: tabular-nums; white-space: nowrap;
   rotate: 6deg; filter: drop-shadow(0 3px 0 #1d233340); }
-.bk-name small::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #f6e7b0;
+.bk-name small::before { content: ''; position: absolute; z-index: -1; inset: 0; background: url('../img/paper.png') 0 0 / 140px, #f6e7b0;
   clip-path: polygon(0 0, 100% 0, 96% 20%, 100% 40%, 96% 60%, 100% 80%, 96% 100%, 0 100%, 4% 80%, 0 60%, 4% 40%, 0 20%); }
 /* Mochi in the notebook's costume, a sticker taped on a corner of the open notebook. */
-.nb-mochi { position: absolute; z-index: 2; width: 23cqw; translate: -50% -50%; rotate: -7deg; pointer-events: none;
-  filter: drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff); }
+.nb-mochi { position: absolute; z-index: 2; width: 30cqw; translate: -50% -50%; rotate: -7deg; pointer-events: none; }
+/* Cut out of paper (art.js cutoutUrl): the paper's own texture over it, kept inside its cut edge by the same picture. */
+.nb-mochi .cut { position: relative; display: block; }
+.nb-mochi .cut::after { content: ''; position: absolute; inset: 0; background: url('../img/paper.png') 0 0 / 140px, url('../img/grain.png') 37px 11px / 140px;
+  -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; }
 .nb-mochi .art { display: block; width: 100%; height: auto; }
-.nb-mochi .tape { position: absolute; z-index: 1; left: 18%; top: -6%; width: 64%; height: 22%; background: #fffaf0c4; rotate: -24deg; }
+.nb-mochi .tape { position: absolute; z-index: 1; left: 18%; top: -6%; width: 64%; height: 22%; background: url('../img/tape.png') 0 0 / 140px, #fffaf0c4; rotate: -24deg; }
 .nb-mochi .tape.b { left: 30%; top: auto; bottom: 2%; width: 40%; height: 15%; rotate: 16deg; }
 /* A little sticker of what a level brings in, beside it on the sheet (won levels and the next one). */
-.bk-stk { position: absolute; z-index: 1; translate: -50% -50%; padding: 4px; border-radius: 11px; background: #fff; rotate: var(--r, -8deg); pointer-events: none; }
+.bk-stk { position: absolute; z-index: 1; translate: -50% -50%; padding: 4px; border-radius: 11px; background: url('../img/paper.png') 0 0 / 140px, #fff; rotate: var(--r, -8deg); pointer-events: none; }
 .bk-stk .intro-cell { width: 28px; height: 28px; font-size: 28px; }
 .nb-more.down { bottom: -2.6cqw; left: auto; right: 8cqw; translate: none; rotate: -4deg; }
 .nb-more.down svg { rotate: 180deg; }
@@ -1113,17 +1138,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .bk-page { position: relative; width: 100%; }
 .bk-path { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Papers, one per notebook. */
-.paper-lined { background: linear-gradient(90deg, transparent 34px, #f3a7b4 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #c9dcf5 27px 29px); }
-.paper-grid { background: repeating-linear-gradient(90deg, #cfe9e5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#cfe9e5 0 1.5px, transparent 1.5px 22px); }
-.paper-dots { background: radial-gradient(circle, #f2bfcd 1.8px, transparent 2.3px) 0 0 / 20px 20px; }
-.paper-desk { background: repeating-linear-gradient(100deg, #f1e3cc 0 18px, #ecdbbf 18px 22px, #f1e3cc 22px 46px, #efdfc6 46px 48px); }
-.paper-paper { background: linear-gradient(8deg, transparent 62%, #fde6cf 62% 70%, transparent 70%) 0 0 / 100% 520px, linear-gradient(-12deg, transparent 22%, #fdeedd 22% 32%, transparent 32%) 0 0 / 100% 430px, #fffaf3; }
-.paper-glue { background: radial-gradient(circle at 20% 30%, #d6efe8 0 14px, transparent 15px) 0 0 / 100% 300px, radial-gradient(circle at 78% 70%, #d6efe8 0 18px, transparent 19px) 0 0 / 100% 340px, #fbfffd; }
-.paper-mail { background: repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) top / 100% 12px no-repeat,
-  repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) bottom / 100% 12px no-repeat, #fffdf8; }
-.paper-color { background: radial-gradient(circle at 18% 22%, #dfe3fb 0 40px, transparent 41px) 0 0 / 100% 380px, radial-gradient(circle at 84% 60%, #fde3ea 0 46px, transparent 47px) 0 0 / 100% 420px, radial-gradient(circle at 30% 85%, #e1f5e4 0 40px, transparent 41px) 0 0 / 100% 460px, #fffdf8; }
-.paper-move { background: repeating-radial-gradient(circle at 50% 40%, transparent 0 26px, #e2edc9 26px 28px), #fdfff6; }
-.paper-cut { background: repeating-linear-gradient(transparent 0 118px, #e6cf8e 118px 120px), #fffcf2; }
+.paper-lined { background: url('../img/paper.png') 0 0 / 140px, linear-gradient(90deg, transparent 34px, #f3a7b4 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #c9dcf5 27px 29px); }
+.paper-grid { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #cfe9e5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#cfe9e5 0 1.5px, transparent 1.5px 22px); }
+.paper-dots { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #f2bfcd 1.8px, transparent 2.3px) 0 0 / 20px 20px; }
+.paper-desk { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(100deg, #f1e3cc 0 18px, #ecdbbf 18px 22px, #f1e3cc 22px 46px, #efdfc6 46px 48px); }
+.paper-paper { background: url('../img/paper.png') 0 0 / 140px, linear-gradient(90deg, transparent 34px, #f4b48f 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #f7dcc8 27px 29px),
+  linear-gradient(8deg, transparent 62%, #fde6cf99 62% 70%, transparent 70%) 0 0 / 100% 520px, linear-gradient(-12deg, transparent 22%, #fdeedd99 22% 32%, transparent 32%) 0 0 / 100% 430px, #fffaf3; }
+.paper-glue { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #8fd3b6 2.6px, transparent 3.1px) 20px 6px / 14px 14px repeat-y, repeating-linear-gradient(transparent 0 27px, #d3ecdf 27px 28.5px),
+  radial-gradient(circle at 20% 30%, #d6efe8 0 14px, transparent 15px) 0 0 / 100% 300px, radial-gradient(circle at 78% 70%, #d6efe8 0 18px, transparent 19px) 0 0 / 100% 340px, #fbfffd; }
+/* Cartas y recortes: airmail stripes along its top and bottom edges, on squared paper in airmail blue. */
+.paper-mail { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #dce6f5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#dce6f5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) top / 100% 12px no-repeat, repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) bottom / 100% 12px no-repeat, #fffdf8; }
+.paper-color { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle at 18% 22%, #dfe3fb 0 40px, transparent 41px) 0 0 / 100% 380px, radial-gradient(circle at 84% 60%, #fde3ea 0 46px, transparent 47px) 0 0 / 100% 420px, radial-gradient(circle at 30% 85%, #e1f5e4 0 40px, transparent 41px) 0 0 / 100% 460px, radial-gradient(circle at 70% 12%, #fff1c9 0 26px, transparent 27px) 0 0 / 100% 300px, radial-gradient(circle at 10% 55%, #e3f0fd 0 30px, transparent 31px) 0 0 / 100% 350px, radial-gradient(circle at 55% 40%, #f3e3fb 0 22px, transparent 23px) 0 0 / 100% 270px, radial-gradient(circle at 92% 88%, #ffe6d2 0 34px, transparent 35px) 0 0 / 100% 410px, radial-gradient(circle at 42% 70%, #e0f4f7 0 18px, transparent 19px) 0 0 / 100% 230px, radial-gradient(circle at 62% 92%, #fde3ea 0 24px, transparent 25px) 0 0 / 100% 330px, radial-gradient(circle at 26% 8%, #e1f5e4 0 20px, transparent 21px) 0 0 / 100% 250px, #fffdf8; }
+.paper-move { background: url('../img/paper.png') 0 0 / 140px, repeating-radial-gradient(circle at 50% 40%, transparent 0 26px, #e2edc9 26px 28px), #fdfff6; }
+.paper-cut { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(transparent 0 118px, #e6cf8e 118px 120px), #fffcf2; }
 /* A level: a square sticker with a white edge, a deeper bottom and its top right corner lifted, a little crooked.
    Won: green with its medal. Next: bigger, the notebook's color, a dashed ring. Shut: grey with a padlock. Gift: yellow,
    a pink ribbon and bow. */
@@ -1178,12 +1205,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .day { display: grid; justify-items: center; gap: 6px; font-weight: 800; font-size: 14px; color: #fff; }
 /* Only the day's own square (> i): the won day's little silhouette is made of <i> too, and they took its size. */
 .day > i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-style: normal; background: #ffffff40; }
-.day.done > i, .day.now > i { background: #fff; box-shadow: 0 3px 0 color-mix(in srgb, var(--panel) 70%, transparent); }
+.day.done > i, .day.now > i { background: url('../img/paper.png') 0 0 / 140px, #fff; box-shadow: 0 3px 0 color-mix(in srgb, var(--panel) 70%, transparent); }
 .day.done > i { rotate: -5deg; }
 .day.now > i { outline: 2.5px dashed #fff; outline-offset: 5px; }
 .day.now b { font-weight: 800; font-size: 18px; color: var(--panel); }
 .day.now > i:has(.mini-shape) { outline: 0; rotate: -5deg; }
-.today { position: relative; display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 340px; margin: 26px 0 0; padding: 20px 18px 22px; border-radius: 22px; background: #fff;
+.today { position: relative; display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 340px; margin: 26px 0 0; padding: 20px 18px 22px; border-radius: 22px; background: url('../img/paper.png') 0 0 / 140px, #fff;
   box-shadow: 0 5px 0 color-mix(in srgb, var(--panel) 70%, transparent); rotate: -1deg; }
 .today::before { content: ''; position: absolute; left: 0; top: 0; width: 66px; height: 66px; border-radius: 22px 0 24px 0;
   background: linear-gradient(135deg, var(--bg) 50%, #dde2ea 50%); box-shadow: 3px 5px 7px -2px #00000038; }

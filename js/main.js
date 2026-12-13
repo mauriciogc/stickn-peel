@@ -7,7 +7,7 @@ import { sfx, audio, sticker, floatPts, restart, flyMini, stamp, victory, burstW
 import * as stage from './stage.js';
 import { sheetHtml, shelfHtml, coverHtml, ringsHtml } from './books.js';
 import { haptic } from './haptics.js';
-import { mascotSvg, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, orderSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
+import { mascotSvg, cutoutUrl, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, orderSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = iconSvg(el.dataset.icon, +(el.dataset.size || 48));
@@ -2817,7 +2817,11 @@ function fillBook(b) {
   const sheet = $('#bk-sheet'), up = nb.querySelector('.up'), down = nb.querySelector('.down'), page = sheet.querySelector('.bk-page');
   // The notebook's costumed Mochi taped onto the page beside level 2 (its left is free), scrolling with it.
   const second = page.querySelectorAll('.bk-node')[1];
-  if (second) page.insertAdjacentHTML('beforeend', `<div class="nb-mochi" style="left:24%;top:${second.style.top}"><i class="tape"></i><i class="tape b"></i>${mascotSvg('cheer', 80, bk.color, bk.costume)}</div>`);
+  if (second) {
+    const url = cutoutUrl('cheer', bk.color, bk.costume);
+    page.insertAdjacentHTML('beforeend', `<div class="nb-mochi" style="left:24%;top:${second.style.top}"><span class="cut"><img class="art" alt="" src="${url}"></span><i class="tape"></i><i class="tape b"></i></div>`);
+    page.querySelector('.nb-mochi .cut').style.setProperty('--m', `url("${url}")`);
+  }
   // Beside each level, a little sticker of what it brings in (on the side away from Mochi and the path).
   for (const el of page.querySelectorAll('.bk-node')) {
     const k = +el.dataset.k, cells = CATALOG[levels[k].intro]?.art;

@@ -2,7 +2,7 @@
 // To Safari one canvas is one layer however much moves on it: as page elements, every pipo was half a dozen boxes, a full
 // board hundreds of GPU layers, and the iPhone ran out of memory and reloaded the page.
 // The page keeps invisible slots and tray areas: they hold the layout, take the touches and are measured from here.
-import { autoDetectRenderer, Container, Graphics, ColorMatrixFilter, Text } from '../vendor/pixi.min.mjs';
+import { autoDetectRenderer, Assets, Container, FillPattern, Graphics, ColorMatrixFilter, Matrix, Text } from '../vendor/pixi.min.mjs';
 import { N } from './engine.js';
 import { sfx } from './fx.js';
 import { CLIP, GOO, GOO_BACK, GOO_FRONT, GOO_STREAKS, GOO_SPOT, GOO_SPOT_STREAK, gooLike, crumpled, folds, PICTURE_ART } from './art.js';
@@ -14,6 +14,10 @@ const renderer = await autoDetectRenderer({ canvas, preference: 'webgl', backgro
 const PUPIL = '#2b3140', FG = '#3a4150', SLOT = '#e7eaef', SLOT2 = '#eef0f4', GOLD = '#f6c445';
 // Diurex: the board's is clear bluish; the one on taped pipos and crates, yellow.
 const TAPE = { color: '#dbe8f5', alpha: 0.72 }, YTAPE = { color: '#f4dc8c', alpha: 0.72 };
+// Materials (baked by npm run icons, tiles at 2x): the board's and the tray's white paper has its fibers, clear tape its
+// frosted haze. Pipos are vinyl stickers: smooth, no texture.
+const pattern = tex => { const p = new FillPattern(tex, 'repeat'); p.setTransform(new Matrix().scale(0.5, 0.5)); return p; };
+const [PAPER, FROST] = (await Promise.all(['img/paper.png', 'img/tape.png'].map(u => Assets.load(u)))).map(pattern);
 // Glue (Mancha de pegamento, Jefe Pegamento): a pale yellow goo you can see through, and its drops a little deeper.
 const GLUE = GOO.color, GLUE_DROP = GOO.shade;
 // Entrega postal: the Pipo Cartero in a periwinkle of its own (no color of the five), his navy cap; the mailbox red.
@@ -263,7 +267,7 @@ class Pipo {
     if (cell.clip && cell.clip[0] + cell.clip[1] < 0) root.addChild(clipOn(u, cell.clip));
     // Taped: two strips crossed over it (one per line it still needs).
     this.tapes = Array.from({ length: cell.old ? Math.min(2, cell.old) : 0 }, (_, k) => {
-      const ct = new Container(), g = new Graphics().rect(-0.59 * u, -0.11 * u, 1.18 * u, 0.22 * u).fill(YTAPE);
+      const ct = new Container(), g = new Graphics().rect(-0.59 * u, -0.11 * u, 1.18 * u, 0.22 * u).fill(YTAPE).rect(-0.59 * u, -0.11 * u, 1.18 * u, 0.22 * u).fill(FROST);
       ct.addChild(g); ct.g = g; ct.position.set(u / 2, u / 2); ct.angle = k ? -32 : 32; root.addChild(ct);
       return ct;
     });
@@ -680,6 +684,7 @@ function maskTape(u, cell) {
   const shape = [...(cell.a ? zig(a, 1).reverse() : [[a, top + h], [a, top]]), ...(cell.b ? zig(b, -1) : [[b, top], [b, top + h]])].flat();
   g.poly(shape.map((v, i) => i % 2 ? v + 0.03 * u : v)).fill({ color: '#3a2a1a', alpha: 0.1 }).poly(shape).fill({ color: MASK, alpha: 0.92 });
   for (let x = a + d + 4; x < b - d - 1; x += 7) g.rect(x, top, 1, h).fill({ color: MASK_LINE, alpha: 0.85 });
+  g.poly(shape).fill(PAPER);
   ct.addChild(g);
   if (cell.strip === 'v') { ct.pivot.set(u / 2, u / 2); ct.position.set(u / 2, u / 2); ct.angle = 90; }
   return ct;
@@ -709,7 +714,7 @@ function rainbow(u) {
 const root = new Container();
 // willZone: Papel perforado's box that a hovering piece would tear off (preview), drawn gold.
 let willZone = null;
-const boardL = new Container(), boardBg = new Graphics(), slotsG = new Graphics(), snipG = new Graphics(), tapeG = new Graphics(), pipoL = new Container(), popL = new Container(), lightL = new Container();
+const boardL = new Container(), boardBg = new Graphics(), slotsG = new Graphics(), paperG = new Graphics(), snipG = new Graphics(), tapeG = new Graphics(), pipoL = new Container(), popL = new Container(), lightL = new Container();
 // lightL: an arrow's streak, over the pipos it takes as they go.
 // markG: a mark of the paper under a pipo, small in its bottom left corner, so it shows with the pipo on it.
 const markG = new Graphics();
@@ -722,7 +727,7 @@ let cloudAt = null; // Jefe Nube's cloud squares (setCloud)
 // aimL: what the board's turn will do next (a boss's aim, a magnet, an accordion), each its own drawing so it can
 // shrink away with its square when the level changes (aimK).
 const aimL = new Container(), aimK = new Float32Array(N * N).fill(1);
-boardL.addChild(boardBg, slotsG, foldL, plateL, pipoL, snipG, markG, aimL, cloudG, tapeG, popL, lightL);
+boardL.addChild(boardBg, slotsG, paperG, foldL, plateL, pipoL, snipG, markG, aimL, cloudG, tapeG, popL, lightL);
 // Pipos drawn in reading order: a sticker peeking from under one (down and right) always goes under its neighbors there.
 pipoL.sortableChildren = true;
 const trayL = new Container(), trayBg = new Graphics(), piecesL = new Container(), bridgeG = new Graphics();
@@ -764,12 +769,13 @@ const tile = (g, i, pad, k, r) => {
   return g.roundRect(sx(i % N) + c - s / 2, sx(Math.floor(i / N)) + c - s / 2, s, s, r * s);
 };
 function drawBoardBg() {
-  boardBg.clear();
+  boardBg.clear(); paperG.clear();
   // A shaped board has no white card: each slot brings its own white, and together they cut the shape.
-  if (sheet < 1) for (let i = 0; i < N * N; i++) if (grow[i] > 0) tile(boardBg, i, GAP + 5, grow[i], 0.3).fill('#ffffff');
+  if (sheet < 1) for (let i = 0; i < N * N; i++) if (grow[i] > 0) { tile(boardBg, i, GAP + 5, grow[i], 0.3).fill('#ffffff'); tile(paperG, i, GAP + 5, grow[i], 0.3).fill({ fill: PAPER, alpha: 1 - sheet }); }
   // The shade is only the strip that shows under the sheet (cut out under it): while the sheet fades away for a new
   // shape, a whole shade under it showed through and the board blinked dark.
   if (sheet > 0) boardBg.roundRect(0, 4, B.w, B.h, 20).fill({ color: SHADE, alpha: 0.7 * sheet }).roundRect(0, 0, B.w, B.h, 20).cut().roundRect(0, 0, B.w, B.h, 20).fill({ color: '#ffffff', alpha: sheet });
+  if (sheet > 0) paperG.roundRect(0, 0, B.w, B.h, 20).fill({ fill: PAPER, alpha: sheet });
   drawCorners();
   drawSlots(performance.now());
   drawPlate(); foldTags(); drawCloud(cloudAt);
@@ -781,7 +787,8 @@ function drawBoardBg() {
 function strip(g, cx, cy, L, H, a, k = 1) {
   const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), h = L / 2, v = H / 2, z = H / 4;
   const shape = [[-h, -v], [h, -v], [h - z, -v / 3], [h, v / 3], [h - z, v], [-h, v], [-h + z, v / 3], [-h, -v / 3]];
-  return g.poly(shape.flatMap(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c])).fill(k < 1 ? { ...TAPE, alpha: TAPE.alpha * k } : TAPE);
+  const at = shape.flatMap(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
+  return g.poly(at).fill(k < 1 ? { ...TAPE, alpha: TAPE.alpha * k } : TAPE).poly(at).fill({ fill: FROST, alpha: k });
 }
 function drawCorners() {
   tapeG.clear(); bridgeG.clear();
@@ -1843,6 +1850,7 @@ const gray = new ColorMatrixFilter(); gray.desaturate(); gray.alpha = 0.85;
 function drawTrayBg() {
   trayBg.clear().roundRect(0, 4, T.w, T.h, 18).fill({ color: SHADE, alpha: 0.7 }).roundRect(0, 0, T.w, T.h, 18).fill('#ffffff');
   for (const z of T.zones) for (let k = 0; k < 25; k++) trayBg.roundRect(z.x - T.x + (k % 5) * (PC + 2), z.y - T.y + Math.floor(k / 5) * (PC + 2), PC, PC, 0.22 * PC).fill(SLOT2);
+  trayBg.roundRect(0, 0, T.w, T.h, 18).fill(PAPER);
 }
 export function setTray(list, enter = false, dead = []) {
   tray = { pieces: list, dead };
