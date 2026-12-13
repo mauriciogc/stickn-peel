@@ -31,7 +31,9 @@ const THEMES = [
   { mo: '#5b8def', pal: { r: '#ef7088', o: '#f39a58', y: '#f4cb52', g: '#76c867', b: '#5bc1d6' } },
 ];
 // Screen colors from Mochi's color: the background is lighter than him, panels and modal bars a little deeper.
-const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0', books: '#9a8a74' };
+const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0', books: '#8a6a4c' };
+// The shelf's own background: the warm brown of a wooden bookcase's back (Mau, 12 dic 2026: not green).
+const SHELF_BG = '#c8ab8a';
 // Each boss paints the screen its own way (its paper is the dark tone of it): Grumo gum lilac, Urraca night blue, Cucú wood.
 const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a', pegamento: '#d9b04e', fan: '#7fa8d2', tinta: '#6c6a9c', sombra: '#7a7299', nube: '#8fa6cf' };
 // Every level has its own color, in turn.
@@ -179,7 +181,7 @@ function show(id, back = id === 'home') {
   if (id === 'home' && stale) location.reload();
   const to = $('#' + id), from = [...document.querySelectorAll('.screen')].find(s => s !== to && !s.classList.contains('hide'));
   for (const s of document.querySelectorAll('.screen.moving')) { s.getAnimations().forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); if (s !== to) s.classList.add('hide'); }
-  to.classList.remove('hide');
+  to.classList.remove('hide'); unkeep(to);
   if (id === 'game') fit();
   if (!from) return;
   // The screen being left keeps the colors it had.
@@ -198,6 +200,22 @@ function show(id, back = id === 'home') {
   };
 }
 
+// The count home's notebook last showed, and the one to bump up from (see homeUI and homeIntro).
+let homeCount = null, bump = null;
+// Home's notebook slammed down from the front onto the bottom of the screen at t: a thump and a little dust.
+function bookletSlam(t) {
+  const bl = $('#booklet');
+  if (calm()) return bl.animate({ opacity: [0, 1] }, { duration: 260, delay: t, easing: 'ease', fill: 'both' });
+  setTimeout(() => {
+    if ($('#home').classList.contains('hide')) return;
+    sfx.slam(); haptic.place();
+    const r = bl.getBoundingClientRect();
+    // Grey dust, bigger, from both sides and the middle of where it lands (white dust did not show on home's light grey).
+    for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) puff({ getBoundingClientRect: () => ({ left: x - 22, top: Math.min(r.bottom, innerHeight) - 40, width: 44, height: 40 }) }, false, { color: '#d2d7e0', big: 1.4 });
+  }, t + 320);
+  return bl.animate([{ transform: 'translateY(-30vh) scale(2.3) rotate(-10deg)', opacity: 0 }, { transform: 'scale(0.96)', opacity: 1, offset: 0.72 }, { transform: 'none', opacity: 1 }],
+    { duration: 440, delay: t, easing: 'cubic-bezier(0.55, 0, 0.8, 0.4)', fill: 'both' });
+}
 // Home: the logo with Mochi peeking behind it; tapping him makes him hop.
 // Every time home shows it builds itself, short and quick: two strips of tape, the sign stuck on from the front, Mochi
 // rising from behind it and waving while the buttons grow in from behind. Home never just appears.
@@ -214,20 +232,41 @@ function homeIntro(delay = 0) {
       ...items.map((el, k) => at(el, { transform: ['scale(0.4)', 'none'], opacity: [0, 1] }, 380, 720 + k * 50, 'cubic-bezier(0.34, 1.56, 0.64, 1)')),
     ];
   // The notebook comes last, slammed down from the front onto the bottom of the screen: a thump and a little dust.
-  const bl = $('#booklet');
+  const bl = $('#booklet'), slamAt = 760 + items.length * 50;
   if (!bl.classList.contains('hide')) {
-    const t = 760 + items.length * 50;
-    if (calm()) anims.push(at(bl, { opacity: [0, 1] }, 260, t, 'ease'));
-    else {
-      anims.push(at(bl, [{ transform: 'translateY(-30vh) scale(2.3) rotate(-10deg)', opacity: 0 }, { transform: 'scale(0.96)', opacity: 1, offset: 0.72 }, { transform: 'none', opacity: 1 }], 440, t, 'cubic-bezier(0.55, 0, 0.8, 0.4)'));
-      setTimeout(() => {
-        if ($('#home').classList.contains('hide')) return;
-        sfx.slam(); haptic.place();
-        const r = bl.getBoundingClientRect();
-        for (const x of [r.left + 8, r.right - 8]) puff({ getBoundingClientRect: () => ({ left: x - 22, top: Math.min(r.bottom, innerHeight) - 46, width: 44, height: 40 }) }, false);
-      }, delay + t + 320);
+    const t = slamAt;
+    anims.push(bookletSlam(delay + t));
+    // A level more won since home last showed: the old count, then it goes up once the notebook has landed.
+    const sm = $('#front .lbl small'), now = sm?.textContent;
+    if (bump != null && sm) {
+      sm.textContent = now.replace(/^\d+/, bump); bump = null;
+      setTimeout(() => { sm.textContent = now; if (!calm()) { animOnce(sm, 'up', 560); sfx.pick(); } }, delay + t + 520);
     }
   }
+  // Today's challenge done: its sticker slaps onto the button with a splat, well after the notebook's thump (its own
+  // hit lands about half a second later, never on top of it).
+  const ok = $('#daily-ok');
+  if (!ok.classList.contains('hide') && !$('#home .modes').classList.contains('hide')) {
+    const t = delay + slamAt + 600;
+    if (calm()) anims.push(at(ok, { opacity: [0, 1] }, 200, t - delay, 'ease'));
+    else {
+      anims.push(at(ok, [{ transform: 'scale(2.4) rotate(-25deg)', opacity: 0 }, { transform: 'scale(0.88)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], 380, t - delay, 'cubic-bezier(0.55, 0, 0.8, 0.4)'));
+      setTimeout(() => {
+        if ($('#home').classList.contains('hide')) return;
+        sfx.snap(); haptic.snap();
+        const sp = document.createElement('span'); sp.className = 'splat';
+        sp.style.cssText = `left:${ok.offsetLeft + ok.offsetWidth / 2}px;top:${ok.offsetTop + ok.offsetHeight / 2 - 2}px`;
+        sp.innerHTML = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<i style="--a:${a}deg"></i>`).join('');
+        ok.after(sp); setTimeout(() => sp.remove(), 500);
+      }, t + 300);
+    }
+  }
+  // Mochi pops up from behind the sign with a little confetti of the game's colors (Mau, 12 dic 2026).
+  if (!calm()) setTimeout(() => {
+    const m = svg.querySelector('.rise'); if (!m || $('#home').classList.contains('hide')) return;
+    const r = m.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.3, u = Math.min(r.width, 90) * 0.95;
+    'rybgo'.split('').forEach((c, k) => bits({ left: x - u / 2 + (k - 2) * u * 0.18, top: y - u / 2, width: u, height: u }, BASE[c], 6, { size: 12, ms: [800, 1150] }));
+  }, delay + 960);
   // The record counts up from zero as its tile grows in.
   if (best && !calm()) { $('#home-best').textContent = 0; countUp($('#home-best'), best, delay + 820, short); }
   // Hidden until now so nothing flashes on load; the animations hold everything hidden until its turn.
@@ -253,14 +292,17 @@ function homeUI() {
   $('#next-label').textContent = devOn ? `Nivel ${devAt()}` : halfway ? `Nivel ${levelNumber(halfway.book, halfway.level)}` : next ? `Nivel ${next.n}` : 'Infinito';
   $('#next b').textContent = halfway ? 'Seguir' : 'Jugar';
   $('#play b').textContent = localStorage.getItem(SAVE) ? 'Seguir' : 'Infinito';
-  $('#daily-ic').innerHTML = iconSvg('cal', 42);
+  $('#daily-ic').innerHTML = iconSvg('cal', 36);
   $('#daily-ok').classList.toggle('hide', !dailyDone.includes(dayKey()));
   for (const el of [$('#home .modes'), $('#gear')]) el.classList.toggle('hide', fresh());
-  // The notebook being played, little, stuck in a corner: a tap opens its sheet (Mau, D4 of dev/cuadernos.html).
-  const b = nowBook(), bk = BOOKS[b], booklet = $('#booklet');
-  booklet.classList.toggle('hide', fresh());
-  booklet.innerHTML = coverHtml(bk, bookLevels(bk).at(-1), bookInfo(b));
-  booklet.setAttribute('aria-label', `Cuaderno ${bk.name}`);
+  // The notebook being played, at the bottom: a tap opens its sheet (Mau, D4 of dev/cuadernos.html).
+  const b = nowBook(), bk = BOOKS[b], info = bookInfo(b), front = $('#front');
+  $('#booklet').classList.toggle('hide', fresh());
+  front.innerHTML = coverHtml(bk, bookLevels(bk).at(-1), info);
+  front.setAttribute('aria-label', `Cuaderno ${bk.name}`);
+  // A level more won in it since home last showed: home's intro shows the old count and bumps it up.
+  bump = homeCount?.b === b && info.done > homeCount.done ? homeCount.done : null;
+  homeCount = { b, done: info.done };
   devBar();
 }
 // (Whatever card was up goes too: leaving test mode from the Lab in the middle of a boss's card left it open.)
@@ -293,37 +335,78 @@ $('#next').onclick = () => {
   // Test mode: one level after another in its own run, saving nothing of the real one.
   if (devOn) { const at = DEV_LEVELS[devAt()]; return startLevel(at.b, at.i, true); }
   if (fresh()) return startTutorial();
-  const halfway = load(LEVEL_SAVE, null);
-  if (halfway) return resumeLevel(halfway);
-  const n = nextLevel(); n ? startLevel(n.b, n.i) : newGame();
+  playOn().go();
 };
-$('#daily-btn').onclick = () => { tap(); showDaily(); };
+// Where «Jugar» goes now (also the tutorial's last button): the test run's level, the level left halfway,
+// the next level to win, or endless when every one is won.
+function playOn() {
+  if (devOn) { const n = devAt(), at = DEV_LEVELS[n]; return { text: `Jugar nivel ${n}`, go: () => startLevel(at.b, at.i, true) }; }
+  const halfway = load(LEVEL_SAVE, null);
+  if (halfway) return { text: `Jugar nivel ${levelNumber(halfway.book, halfway.level)}`, go: () => resumeLevel(halfway) };
+  const n = nextLevel();
+  return n ? { text: `Jugar nivel ${n.n}`, go: () => startLevel(n.b, n.i) } : { text: 'Jugar Infinito', go: newGame };
+}
+// Home's way to the daily challenge, as to the shelf: home's things go, then the week builds.
+$('#daily-btn').onclick = async () => {
+  if (booking) return;
+  tap(); booking = true;
+  if (!calm()) {
+    for (const el of document.querySelectorAll('#logo, #home .menu, #booklet')) anim(el, { opacity: [1, 0], transform: ['none', 'scale(0.97)'] }, 200, 0, 'ease', 'forwards');
+    gearOut(); await wait(240);
+  }
+  showDaily(true); booking = false;
+};
 $('#gear').onclick = () => { tap(); showSettings(); };
+// Home's way to the shelf (half of the last row, beside Reto del día): home's things go and the shelf builds.
+$('#shelf-btn').onclick = async () => {
+  if (booking) return;
+  tap(); booking = true;
+  if (!calm()) {
+    for (const el of document.querySelectorAll('#logo, #home .menu, #booklet')) anim(el, { opacity: [1, 0], transform: ['none', 'scale(0.97)'] }, 200, 0, 'ease', 'forwards');
+    gearOut(); await wait(240);
+  }
+  showShelf(true); booking = false;
+};
 $('#to-home').onclick = () => {
   if (busy) return;
   tap(); save();
-  G?.src === 'book' ? backToBook() : goHome();
+  goHome();
 };
-// Opened from its notebook, a second way out: straight to the shelf.
-$('#to-shelf').onclick = () => {
+// A notebook's level, however it was opened: the first button always goes home, the second to its notebook (Mau, 12 dic 2026).
+$('#to-book').onclick = () => {
   if (busy) return;
   tap(); save();
-  const b = G.book;
-  leaveGame(); showShelf(true, b, true);
+  backToBook();
 };
 // Restart asks first: a stray tap must not throw away a level in progress.
 $('#restart').onclick = () => {
   if (busy || drag) return;
   tap();
-  modal({ title: '¿Empezar otra vez?', close: true, icon: mascotSvg('worried', 96, MO, wear()), body: '<p>Se borra lo que llevas en este nivel.</p>',
-    buttons: [{ text: 'Seguir', cls: 'grey', fn: () => {} }, { text: 'Otra vez', cls: 'red', fn: fromScratch, swap: 'same' }] });
+  modal({ title: '¿Empezar de nuevo?', close: true, icon: mascotSvg('worried', 96, MO, wear()), body: '<p>Perderás el avance de este intento.</p>',
+    buttons: [{ text: 'Seguir jugando', cls: 'grey', fn: () => {} }, { text: 'Reintentar', cls: 'red', fn: fromScratch, swap: 'same' }] });
 };
-$('#daily-back').onclick = () => { tap(); goHome(); };
-$('#booklet').onclick = () => { if (booking) return; tap(); openBook(nowBook(), $('#booklet .nb')); };
+// Back home from the daily challenge, as from the shelf: its things go, then home comes back.
+$('#daily-back').onclick = async () => {
+  if (booking) return;
+  tap(); booking = true;
+  if (!calm()) {
+    barOut($('#daily'), true); titleRun(false, 0, $('#daily-title'));
+    [...document.querySelectorAll('#week .day, #today')].forEach((el, i) => anim(el, { transform: ['none', 'translateY(18px)'], opacity: [1, 0] }, 200, i * 16, EASE_IN, 'forwards'));
+    keepColors($('#daily .bk-bar'), $('#daily-title'));
+    paint(SCREENS.home, HOME_BG);
+    await wait(620); // the tape is all off before home comes
+  }
+  homeBack();
+  if (!calm()) { for (const el of document.querySelectorAll('#logo, #home .menu, #booklet')) anim(el, { opacity: [0, 1], transform: ['scale(0.97)', 'none'] }, 260, 0, 'ease', 'backwards'); gearIn(80); }
+  booking = false;
+};
+$('#front').onclick = () => { if (booking) return; tap(); openBook(nowBook(), $('#front .nb')); };
 $('#book-home').onclick = () => { tap(); closeBook('home'); };
 $('#book-shelf').onclick = () => { tap(); closeBook('shelf'); };
 $('#books-home').onclick = () => { tap(); leaveShelf(); };
 const isLevel = () => G?.mode === 'level';
+// Helps belong to the notebooks: not in the daily challenge nor in endless (Mau, 12 dic 2026).
+const withHelps = () => isLevel() && G.src === 'book';
 
 // ---------- Size ----------
 // A phone on its side plays in two columns (the same condition is in game.css).
@@ -593,7 +676,7 @@ async function place(i, p, gx, gy) {
   // Jefe Nube: a line or an arrow through his cloud blows it away.
   if (res.dissipated.length) { stage.setCloud(null, true); const [x, y] = res.dissipated[0], r = slotRect(x, y); sticker(r.left + r.width / 2, r.top, '¡Despejado!', { tone: 'cool' }); haptic.combo(2); await wait(500); }
   // Prisa con premio peeled in time: «+2 piezas» from where it was, into the bag.
-  if (level && res.prizes.length) { const [x, y] = res.prizes[0], r = slotRect(x, y); sticker(r.left + r.width / 2, r.top, `+${res.prizes.length * P.rush.prize} piezas`, { tone: 'gold' }); haptic.combo(2); bagUI(); }
+  if (level && res.prizes.length) { const [x, y] = res.prizes[0], r = slotRect(x, y); sticker(r.left + r.width / 2, r.top, (n => n === 1 ? '+1 pieza' : `+${n} piezas`)(res.prizes.length * P.rush.prize), { tone: 'gold' }); haptic.combo(2); bagUI(); }
   // Descubrir la lámina: the last square shown, the picture shines.
   if (res.revealed.length && G.goals?.some(g => g.kind === 'plate' && g.have >= g.need)) await plateUI();
   // Calcar: the figure is covered.
@@ -914,7 +997,7 @@ function hudSetup(stay) {
     if (!calm()) M.firstChild.animate([{ transform: 'translateY(70px)' }, { transform: 'none' }], { duration: 520, delay: 160, easing: EASE_OUT, fill: 'backwards' });
   } else if (G.boss) {
     // What the turn count is for: Grumo spits blobs, Urraca steals a pipo, Cucú brings tape in from below.
-    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'], borron: ['<i class="gi sq" style="--c:#f29bb0"></i>', 'Turnos para que borre'], matasellos: ['<i class="gi clean seal"></i>', 'Turnos para que estampe'], pegamento: [`<i class="gi clean glue">${glueSvg()}</i>`, 'Turnos para que embarre'], fan: [`<i class="gi art">${windSvg()}</i>`, 'Turnos para que sople'], tinta: ['<i class="gi sq" style="--c:#4a4870"></i>', 'Turnos para que manche'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
+    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'], borron: ['<i class="gi sq" style="--c:#f29bb0"></i>', 'Turnos para que borre'], matasellos: ['<i class="gi clean seal"></i>', 'Turnos para que estampe'], pegamento: [`<i class="gi clean glue">${glueSvg()}</i>`, 'Turnos para que embarre pegamento'], fan: [`<i class="gi art">${windSvg()}</i>`, 'Turnos para que sople'], tinta: ['<i class="gi sq" style="--c:#4a4870"></i>', 'Turnos para que manche'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
     // Its adhesive grip: three strips of paper stuck side by side (one per mood) that come unstuck from the right.
     L.innerHTML = `<div class="stat boss"><span class="adh" aria-label="Resistencia adhesiva">${'<i class="strip"><i class="lift"></i><i class="paper"></i></i>'.repeat(3)}<b id="adh-n"></b></span><span class="spit" aria-label="${what}">${icon}<b id="turn"></b></span></div>`;
     // (Hidden until it comes in, when the level starts: bossEnter.)
@@ -1058,18 +1141,16 @@ function begin() {
   $('#skip').classList.toggle('hide', G.mode !== 'tutorial');
   $('#restart').classList.toggle('hide', !isLevel());
   $('#dev-tag').classList.toggle('hide', !G.dev); $('#game').classList.toggle('dev', !!G.dev);
-  // A notebook's level, however it was opened: its ways out go back to its notebook or to the shelf.
-  const toBook = G.src === 'book';
-  $('#to-shelf').classList.toggle('hide', !toBook);
+  // A notebook's level, however it was opened: home first, then its notebook.
+  $('#to-book').classList.toggle('hide', G.src !== 'book');
   // The bar's buttons are scraps of its notebook's paper (plain white out of the notebooks).
   scraps($('#game'), G.src === 'book' ? BOOKS[G.book].id : null);
-  $('#to-home').innerHTML = iconSvg(toBook ? 'book' : 'home', 26); $('#to-home').setAttribute('aria-label', toBook ? 'Volver al cuaderno' : 'Inicio');
   devBar();
   const help = $('#help'), g = G;
   help.classList.toggle('hide', !isLevel() || !mechanics(G.def).length);
   applyTheme(isLevel() ? 0 : G.theme || 0);
   // The helps bar is there in a level once there is a help (each one comes in with a puff).
-  G.helpsOn = isLevel() && held().length > 0; helpsUI();
+  G.helpsOn = withHelps() && held().length > 0; helpsUI();
   board.querySelectorAll('.tab').forEach(e => e.remove());
   const stay = !$('#game').classList.contains('hide');
   show('game'); whereUI(stay); hudSetup(stay); drawBoard(true, stay);
@@ -1110,8 +1191,8 @@ async function gameOver() {
     // A record shows by how much the old one fell (not the same number twice); otherwise the record and how far it was.
     body: `<div class="big" id="over-score" style="--n:${fmt(G.score).length}">0</div>`
       + (isRecord ? (G.bestAtStart > 0 ? `<span class="new gain" id="over-gain">+${fmt(G.score - G.bestAtStart)}</span>` : '')
-        : `<p>Récord: ${fmt(best)}<br>${best > G.score ? `Te faltaron ${fmt(best - G.score)}` : '¡Empataste tu récord!'}</p>`),
-    buttons: [HOME, { text: 'Otra vez', cls: 'yellow', fn: newGame, swap: 'same' }],
+        : `<p>Récord: ${fmt(best)}<br>${best > G.score ? (best - G.score === 1 ? 'Te faltó un punto.' : `Te faltaron ${fmt(best - G.score)} puntos.`) : '¡Igualaste tu récord!'}</p>`),
+    buttons: [HOME, { text: 'Volver a jugar', cls: 'yellow', fn: newGame, swap: 'same' }],
   });
   // The score counts up.
   const el = $('#over-score'), t0 = performance.now(); let last = -1;
@@ -1176,8 +1257,8 @@ const PAL_ORDER = ['r', 'o', 'y', 'g', 'b'];
 // Pedidos: each order as a little 3×3 board, like the lines goals: a row or a column of its color, two or three rows,
 // a cross, a gold row (any one color), a chain (pink gum and an arrow) or a full board with how many pipos.
 const FEM = { r: 'roja', o: 'naranja', y: 'amarilla', g: 'verde', b: 'azul' };
-const ORDER_TEXT = { row: o => `Una fila ${FEM[o.c]}`, col: o => `Una columna ${FEM[o.c]}`, double: () => 'Dos líneas de golpe', triple: () => 'Tres líneas de golpe',
-  cross: () => 'Una fila y una columna de golpe', pure: () => 'Una línea de un color', chain: () => 'Dos habilidades seguidas', mass: o => `${o.n} pipos de golpe` };
+const ORDER_TEXT = { row: o => `Una fila ${FEM[o.c]}`, col: o => `Una columna ${FEM[o.c]}`, double: () => 'Dos líneas de un jalón', triple: () => 'Tres líneas de un jalón',
+  cross: () => 'Una fila y una columna de un jalón', pure: () => 'Una línea de un solo color', chain: () => 'Dos habilidades seguidas', mass: o => `${o.n} pipos de un jalón` };
 function orderIcon(o) {
   const i = document.createElement('span'); i.className = 'gi lines order'; i.title = ORDER_TEXT[o.o](o);
   const on = { row: (x, y) => y === 1, col: x => x === 1, double: (x, y) => y !== 1, triple: () => true, cross: (x, y) => x === 1 || y === 1,
@@ -1340,7 +1421,7 @@ function tapeRun(el, on, { delay = 0, duration = 480, curl, host = $('#game') } 
   const a = go(el.animate([{ clipPath: cut(from) }, { clipPath: cut(to) }], { ...timing, fill: on ? 'backwards' : 'forwards' }));
   if (curl) {
     const r = el.getBoundingClientRect(), o = host.getBoundingClientRect(), c = document.createElement('i');
-    c.className = 'tcurl'; c.style.opacity = 0;
+    c.className = 'tcurl'; c.style.opacity = 0; c.style.setProperty('--rib', getComputedStyle(el).getPropertyValue('--rib'));
     Object.assign(c.style, { left: r.left - o.left + 'px', top: r.top - o.top - 2 + 'px', height: r.height + 4 + 'px' });
     host.append(c);
     const x = p => `translateX(${r.width * p / 100 - (on ? 8 : 4)}px)`;
@@ -1518,7 +1599,7 @@ async function bossBlow(moves) {
 async function bossShade(cells) {
   bossUI('acts');
   await wait(300);
-  if (cells.aiming) { const r = board.getBoundingClientRect(); sticker(r.left + r.width / 2, r.top + r.height * 0.3, '¡Copio tu siguiente pieza!', { tone: 'cool', hold: 1300 }); haptic.snap(); await wait(400); }
+  if (cells.aiming) { const r = board.getBoundingClientRect(); sticker(r.left + r.width / 2, r.top + r.height * 0.3, '¡Voy a copiar tu siguiente pieza!', { tone: 'cool', hold: 1300 }); haptic.snap(); await wait(400); }
   else { cells.forEach(([x, y], k) => setTimeout(() => drawCell(x, y, { move: 'in' }), k * 110)); if (cells.length) { sfx.snap(); haptic.place(); } await wait(cells.length * 110 + 380); }
   bossUI();
 }
@@ -1644,7 +1725,7 @@ const again = () => G.proposal ? labApi.play(G.def) : G.src === 'book' ? startLe
 async function winLevel() {
   over = true; G.won = true; keepHelps(); if (G.src === 'book' && !G.dev) localStorage.removeItem(LEVEL_SAVE); trail('ganó ' + $('#title').textContent);
   const stars = starsFor(G, G.def), where = $('#title').textContent;
-  let title = G.boss ? '¡Jefe vencido!' : '¡Nivel listo!', go = null;
+  let title = G.boss ? '¡Jefe vencido!' : '¡Nivel superado!', go = null;
   if (G.dev) {
     // Test mode: nothing is saved; «Siguiente» goes to the next level in the list.
     const n = levelNumber(G.book, G.level), at = DEV_LEVELS[n + 1];
@@ -1657,20 +1738,21 @@ async function winLevel() {
     if (next) go = () => startLevel(next.b, next.i);
   } else {
     if (!dailyDone.includes(G.day)) { dailyDone.push(G.day); store('pipo-daily', dailyDone); }
-    title = '¡Reto listo!';
+    title = '¡Reto ganado!';
   }
   if (G.boss) await bossBeaten();
   sfx.record(); haptic.record();
   await wait(450);
   victory(board, title);
   await wait(2100);
-  const left = G.movesLeft, box = G.src === 'daily' ? '<p>Mañana hay otra figura</p>'
+  const left = G.movesLeft, box = G.src === 'daily' ? '<p>Mañana hay otra figura.</p>'
     : `<div class="score-box"><small>Te ${left === 1 ? 'sobró' : 'sobraron'}</small><b id="win-left">0</b><span>${left === 1 ? 'pieza' : 'piezas'}</span></div>`;
   modal({
     title: where, cls: 'win flip', medals: stars,
     body: `<div class="headline">${title}</div>${box}`,
-    buttons: [HOME, { icon: 'restart', cls: 'yellow', label: 'Otra vez', fn: again, swap: 'same' },
-      go ? { icon: 'play', cls: 'green', label: 'Siguiente', fn: go, swap: true } : { icon: 'home', cls: 'green', label: 'Listo', fn: goHome }],
+    buttons: [HOME, { icon: 'restart', cls: 'yellow', label: 'Volver a jugar', fn: again, swap: 'same' },
+      // The daily challenge's last button goes back to its week, where today now shows won (home is the first one).
+      go ? { icon: 'play', cls: 'green', label: 'Siguiente', fn: go, swap: true } : G.src === 'daily' ? { icon: 'cal', cls: 'green', label: 'Ver la semana', fn: () => { leaveGame(); showDaily(); } } : { icon: 'home', cls: 'green', label: 'Listo', fn: goHome }],
   });
   countUp($('#win-left'), left, 1500);
 }
@@ -1682,27 +1764,26 @@ function countUp(el, to, delay = 0, f = String) {
     requestAnimationFrame(step);
   }, delay);
 }
-// What was missing, in numbers: «¡Te faltaron 2 rojos!».
+// What was missing, in numbers: «Te faltaron 2 pipos rojos.» (paragraphs of the lose modal).
 const NAMES = { r: ['rojo', 'rojos'], o: ['naranja', 'naranjas'], y: ['amarillo', 'amarillos'], g: ['verde', 'verdes'], b: ['azul', 'azules'] };
+// Goals counted in things: [one, many, feminine].
+const THINGS = { peel: ['capa', 'capas', 1], old: ['pipo con diurex', 'pipos con diurex'], rescue: ['caja', 'cajas', 1], star: ['estrella', 'estrellas', 1],
+  tape: ['pipo de diurex', 'pipos de diurex'], big: ['grandote', 'grandotes'], mom: ['mamá', 'mamás', 1], clip: ['broche', 'broches'],
+  clean: ['marca', 'marcas', 1], pure: ['línea pura', 'líneas puras', 1], mail: ['carta', 'cartas', 1], lines: ['línea', 'líneas', 1] };
 function missing() {
-  const g = G.goals.find(g => g.have < g.need); if (!g) return 'Te faltó poquito';
-  const n = g.need - g.have, one = n === 1;
-  if (g.kind === 'boss') return `A ${G.def.name} le quedaba ${n} de resistencia`;
-  if (g.kind === 'combo') return `¡Te faltó llegar al combo ×${g.need}!`;
-  if (g.kind === 'trace') return '¡Te faltó calcar la figura!';
-  if (g.kind === 'set') return `¡Te ${one ? 'faltó 1 colección' : `faltaron ${n} colecciones`}!`;
-  if (g.kind === 'plate') return `¡Te ${one ? 'faltó 1 pedacito' : `faltaron ${n} pedacitos`} de la lámina!`;
-  if (g.kind === 'mirror') return `¡Te ${one ? 'faltó 1 copia' : `faltaron ${n} copias`} del espejo!`;
-  if (g.kind === 'orders') return `¡Te ${one ? 'faltó 1 pedido' : `faltaron ${n} pedidos`}! El de ahora: ${ORDER_TEXT[g.list[g.have].o](g.list[g.have]).toLowerCase()}`;
-  if (g.kind === 'tidy') return `¡Te faltó dejar ${g.max === 1 ? 'solo 1 casilla ocupada' : `${g.max} casillas ocupadas o menos`}!`;
-  const what = g.kind === 'color' || g.kind === 'tab' ? NAMES[g.c][one ? 0 : 1] + (g.kind === 'tab' ? ' en la etiqueta' : '')
-    : g.kind === 'peel' ? (one ? 'capa' : 'capas')
-    : g.kind === 'old' ? (one ? 'pipo con diurex' : 'pipos con diurex') : g.kind === 'rescue' ? (one ? 'caja' : 'cajas')
-    : g.kind === 'star' ? (one ? 'estrella' : 'estrellas') : g.kind === 'tape' ? (one ? 'pipo de diurex' : 'pipos de diurex')
-    : g.kind === 'big' ? (one ? 'grandote' : 'grandotes') : g.kind === 'mom' ? (one ? 'mamá' : 'mamás')
-    : g.kind === 'clip' ? (one ? 'broche' : 'broches') : g.kind === 'clean' ? (one ? 'marca' : 'marcas')
-    : g.kind === 'pure' ? (one ? 'línea pura' : 'líneas puras') : g.kind === 'mail' ? (one ? 'carta' : 'cartas') : (one ? 'línea' : 'líneas');
-  return `¡Te ${one ? 'faltó' : 'faltaron'} ${n} ${what}!`;
+  const g = G.goals.find(g => g.have < g.need); if (!g) return '<p>Casi lo logras.</p>';
+  const n = g.need - g.have, one = n === 1, p = t => `<p>${t}</p>`, lack = (a, b, fem) => p(one ? `Te faltó ${fem ? 'una' : 'un'} ${a}.` : `Te faltaron ${n} ${b}.`);
+  if (g.kind === 'boss') return p(one ? `A ${G.def.name} le quedaba un punto de resistencia.` : `A ${G.def.name} le quedaban ${n} puntos de resistencia.`);
+  if (g.kind === 'combo') return p(`Te faltó llegar a un combo ×${g.need}.`);
+  if (g.kind === 'trace') return p('Te faltó cubrir la figura.');
+  if (g.kind === 'set') return lack('colección', 'colecciones', 1);
+  if (g.kind === 'plate') return lack('pedacito de la lámina', 'pedacitos de la lámina');
+  if (g.kind === 'mirror') return lack('copia del Espejo', 'copias del Espejo', 1);
+  if (g.kind === 'orders') return lack('pedido', 'pedidos') + p(`Pedido actual: ${ORDER_TEXT[g.list[g.have].o](g.list[g.have]).toLowerCase()}`);
+  if (g.kind === 'tidy') return p(g.max === 1 ? 'Tenías que dejar una sola casilla ocupada.' : `Tenías que dejar ${g.max} casillas ocupadas o menos.`);
+  if (g.kind === 'color' || g.kind === 'tab') { const at = g.kind === 'tab' ? ' en la etiqueta' : ''; return lack(`pipo ${NAMES[g.c][0]}${at}`, `pipos ${NAMES[g.c][1]}${at}`); }
+  const [a, b, fem] = THINGS[g.kind] || THINGS.lines;
+  return p(one ? `Te faltó ${fem ? 'una' : 'un'} ${a}.` : `Te faltaron ${n} ${b}.`);
 }
 async function loseLevel(why) {
   over = true; trail('perdió ' + $('#title').textContent);
@@ -1711,7 +1792,7 @@ async function loseLevel(why) {
   scare();
   const lost = forfeit();
   await wait(1000);
-  modal({ title: why, icon: mascotSvg('worried', 96, MO, wear()), body: `<p>${missing()}</p>` + (lost ? '<p class="small">Las ayudas que ganaste en este nivel se fueron.</p>' : ''), buttons: [HOME, { text: 'Otra vez', cls: 'yellow', fn: again, swap: 'same' }] });
+  modal({ title: why, icon: mascotSvg('worried', 96, MO, wear()), body: missing() + (lost ? '<p class="small">Las ayudas de este intento no se guardaron.</p>' : ''), buttons: [HOME, { text: 'Reintentar', cls: 'yellow', fn: again, swap: 'same' }] });
 }
 // Modal: a title bar in this screen's deeper tone (with a close cross only when it can be closed), then an icon or medals, the text and the buttons.
 // A button: { text } or { icon, label } (never both), plus { cls, fn, swap? }. An icon makes it a square button. swap: the screen changes with the level-change animation.
@@ -1913,7 +1994,7 @@ function refund(k) {
   restart(slot, 'gulp');
   if (fresh && !calm()) puff(slot);
 }
-const canHelp = () => isLevel() && !over && !busy && !drag && !swapping && $('#overlay').classList.contains('hide');
+const canHelp = () => withHelps() && !over && !busy && !drag && !swapping && $('#overlay').classList.contains('hide');
 // The rainbow is dragged out of the bar like a piece; the other two work with a tap.
 $('#hslots').addEventListener('pointerdown', e => {
   const b = e.target.closest('.hslot');
@@ -1973,7 +2054,7 @@ async function useUndo(b) {
 // Only the helps that would really make a piece fit: each one's coin jumps; one says what to do, more than one
 // just say to use one.
 const RESCUERS = ['rotate', 'scissors', 'eraser', 'peeler', 'rainbow', 'repaper'];
-const STUCK = { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!', peeler: '¡Despega algo!', rainbow: '¡Pon el Arcoíris!', repaper: '¡Cambia tus piezas!' };
+const STUCK = { rotate: '¡Gira una pieza!', scissors: '¡Corta una pieza!', eraser: '¡Borra un pipo!', peeler: '¡Quita una protección!', rainbow: '¡Pon el Arcoíris!', repaper: '¡Cambia tus piezas!' };
 function stuckHint() {
   if (!isOver(G.grid, G.tray)) return;
   const ks = rescues(G.grid, G.tray, RESCUERS.filter(h => bag()[h] > 0));
@@ -1990,7 +2071,7 @@ async function useErase(x, y) {
   if (busy || over) return;
   if (!erasable(G.grid[y][x])) {
     sfx.no(); haptic.no(); stage.move(x, y, 'hop');
-    if (G.grid[y][x]) { const r = slotRect(x, y); sticker(r.left + r.width / 2, r.top - 8, 'Ese no se borra', { tone: 'plain', hold: 900 }); }
+    if (G.grid[y][x]) { const r = slotRect(x, y); sticker(r.left + r.width / 2, r.top - 8, 'Ese pipo no se puede borrar.', { tone: 'plain', hold: 900 }); }
     return;
   }
   busy = true; lab.before?.();
@@ -2028,7 +2109,7 @@ const refuse = (x, y, say) => {
 // Despegador: what is tapped loses one protection, the way a line takes it, and what is left free stays.
 async function usePeel(x, y) {
   if (busy || over) return;
-  if (!peelable(G.grid[y][x])) return refuse(x, y, G.grid[y][x]?.blob ? 'Ese no se despega' : 'No tiene protección');
+  if (!peelable(G.grid[y][x])) return refuse(x, y, G.grid[y][x]?.blob ? 'Eso no se puede despegar.' : 'No tiene protección.');
   busy = true; lab.before?.();
   G.last = { kind: 'peeler', snap: snapshot(G), gained: [] };
   spend('peeler'); toolOff(false);
@@ -2052,7 +2133,7 @@ function brushPick(x, y) {
   document.querySelectorAll('.brushpick').forEach(e => e.remove());
   if (busy || over) return;
   const cell = G.grid[y][x];
-  if (!paintable(cell)) return refuse(x, y, cell?.baby ? 'Pinta a su mamá' : 'Ese no se pinta');
+  if (!paintable(cell)) return refuse(x, y, cell?.baby ? 'Pinta a su mamá y los bebés cambian con ella.' : 'Ese pipo no se puede pintar.');
   tap(); stage.move(x, y, 'hop');
   const r = inGame(slotRect(x, y)), el = document.createElement('div');
   el.className = 'brushpick';
@@ -2063,7 +2144,7 @@ function brushPick(x, y) {
   el.style.left = Math.max(6, Math.min(gw - w - 6, r.x + r.w / 2 - w / 2)) + 'px';
   el.style.top = r.y - el.offsetHeight - 8 + 'px';
   el.onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) usePaint(x, y, c); };
-  toolCue('Elige su color');
+  toolCue('Elige un color.');
 }
 async function usePaint(x, y, c) {
   document.querySelectorAll('.brushpick').forEach(e => e.remove());
@@ -2213,8 +2294,8 @@ function toolOn(b, kind) {
 // The pill's words follow what is next: pick a piece; once it is turned or cut, take it to the board.
 function toolCue(say) {
   const b = $('.toolcue:not(.out) b'); if (!b || !tool) return;
-  const t = say || { eraser: 'Toca un pipo para borrarlo', peeler: 'Toca algo protegido', brush: 'Toca un pipo para pintarlo' }[tool.kind] || (tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero' : 'Toca una pieza para girarla')
-    : (tool.k ? 'Arrastra una mitad al tablero' : 'Toca donde quieras cortar'));
+  const t = say || { eraser: 'Toca el pipo que quieras borrar.', peeler: 'Toca algo que tenga protección.', brush: 'Toca el pipo que quieras pintar.' }[tool.kind] || (tool.kind === 'rotate' ? (tool.k ? 'Arrástrala al tablero.' : 'Toca la pieza que quieras girar.')
+    : (tool.k ? 'Arrastra una mitad al tablero.' : 'Toca la pieza justo donde quieras cortarla.'));
   if (b.textContent && b.textContent !== t) restart(b.parentNode, 'swap');
   b.textContent = t;
 }
@@ -2264,12 +2345,12 @@ function toolTap(i, x, y) {
 // middle, to show it goes anywhere (free); then the piece only goes into its hole, so nobody gets stuck.
 const E = '.........';
 const TUTORIAL = [
-  { text: '¡Pon los pipos donde quieras!', at: [3, 4], free: true, piece: { shape: [[0, 0], [1, 0], [2, 0]], c: 'g' }, board: Array(9).fill(E) },
-  { text: '¡Llévalo al hueco!', at: [5, 8], piece: { shape: [[0, 0]], c: 'b' },
+  { text: 'Pon la pieza donde quieras.', at: [3, 4], free: true, piece: { shape: [[0, 0], [1, 0], [2, 0]], c: 'g' }, board: Array(9).fill(E) },
+  { text: 'Pon la pieza en el hueco.', at: [5, 8], piece: { shape: [[0, 0]], c: 'b' },
     board: ['.........', '.........', '.........', '.........', '.........', '.........', '.........', '.........', 'gyrbo.ryg'] },
-  { text: 'También en columna', at: [3, 0], piece: { shape: [[0, 0], [0, 1]], c: 'r' },
+  { text: 'Ahora completa una columna.', at: [3, 0], piece: { shape: [[0, 0], [0, 1]], c: 'r' },
     board: ['.........', '.........', '...g.....', '...y.....', '...o.....', '...b.....', '...g.....', '...y.....', '...r.....'] },
-  { text: 'Fila y columna a la vez', at: [5, 8], piece: { shape: [[0, 0]], c: 'y' },
+  { text: 'Completa la fila y la columna de un jalón.', at: [5, 8], piece: { shape: [[0, 0]], c: 'y' },
     board: ['.....r...', '.....b...', '.....g...', '.....o...', '.....y...', '.....r...', '.....b...', '.....g...', 'gobrg.ogb'] },
 ];
 let hint = null;
@@ -2292,7 +2373,7 @@ function say(text, good = false) {
 async function tutorialNext() {
   stopHint();
   const last = G.step === TUTORIAL.length - 1;
-  say(last ? '¡Lo lograste!' : ['¡Así!', '¡Muy bien!', '¡Eso!'][G.step], true);
+  say(last ? '¡Doble!' : ['¡Así!', '¡Llenaste la fila!', '¡Eso!'][G.step], true);
   tutor(last ? 'cheer' : 'happy', true);
   if (!last) {
     await wait(1300);
@@ -2304,10 +2385,10 @@ async function tutorialNext() {
   markSeen('tutorial');
   $('#skip').classList.add('hide');
   await wait(1100);
-  modal({ title: '¡Eso es todo!', medals: 3, body: '<p class="intro-txt">Llena filas o columnas para despegar a los pipos. Ya estás listo.</p>',
-    buttons: [{ text: 'Jugar el Nivel 1', cls: 'go', fn: endTutorial, swap: true }] });
+  modal({ title: '¡Ya puedes jugar!', medals: 3, body: '<p class="intro-txt">Llena filas o columnas para despegar pipos.</p>',
+    buttons: [{ text: playOn().text, cls: 'go', fn: endTutorial, swap: true }] });
 }
-function endTutorial() { stopHint(); markSeen('tutorial'); startLevel(0, 0); }
+function endTutorial() { stopHint(); markSeen('tutorial'); playOn().go(); }
 $('#skip').onclick = () => { if (busy) return; tap(); swapTo(endTutorial); };
 // A pointing hand carries the piece from the tray to its hole, over and over, until the player grabs it.
 // A dotted trail shows the way and the hole glows when the hand gets there.
@@ -2446,16 +2527,16 @@ function bossCard(key, btn) {
 function showSettings() {
   modal({ title: 'Ajustes', close: true, cls: 'settings', body: `
     <button class="set-row" id="set-tutorial" style="--b:var(--blue);--bd:var(--blue-d)"><span class="ri">${iconSvg('help', 28)}</span><span><b>Cómo se juega</b><small>Repite el tutorial</small></span></button>
-    <button class="set-row" id="set-reset" style="--b:var(--red);--bd:var(--red-d)"><span class="ri">${iconSvg('trash', 26)}</span><span><b>Empezar de cero</b><small>Borra niveles, récord y retos</small></span></button>
-    <div class="set-confirm" id="set-confirm"><p>Esto no se puede deshacer.</p><div class="btns"><button class="btn grey" id="set-cancel">Cancelar</button><button class="btn red" id="set-wipe">Borrar todo</button></div></div>` });
+    <button class="set-row" id="set-reset" style="--b:var(--red);--bd:var(--red-d)"><span class="ri">${iconSvg('trash', 26)}</span><span><b>Empezar de cero</b><small>Borra tu avance en niveles, ayudas, récord y retos.</small></span></button>
+    <div class="set-confirm" id="set-confirm"><p>Esta acción no se puede deshacer.</p><div class="btns"><button class="btn grey" id="set-cancel">Cancelar</button><button class="btn red" id="set-wipe">Borrar todo</button></div></div>` });
   // Eight taps in a row on the title turn test mode on or off (as in the solitaire).
   let taps = 0, last = 0;
   $('#card .bar').onclick = () => {
     const now = performance.now(); taps = now - last < 600 ? taps + 1 : 1; last = now;
     if (taps < 8) return;
-    devOn = !devOn; devOn ? localStorage.setItem(DEV, 1) : localStorage.removeItem(DEV); alive();
-    if (devOn) loadLab();
-    if (!G) homeUI(); else devBar();
+    // On: the Lab corner comes out with test mode on. Off: all of it goes (test mode and the corner).
+    if (labShown) { labShown = false; localStorage.removeItem(LAB_SHOWN); devOn ? devOff() : devBar(); return; }
+    labShown = true; localStorage.setItem(LAB_SHOWN, 1); devStart();
     showSettings();
   };
   $('#set-tutorial').onclick = () => {
@@ -2467,14 +2548,18 @@ function showSettings() {
   $('#set-reset').onclick = () => { tap(); $('#set-confirm').classList.add('on'); restart($('#set-confirm'), 'hop-in'); };
   $('#set-cancel').onclick = () => { tap(); $('#set-confirm').classList.remove('on'); };
   $('#set-wipe').onclick = () => {
-    for (const k of ['pipo-save', 'pipo-level', 'pipo-best', 'pipo-progress', 'pipo-seen', 'pipo-daily', 'pipo-book-seen']) localStorage.removeItem(k);
+    // Everything the game keeps (levels, helps, records, cards seen, half-played games); only test mode and PipoLab's own saves stay.
+    for (const k of Object.keys(localStorage)) if (k.startsWith('pipo-') && k !== DEV && !k.startsWith('pipo-lab-')) localStorage.removeItem(k);
     location.reload();
   };
 }
 
 // ---------- Test mode: any mechanic or level, straight away, saving nothing ----------
-const DEV = 'pipo-dev';
+const DEV = 'pipo-dev', LAB_SHOWN = 'pipo-lab-shown';
 let devOn = !!localStorage.getItem(DEV);
+// The Lab corner can stay with test mode off (to turn it back on with a tap); its × takes it all away.
+let labShown = devOn || !!localStorage.getItem(LAB_SHOWN);
+if (labShown) localStorage.setItem(LAB_SHOWN, 1);
 // Every notebook level in play order, by number (1-based).
 const DEV_LEVELS = [null, ...BOOKS.flatMap((bk, b) => bookLevels(bk).map((_, i) => ({ b, i })))];
 // The mechanics list for PipoLab's «Mecánicas» tab (test tools never go in the game's modals): each mechanic with the
@@ -2497,21 +2582,41 @@ const devGo = n => { const at = DEV_LEVELS[n]; if (!at) return; localStorage.set
 // Also at home (Mau, 10 dic 2026): there the window has only its level tab, to open a level from the list.
 function devBar() {
   let bar = $('#dev-bar');
-  if (!devOn) { bar?.remove(); lab.off?.(); return; }
+  if (!labShown) { bar?.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'dev-bar'; bar.className = 'dev-bar';
-    bar.innerHTML = '<button data-k="lab" aria-label="Pruebas">Lab</button>';
+    bar.innerHTML = '<button class="x" data-k="x" aria-label="Quitar Lab">×</button><button class="x" data-k="dev"></button><button data-k="lab" aria-label="Pruebas">Lab</button>';
     document.body.append(bar);
-    lab.bar?.(bar);
-    // The Lab window has everything (levels, bots, tools, mechanics and failures).
-    bar.onclick = e => { if (e.target.closest('[data-k="lab"]') && devOn) { tap(); lab.panel?.(); } };
+    if (devOn) lab.bar?.(bar);
+    // Above Lab: test mode on or off, and × to take the whole corner away. The Lab window has everything else
+    // (levels, bots, tools, mechanics and failures); with test mode off, Lab turns it on and opens.
+    bar.onclick = e => {
+      const k = e.target.closest('button')?.dataset.k;
+      if (!k) return;
+      tap();
+      if (k === 'x') { labShown = false; localStorage.removeItem(LAB_SHOWN); devOn ? devOff() : devBar(); }
+      else if (k === 'dev') devOn ? devOff() : devStart();
+      else if (devOn) lab.panel?.(); else devStart(true);
+    };
   }
+  bar.classList.toggle('off', !devOn);
+  const dev = bar.querySelector('[data-k="dev"]');
+  dev.textContent = devOn ? '−' : '+'; dev.setAttribute('aria-label', devOn ? 'Cerrar pruebas' : 'Iniciar pruebas');
+  if (!devOn) return;
   if (G?.dev) localStorage.setItem(DEV_AT, levelNumber(G.book, G.level));
   // The window, if it is open, shows the screen there is now.
   lab.screen?.();
 }
 // Out of test mode: the test level is left (nothing of it was saved) and home is the real one again.
-function devOff() { lab.off?.(); devOn = false; localStorage.removeItem(DEV); alive(); $('#dev-bar')?.remove(); goHome(); }
+function devOff() { lab.off?.(); devOn = false; localStorage.removeItem(DEV); alive(); if (G?.dev) goHome(); else if (!G) homeUI(); devBar(); }
+// Into test mode (from the Lab corner or the eight taps): the lab loads, home shows its test run; a real game
+// in play goes on as it was. With panel, the Lab window opens too.
+function devStart(panel = false) {
+  devOn = true; localStorage.setItem(DEV, 1); alive();
+  loadLab().then(() => { if (panel) lab.panel?.(); });
+  if (!G) homeUI();
+  devBar();
+}
 // The level that brings in each level number's mechanic (its intro's name), for the Lab's level tab.
 // A level that brings a help in with its gift (giftHelp) and no card of its own goes by that help.
 const devIntro = n => { const at = DEV_LEVELS[n], d = at && bookLevels(BOOKS[at.b])[at.i]; return d ? (d.isBoss ? 'Jefe ' + d.name : CATALOG[d.intro || d.giftHelp]?.name || '') : ''; };
@@ -2555,10 +2660,10 @@ const labApi = {
   devOff: () => devOff(),
   // The helps the player holds (in test mode its own bag, never saved): how many of one, and setting that number.
   helps: k => bag()[k] || 0,
-  setHelp(k, n) { bag()[k] = Math.max(0, n); G.helpsOn = isLevel() && held().length > 0; helpsUI(); },
+  setHelp(k, n) { bag()[k] = Math.max(0, n); G.helpsOn = withHelps() && held().length > 0; helpsUI(); },
   HELP_KINDS,
 };
-const loadLab = () => import('../lab/lab.js').then(m => m.init(lab, labApi)).catch(() => {});
+const loadLab = () => import('../lab/lab.js').then(m => { m.init(lab, labApi); const bar = $('#dev-bar'); if (bar) lab.bar?.(bar); }).catch(() => {});
 if (devOn) loadLab();
 // The crash trail (only in test mode): where the game was and every script error. If Safari kills the page while it is
 // on screen (out of memory, it reloads), the «alive» mark is still there on the next start: that goes in the list too.
@@ -2618,9 +2723,13 @@ const anim = (el, frames, ms, delay = 0, easing = EASE_OUT, fill = 'both') => el
 const settle = list => Promise.all(list.map(a => a.finished)).then(() => list.forEach(a => a.cancel())).catch(() => {});
 const bossOf = bk => bookLevels(bk).at(-1);
 // Only this screen, at once, with nothing left over from what moved on it.
+// What is on its way out keeps the colors it had while the screen's color changes under it (a tape must not turn
+// home's green as it is pulled off); only() clears them.
+function keepColors(...els) { for (const el of els) for (const k in colors) el.style.setProperty(k, colors[k]); }
+const unkeep = scr => scr.querySelectorAll('.bk-bar, .bk-name, #shelf-head, #shelf-body').forEach(e => { for (const k in colors) e.style.removeProperty(k); });
 function only(id) {
   for (const s of document.querySelectorAll('.screen')) {
-    s.getAnimations({ subtree: true }).forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); s.classList.toggle('hide', s.id !== id);
+    s.getAnimations({ subtree: true }).forEach(a => a.cancel()); s.classList.remove('moving'); s.removeAttribute('style'); unkeep(s); s.classList.toggle('hide', s.id !== id);
   }
 }
 function homeBack() {
@@ -2629,16 +2738,18 @@ function homeBack() {
   document.documentElement.classList.remove('boot');
 }
 // The top bar of a notebooks' screen: its buttons pop, its title sticks on from the front (as Mochi presses a level's).
-function barIn(scr, t) {
-  const bar = scr.querySelector('.bk-bar'), tag = bar.querySelector('.name-tag'), btns = [...bar.querySelectorAll('.ib')];
+function barIn(scr, t, unroll = false) {
+  const bar = scr.querySelector('.bk-bar'), tag = unroll ? null : bar.querySelector('.name-tag'), btns = [...bar.querySelectorAll('.ib')];
+  if (bar.querySelector('.stamp-title') && !calm()) stampIn(t + 480);
   return [...btns.map((el, i) => anim(el, [{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420, t + i * 90, SPRING)),
-    ...(!tag ? [] : [anim(tag, [{ transform: 'translateY(-26px) scale(1.5) rotate(6deg)', opacity: 0 }, { transform: 'translateY(2px) scale(0.97)', opacity: 1, offset: 0.62 }, { transform: 'none', opacity: 1 }], 480, t + 60)])];
+    ...(!tag ? [] : [anim(tag, [{ transform: 'translateY(-26px) scale(1.5) rotate(6deg)', opacity: 0 }, { transform: 'translateY(2px) scale(0.97)', opacity: 1, offset: 0.62 }, { transform: 'none', opacity: 1 }], 480, t + 60)]),
+];
 }
-const barOut = scr => [...scr.querySelectorAll('.bk-bar .ib, .bk-bar .name-tag')].map((el, i) => anim(el, { transform: ['none', 'scale(0.4)'], opacity: [1, 0] }, 220, i * 30, EASE_IN, 'forwards'));
+const barOut = (scr, unroll = false) => [...scr.querySelectorAll(`.bk-bar .ib, .bk-bar .stamp-title${unroll ? '' : ', .bk-bar .name-tag'}`)].map((el, i) => anim(el, { transform: ['none', 'scale(0.4)'], opacity: [1, 0] }, 220, i * 30, EASE_IN, 'forwards'));
 // The notebook's name goes on as a boss's tape does: unrolled from its left end with its curled edge, then its count's
 // little tape after it; going, both are pulled off from their right ends at once.
-const titleRun = (on, delay = 0) => {
-  const t = $('#book-title'), host = $('#book');
+const titleRun = (on, delay = 0, t = $('#book-title')) => {
+  const host = t.closest('.screen');
   tapeRun(t, on, { delay, curl: true, host });
   tapeRun(t.querySelector('small'), on, { delay: on ? delay + 420 : delay, duration: 300 });
   if (on) setTimeout(() => sfx.rip(), delay);
@@ -2761,13 +2872,14 @@ function replayCard(b, k) {
   const intro = !boss && Array.isArray(CATALOG[l.intro]?.art) ? l.intro : null;
   // The medal it was won with leads; under it the three medals, what the next one asks for, and what the level brings in.
   const ladder = [1, 2, 3].map(r => `<i class="${r <= m ? 'got' : ''}">${medalSvg(r, r <= m, 30)}</i>`).join('');
-  const goal = m < 3 ? `Gana con <b>${Math.ceil(l.moves * P.medals[m === 1 ? 'silver' : 'gold'])} piezas</b> de sobra para ${m === 1 ? 'la plata' : 'el oro'}.` : 'Lo ganaste con todo.';
+  const need = Math.ceil(l.moves * P.medals[m === 1 ? 'silver' : 'gold']);
+  const goal = m < 3 ? `Para ganar ${m === 1 ? 'la plata' : 'el oro'}, termina con <b>${need === 1 ? 'una pieza' : `${need} piezas`}</b> de sobra.` : 'Ya ganaste el oro.';
   modal({ title: boss ? `Jefe ${l.name}` : `Nivel ${levelNumber(b, k)}`, close: true, cls: `replay m${m}`, medals: m,
     body: `<h3 class="rp-name">Medalla de ${['bronce', 'plata', 'oro'][m - 1]}</h3>`
       + `<div class="rp-ladder" aria-hidden="true">${ladder}</div><p class="rp-goal">${goal}</p>`
       + (intro ? `<div class="rp-intro"><span class="rp-stk"></span><span>${CATALOG[intro].name}</span></div>` : ''),
     buttons: [m < 3 ? { text: m === 1 ? 'Ir por la plata' : 'Ir por el oro', cls: 'green', fn: () => playFromBook(b, k) }
-      : { text: 'Jugar otra vez', cls: 'yellow', fn: () => playFromBook(b, k) }] });
+      : { text: 'Volver a jugar', cls: 'yellow', fn: () => playFromBook(b, k) }] });
   const st = $('#card .rp-stk');
   if (st) cardArt(st, intro, [CATALOG[intro].art[0]]);
 }
@@ -2788,6 +2900,8 @@ async function openBook(b, src) {
   src.style.visibility = 'hidden';
   // What was around it fades as it comes up; the color changes under it.
   for (const el of was.querySelectorAll(was.id === 'home' ? '#logo, .menu' : '.bk-bar > *, .nb-slot')) anim(el, { opacity: [1, 0], transform: ['none', 'scale(0.97)'] }, 200, 0, 'ease', 'forwards');
+  // From the shelf, its sheet parts: the top goes up and the rest goes down.
+  if (was.id === 'books') { keepColors($('#shelf-head'), $('#shelf-body')); headMove(false, 40); bodyMove(false, 40); }
   if (was.id === 'home') gearOut();
   paint(bk.color); sfx.pick();
   const zoom = anim(fl, [{ transform: fl.style.transform }, { transform: 'translateY(-6px) scale(1.015)', offset: 0.78 }, { transform: 'none' }], 560, 0, ZOOM);
@@ -2815,8 +2929,8 @@ async function closeBook(to) {
   if (calm()) { booking = false; return to === 'home' ? homeBack() : showShelf(false); }
   const r = $('#nb-open').getBoundingClientRect(), fl = leafOver(b, r), leaf = fl.querySelector('.leaf');
   leaf.style.transform = 'rotateY(-180deg)'; leaf.style.opacity = '0';
-  sheetOut(); barOut($('#book')); titleRun(false);
-  if (to === 'home') paint(SCREENS.home, HOME_BG); else paint(SCREENS.books);
+  sheetOut(); barOut($('#book')); titleRun(false); keepColors($('#book .bk-bar'), $('#book-title'));
+  if (to === 'home') paint(SCREENS.home, HOME_BG); else paint(SCREENS.books, SHELF_BG);
   sfx.page();
   await anim(leaf, [{ transform: 'rotateY(-180deg)', opacity: 0 }, { transform: 'rotateY(-180deg)', opacity: 1, offset: 0.12 }, { transform: 'rotateY(-80deg)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], 560, 60, 'cubic-bezier(0.5, 0, 0.3, 1)').finished;
   leaf.style.transform = ''; leaf.style.opacity = '';
@@ -2827,10 +2941,19 @@ async function closeBook(to) {
     for (const el of document.querySelectorAll('#logo, #home .menu')) anim(el, { opacity: [0, 1], transform: ['scale(0.97)', 'none'] }, 260, 120, 'ease', 'backwards');
     gearIn(200);
   } else showShelf(false, b);
-  const target = to === 'home' ? $('#booklet .nb') : $(`#shelf [data-b="${b}"] .nb`);
+  // Home shows the notebook being played: one opened from the shelf that is not it drops off the bottom of the
+  // screen, and then home's comes slamming down (it swapped at once under it before).
+  const other = to === 'home' && b !== nowBook();
+  const target = to === 'home' ? (other ? null : $('#front .nb')) : $(`#shelf [data-b="${b}"] .nb`);
+  if (other && !$('#booklet').classList.contains('hide')) settle([bookletSlam(260)]);
   if (target && target.offsetWidth) {
     target.style.visibility = 'hidden';
-    await anim(fl, [{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.01)', offset: 0.18 }, { transform: placeAt(target, r) }], 480, 0, 'cubic-bezier(0.55, 0, 0.25, 1)', 'forwards').finished;
+    // Its cover's place once the shelf's sheet has come up (it is still coming): measured with the sheet at its end.
+    const rise = to === 'home' ? [] : $('#shelf-body').getAnimations(), was = rise.map(a => a.currentTime);
+    rise.forEach(a => { a.currentTime = a.effect.getComputedTiming().endTime; });
+    const place = placeAt(target, r);
+    rise.forEach((a, i) => { a.currentTime = was[i]; });
+    await anim(fl, [{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.01)', offset: 0.18 }, { transform: place }], 480, 0, 'cubic-bezier(0.55, 0, 0.25, 1)', 'forwards').finished;
     target.style.visibility = '';
     sfx.snap();
   } else await anim(fl, { transform: ['none', 'translateY(110vh)'] }, 380, 0, EASE_IN, 'forwards').finished;
@@ -2841,7 +2964,7 @@ async function closeBook(to) {
 // notebook coming back to it (kept in view).
 // slide: from a level, the game goes down over the shelf (as it goes back to its notebook) and every cover comes up.
 function showShelf(build = true, at = null, slide = false) {
-  G = null; paint(SCREENS.books); scraps($('#books'), null);
+  G = null; paint(SCREENS.books, SHELF_BG); scraps($('#books'), null);
   $('#shelf').innerHTML = shelfHtml(BOOKS, bookInfo, bossOf);
   for (const el of $('#shelf').querySelectorAll('.nb-slot')) el.onclick = () => {
     if (booking) return;
@@ -2849,18 +2972,75 @@ function showShelf(build = true, at = null, slide = false) {
     tap(); openBook(+el.dataset.b, el.querySelector('.nb'));
   };
   if (slide) show('books', true); else only('books');
-  const keep = $(`#shelf [data-b="${at ?? nowBook()}"]`);
-  if (keep) $('#shelf').scrollTop = keep.offsetTop - $('#shelf').clientHeight / 2 + keep.offsetHeight / 2;
+  const shelf = $('#shelf'), keep = $(`#shelf [data-b="${at ?? nowBook()}"]`);
+  // Its row at the top of the sheet's scrolling part.
+  if (keep) shelf.scrollTop += keep.getBoundingClientRect().top - shelf.getBoundingClientRect().top - parseFloat(getComputedStyle(shelf).paddingTop) + 4;
+  tearHead();
+  // A strip of tape with an arrow at the edge where there are more notebooks.
+  const up = $('#shelf-body .up'), down = $('#shelf-body .down');
+  up.innerHTML = down.innerHTML = ARROW;
+  shelf.onscroll = () => { up.classList.toggle('on', shelf.scrollTop > 8); down.classList.toggle('on', shelf.scrollTop + shelf.clientHeight < shelf.scrollHeight - 8); };
+  up.onclick = () => { tap(); shelf.scrollBy({ top: -shelf.clientHeight * 0.6, behavior: 'smooth' }); };
+  down.onclick = () => { tap(); shelf.scrollBy({ top: shelf.clientHeight * 0.6, behavior: 'smooth' }); };
+  shelf.onscroll();
   if (calm()) return;
-  const t = slide ? 220 : 0, run = [...barIn($('#books'), t + (build ? 80 : 120))];
+  const t = slide ? 220 : 0, run = [...barIn($('#books'), t + (build ? 80 : 120)), headMove(true, t)];
+  // From home or back from a notebook, the rest of the sheet comes up from the bottom as its top comes down.
+  if (!slide) run.push(bodyMove(true, t));
   [...$('#shelf').querySelectorAll('.nb-slot')].forEach((el, i) => { if (slide || +el.dataset.b !== at) run.push(anim(el, [{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, t + (build ? 140 : 80) + i * 40)); });
   settle(run);
 }
+// The shelf's sheet of paper on top: torn its own way each time, it comes down (in) or goes up (out).
+function tearHead() {
+  const pts = [[0, 0], [100, 0]], n = 30, deep = 18, base = 100 - deep * 0.75;
+  for (let k = n; k >= 0; k--) pts.push([k * 100 / n, base + (k % 2 ? 1 : -1) * Math.random() * deep * 0.45 + Math.random() * deep * 0.25]);
+  $('#shelf-head').style.setProperty('--tear', `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(', ')})`);
+  // The rest of the sheet: its top follows the same tear a little lower (a thin gap of the shelf between them), its
+  // bottom is torn its own way.
+  const hh = $('#shelf-head').offsetHeight, top = $('#shelf-body').offsetTop - $('#shelf-head').offsetTop, gap = 15;
+  const edge = pts.slice(2).reverse().map(([x, y]) => `${x.toFixed(1)}% ${(y * hh / 100 - top + gap).toFixed(1)}px`);
+  const foot = [];
+  for (let k = n; k >= 0; k--) foot.push(`${(k * 100 / n).toFixed(1)}% calc(100% - ${(4 + (k % 2 ? 1 : 0) * Math.random() * 8 + Math.random() * 5).toFixed(1)}px)`);
+  $('#shelf-body').style.setProperty('--btear', `polygon(${[...edge, ...foot].join(', ')})`);
+  // The stamps' ink, worn its own way: little specks everywhere, a few bigger bare patches near the edges, and some of
+  // the title's letters took less ink.
+  for (const el of document.querySelectorAll('#shelf-head .inked')) {
+    const w = el.offsetWidth + 12, h = el.offsetHeight + 12, r = (a, b) => a + Math.random() * (b - a);
+    const hole = (x, y, d) => `M${(x - d).toFixed(1)} ${y.toFixed(1)}a${d.toFixed(1)} ${d.toFixed(1)} 0 1 0 ${(2 * d).toFixed(1)} 0a${d.toFixed(1)} ${d.toFixed(1)} 0 1 0 ${(-2 * d).toFixed(1)} 0`;
+    let d = `M-6 -6H${w}V${h}H-6Z`;
+    for (let k = 0; k < w * h / 70; k++) d += hole(r(0, w), r(0, h), r(0.4, 1.3));
+    for (let c = 0; c < 3; c++) { const cx = Math.random() < 0.5 ? r(0, w * 0.2) : r(w * 0.8, w), cy = r(0, h); for (let k = 0; k < 14; k++) d += hole(cx + r(-9, 9), cy + r(-6, 6), r(0.8, 2.2)); }
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 ${w} ${h}' preserveAspectRatio='none'><path fill-rule='evenodd' d='${d}'/></svg>`;
+    el.style.setProperty('--wear', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  }
+  const title = $('#shelf-head .stamp-title b');
+  title.innerHTML = [...'Cuadernos'].map(ch => `<span style="--o:${Math.random() < 0.3 ? (0.55 + Math.random() * 0.3).toFixed(2) : 1}">${ch}</span>`).join('');
+}
+// The rubber stamp comes down on the sheet, presses, and lifts off leaving the title printed (with a thump and a
+// few drops of ink), at t ms.
+function stampIn(t) {
+  const title = $('#shelf-head .stamp-title');
+  title.style.opacity = '0';
+  setTimeout(() => {
+    title.style.opacity = '';
+    if ($('#books').classList.contains('hide')) return;
+    title.animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(0.94)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 300, easing: EASE_IN });
+    setTimeout(() => {
+      sfx.slam(); haptic.snap();
+      const r = title.getBoundingClientRect(), ink = getComputedStyle($('#books')).getPropertyValue('--ink').trim() || '#5b4630';
+      for (const [x, y] of [[0, 0.5], [1, 0.5], [0.3, 0], [0.7, 1], [0.5, 0.5]]) bits({ left: r.left + r.width * x - 20, top: r.top + r.height * y - 20, width: 40, height: 40 }, ink, 6, { size: 13, ms: [500, 750] });
+    }, 180);
+  }, t);
+}
+const headMove = (on, t = 0) => anim($('#shelf-head'), on ? [{ transform: 'translateY(-110%)' }, { transform: 'translateY(4px)', offset: 0.75 }, { transform: 'none' }] : { transform: ['none', 'translateY(-110%)'] },
+  on ? 520 : 260, t, on ? 'cubic-bezier(0.2, 0.8, 0.3, 1)' : EASE_IN, on ? 'backwards' : 'forwards');
+const bodyMove = (on, t = 0) => anim($('#shelf-body'), on ? [{ transform: 'translateY(105vh)' }, { transform: 'translateY(-4px)', offset: 0.75 }, { transform: 'none' }] : { transform: ['none', 'translateY(105vh)'] },
+  on ? 520 : 260, t, on ? 'cubic-bezier(0.2, 0.8, 0.3, 1)' : EASE_IN, on ? 'backwards' : 'forwards');
 async function leaveShelf() {
   if (booking) return;
   booking = true;
   if (!calm()) {
-    barOut($('#books'));
+    barOut($('#books')); headMove(false, 60); bodyMove(false, 60); keepColors($('#shelf-head')); keepColors($('#shelf-body'));
     [...$('#shelf').querySelectorAll('.nb-slot')].forEach((el, i) => anim(el, { transform: ['none', 'translateY(18px)'], opacity: [1, 0] }, 200, i * 16, EASE_IN, 'forwards'));
     paint(SCREENS.home, HOME_BG);
     await wait(320);
@@ -2878,7 +3058,7 @@ function wonMoment(page, n, k, t) {
   setTimeout(() => { sfx.snap(); haptic.snap(); }, t + 740);
 }
 
-function showDaily() {
+function showDaily(fromHome = false) {
   G = null; paint(SCREENS.daily);
   const now = new Date(), today = dayKey(now), won = dailyDone.includes(today);
   const monday = new Date(now); monday.setDate(now.getDate() - (now.getDay() + 6) % 7);
@@ -2890,11 +3070,21 @@ function showDaily() {
   }).join('');
   const lvl = dailyLevel(now);
   $('#today').innerHTML = `<div class="ttl">Hoy: ${lvl.name.toLowerCase()}</div>${shapeMini(SHAPES[lvl.shape], 17, won ? 'color' : '#e2e6ee')}`
-    + (won ? `<div class="btn off">Vuelve mañana</div>` : '<button class="btn go" id="daily-go">Jugar</button>');
+    + (won ? '<p class="back-tomorrow"><i class="badge-ok"></i>¡Reto ganado! Vuelve mañana</p>' : '<button class="btn go" id="daily-go">Jugar</button>');
   $('#daily-go')?.addEventListener('click', () => { tap(); startDaily(); });
   const month = dailyDone.filter(k => k.startsWith(today.slice(0, 7))).length;
-  $('#month').innerHTML = `<span>${MONTHS[now.getMonth()]}</span><b>${month} ${month === 1 ? 'reto' : 'retos'}</b>`;
-  show('daily');
+  $('#month').textContent = `${month} en ${MONTHS[now.getMonth()].toLowerCase()}`;
+  if (fromHome) only('daily'); else show('daily');
+  scraps($('#daily'), null);
+  if (calm()) return;
+  // Everything comes in: the bar and the tape, the week's days one by one, then today's sticker and its button.
+  const t = fromHome ? 0 : 220, run = [...barIn($('#daily'), t + 80, true)];
+  titleRun(true, t + 160, $('#daily-title'));
+  [...document.querySelectorAll('#week .day')].forEach((el, i) => run.push(anim(el, [{ transform: 'translateY(16px) scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, t + 200 + i * 45, SPRING)));
+  run.push(anim($('#today'), [{ transform: 'translateY(40px) rotate(4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460, t + 420, SPRING));
+  const go = $('#daily-go') || $('#today .back-tomorrow');
+  if (go) run.push(anim(go, [{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, t + 720, SPRING));
+  settle(run);
 }
 
 paint(SCREENS.home, HOME_BG); homeUI();

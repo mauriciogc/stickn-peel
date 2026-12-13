@@ -87,7 +87,7 @@ export function coverHtml(bk, boss, { state, done, total }) {
   const kind = boss.boss?.kind || boss.kind || 'grumo', pw = POWER[kind] || POWER.grumo;
   return `<span class="nb ${state}" style="--c:${bk.color}">${ringsHtml()}
     <span class="nb-face cov-${bk.id}">
-      <span class="face">${bossSvg(kind, { mood: state === 'won' ? 'calm' : 'angry', size: 120 })}</span>
+      <span class="face">${bossSvg(kind, { mood: state === 'won' ? 'calm' : 'angry', whole: true })}</span>
       <span class="pw p1">${pw}</span><span class="pw p2">${pw}</span>
       <span class="lbl"><b>${bk.name}</b><small>${state === 'shut' ? 'Cerrado' : `${done}/${total}`}</small></span>
       ${state === 'shut' ? '<i class="tape t1"></i><i class="tape t2"></i>' : ''}

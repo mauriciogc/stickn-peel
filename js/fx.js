@@ -164,12 +164,13 @@ export function bits(r, color, n = 7, { size, ms = [650, 900] } = {}) {
   }
 }
 // Costume change: a cloud of dust puffs out of him and a little «¡Puf!» pops up (label false: only the dust).
-export function puff(el, label = true) {
+// color: the dust's color (white by default; on a light screen it needs a grey to show); big: how much larger it goes.
+export function puff(el, label = true, { color, big = 1 } = {}) {
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.62;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let k = 0; k < 11; k++) {
-    const d = document.createElement('i'); d.className = 'dust'; const s = rnd(16, 30);
-    d.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px`; layer.append(d);
-    const a = (k / 11) * Math.PI * 2, v = rnd(30, 48);
+    const d = document.createElement('i'); d.className = 'dust'; const s = rnd(16, 30) * big;
+    d.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px${color ? ';background:' + color : ''}`; layer.append(d);
+    const a = (k / 11) * Math.PI * 2, v = rnd(30, 48) * big;
     d.animate([{ transform: 'translate(-50%,-50%) scale(0.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * v}px), calc(-50% + ${Math.sin(a) * v * 0.7}px)) scale(1.2)`, opacity: 0.95, offset: 0.5 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * v * 1.3}px), calc(-50% + ${Math.sin(a) * v * 0.9 - 10}px)) scale(0.6)`, opacity: 0 }], { duration: rnd(560, 760), easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }).onfinish = () => d.remove();
   }

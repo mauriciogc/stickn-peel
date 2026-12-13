@@ -139,9 +139,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .btn.round { width: 58px; height: 58px; min-height: 0; padding: 0 0 5px; }
 /* Wide menu button: the white drawing on the left, the word next to it. */
 .btn .bi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
-/* Today's challenge already done: a tick on the corner. */
-.badge-ok { position: absolute; right: -6px; top: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px #fff; }
-.badge-ok::after { content: ''; position: absolute; left: 8px; top: 7px; width: 11px; height: 6px; border-left: 4px solid #fff; border-bottom: 4px solid #fff; rotate: -45deg; }
+/* The splat as the done sticker slaps on: short white lines bursting out around it. */
+.splat { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.splat i { position: absolute; left: -2.5px; top: -6px; width: 5px; height: 12px; border-radius: 3px; background: #fff; rotate: var(--a); transform-origin: 50% 50%;
+  animation: splat 420ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+@keyframes splat { from { translate: 0 0; opacity: 1; scale: 0.6; } to { translate: calc(sin(var(--a)) * 34px) calc(cos(var(--a)) * -34px); opacity: 0; scale: 1; } }
+/* Done: a round white sticker with a green check, stuck inside the button over its words (Mau, 12 dic 2026), a little
+   crooked, its edge peeling up at the top right to show what is under it (--under: the button's color). At home it
+   slaps on as home builds, with a splat of lines (homeIntro). */
+.badge-ok { --under: var(--b, #fff); position: absolute; right: 10px; top: 50%; width: 40px; height: 40px; margin-top: -22px; border-radius: 50%; background: #fff; rotate: 8deg;
+  box-shadow: 0 3px 0 #1d233326; }
+.badge-ok::before { content: ''; position: absolute; z-index: 1; right: 1px; top: 1px; width: 13px; height: 13px; border-radius: 0 0 0 8px;
+  background: linear-gradient(225deg, var(--under) 50%, #dde2ea 50%); box-shadow: -2px 2px 3px -1px #00000033; }
+.badge-ok::after { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M12 20.5 L17.5 26 L28 14.5' fill='none' stroke='%237cc46f' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 
 /* ---------- Home: the logo with Mochi peeking, the buttons, settings at the bottom ---------- */
 #home { gap: 12px; }
@@ -173,6 +183,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Endless: a wide row, icon and name on the left, its record (crown and number on a darker pill) on the right. */
 .btn.tile.wide { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 72px; padding: 6px 10px 10px 12px; font-size: clamp(16px, 6cqi, 20px); }
 .btn.tile.wide .bi { flex: none; width: 46px; height: 46px; }
+/* Reto del día and Cuadernos share the last row, half each and a little lower: less weight than Jugar and Infinito. */
+.btn.tile.half { flex-direction: row; gap: 7px; min-height: 62px; padding: 5px 8px 9px 9px; font-size: clamp(14px, 5cqi, 18px); }
+.btn.tile.half .bi { flex: none; width: 36px; height: 36px; }
+.btn.tile.half .bi svg { width: 100%; height: 100%; }
+/* Each wears its screen's colour, as pastel as the two above: the daily challenge's pink, the shelf's brown. */
+#daily-btn { --b: #f293b4; --bd: #d27394; }
+#shelf-btn { --b: #c9a684; --bd: #a88563; }
 .btn.tile .rec { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 5px 13px 6px 9px; border-radius: 99px; background: #0000001f; font-size: clamp(15px, 6cqi, 20px); line-height: 1; }
 .btn.tile .rec i { font-style: normal; font-variant-numeric: tabular-nums; }
 /* Short phones: everything a little tighter so settings stays on screen. */
@@ -364,6 +381,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .dev-bar { position: fixed; z-index: 7; left: calc(6px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 5px; }
 .dev-bar button { width: 44px; height: 44px; border-radius: 50%; background: #2b3140d9; color: #fff; font-weight: 800; font-size: 15px; line-height: 1; box-shadow: 0 3px 0 #00000033; }
 .dev-bar button.on { background: var(--green); }
+.dev-bar { align-items: center; }
+.dev-bar button.x { width: 30px; height: 30px; font-size: 19px; }
+.dev-bar button[data-k="dev"] { font-size: 22px; background: #c85a5ad9; }
+.dev-bar.off button[data-k="dev"] { background: #5ea653d9; }
+.dev-bar.off button[data-k="lab"] { background: #8b94a1b3; }
 .dev-n { width: 120px; margin: 4px auto 18px; display: block; padding: 8px 12px; border-radius: 12px; border: 2px solid #e1e5eb; font: 800 26px 'Baloo 2', sans-serif; text-align: center; color: var(--fg); }
 /* Test mode: a red sticker that says nothing is saved, over the level's title and on the logo (white letters with a deeper edge, like the buttons). */
 .dev-tag { position: absolute; z-index: 4; left: 50%; top: -18px; translate: -50% 0; white-space: nowrap; font-weight: 800; font-size: 14px; line-height: 1; color: #fff; text-shadow: 0 2px 0 var(--red-d); padding: 5px 11px 7px; border-radius: 12px; background: var(--red); box-shadow: 0 0 0 3px #fff, 0 6px 0 1px var(--red-d); rotate: -5deg; pointer-events: none; }
@@ -923,9 +945,14 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- Notebooks: the notebook (home, shelf, open), the shelf and each notebook's sheet (js/books.js) ---------- */
 /* Home: the notebook being played, big, in the middle at the bottom, a quarter of it below the screen's edge. */
-#home { --bkw: min(176px, 46vw, 22vh); }
-.booklet { position: relative; flex: none; width: var(--bkw); margin: auto 0 calc(var(--bkw) / -0.64 * 0.25 - var(--sb) - 14px); rotate: -4deg; transition: transform 140ms var(--ease-out); }
-.booklet:active { transform: translateY(5px) scale(0.97); }
+#home { --bkw: min(220px, 48vw, 24vh); }
+.booklet { position: relative; flex: none; width: var(--bkw); margin: auto 0 calc(var(--bkw) / -0.64 * 0.25 - var(--sb) - 14px); rotate: -4deg; }
+.booklet > button { display: block; width: 100%; padding: 0; border: 0; background: none; }
+.booklet .front { position: relative; z-index: 1; transition: transform 140ms var(--ease-out); }
+.booklet .front:active { transform: translateY(5px) scale(0.97); }
+/* The count goes up before your eyes when you come back with a level more won. */
+.booklet .lbl small.up { animation: countUp 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes countUp { 0% { scale: 1; } 35% { scale: 1.6; color: var(--c); } 100% { scale: 1; } }
 
 /* The notebook: one drawing at any size, measured in its own width. */
 .nb { --c: #5b8def; --cd: color-mix(in srgb, var(--c) 70%, #1d2333); position: relative; display: block; width: 100%; aspect-ratio: 0.64; container-type: inline-size; }
@@ -935,8 +962,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .nb-rings { position: absolute; z-index: 3; left: -3.4cqw; top: 6%; bottom: 6%; width: 10cqw; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .nb-rings i { position: relative; height: 3.2cqw; border-radius: 1.6cqw; background: linear-gradient(#ffffff, #e2e6ee); box-shadow: 0 0.7cqw 0 #1d233333; }
 .nb-rings i::after { content: ''; position: absolute; z-index: -1; right: -1.2cqw; top: 50%; width: 3.8cqw; height: 3.8cqw; translate: 0 -50%; border-radius: 50%; background: #1d23334d; }
-/* The boss big at the bottom, cut by the edge; two little stickers of his power about. */
-.nb .face { position: absolute; left: 50%; bottom: 8cqw; width: 60cqw; translate: -50% 0; }
+/* The boss big at the bottom, whole inside the cover; two little stickers of his power about. */
+/* Its box holds every boss whole (bossSvg's whole), so none sticks out of the cover. */
+.nb .face { position: absolute; left: 50%; bottom: 5cqw; width: 74.4cqw; translate: -50% 0; }
 .nb .face svg { display: block; width: 100%; height: auto; }
 .nb .pw { position: absolute; width: 16cqw; }
 .nb .pw svg { display: block; width: 100%; height: auto; }
@@ -982,9 +1010,57 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Notebooks' top bar: exactly a level's. */
 .bk-bar { width: var(--bw); max-width: none; container-type: inline-size; }
 
+/* On top, a sheet of white drawing paper as wide as the shelf, torn along its bottom edge, holds the home button and the
+   title; it stays put while the notebooks scroll under it, and comes down when the shelf opens and goes up when it leaves
+   (Mau, 12 dic 2026). Its tear is random each time (--tear, set in tearHead), with a hard shadow of the same tear under it. */
+#books { --shw: var(--bw); --hh: calc(var(--st) + 124px); padding-top: 0; }
+.shelf-head { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: calc(var(--hh) + 16px); display: flex; justify-content: center; align-items: center;
+  padding: var(--st) 0 26px; pointer-events: none; }
+.shelf-head .paper { position: absolute; top: 0; bottom: 0; left: calc((100% - var(--shw)) / 2 - 6px); right: calc((100% - var(--shw)) / 2 - 6px); clip-path: var(--tear);
+  background: radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
+.shelf-head .paper.sh { translate: 0 5px; background: color-mix(in srgb, var(--panel) 75%, transparent); }
+.shelf-head .bk-bar { position: relative; width: var(--shw); pointer-events: auto; }
+/* Ink: the stamps' dark brown, worn in spots (--wear: a mask of little holes made each time in tearHead). */
+#books { --ink: color-mix(in srgb, var(--panel) 55%, #2a1d12); }
+.inked { -webkit-mask: var(--wear) center / 100% 100%; mask: var(--wear) center / 100% 100%; }
+/* The title: a rubber stamp inked on the sheet, a little crooked: a double frame, «Cuadernos» big, a small spaced line
+   above and below (Mau's ideas, 12 dic 2026); some letters took less ink. It slams down with brown ink splats (stampIn). */
+.stamp-title { position: relative; display: grid; justify-items: center; justify-self: center; margin: 0; padding: 5px 18px 6px;
+  border: 3px solid var(--ink); border-radius: 8px; outline: 1.5px solid var(--ink); outline-offset: 3px; rotate: -3deg; color: var(--ink); }
+.stamp-title b { display: block; padding: 3px 4px 2px; border-block: 1.5px solid var(--ink); font: 400 clamp(22px, 6.6vw, 34px)/1 'Lilita One', 'Baloo 2', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; }
+.stamp-title b span { opacity: var(--o, 1); }
+.stamp-title small { display: block; font-weight: 800; font-size: 9px; line-height: 1.6; letter-spacing: 3.5px; text-transform: uppercase; }
+/* Home's button: stamped too, a house in ink in a rounded frame, so it belongs to the sheet. */
+#books .topbar .ib { width: 50px; height: 50px; border: 3px solid var(--ink); border-radius: 12px; color: var(--ink); rotate: -5deg; margin-left: 12px; }
+#books .topbar .ib::before, #books .topbar .ib::after { display: none; }
+/* Below it, the rest of the same sheet (Mau, 12 dic 2026): its top torn to fit the head's tear, with a thin brown gap
+   between them, and torn again at the bottom. The notebooks scroll inside it, cut by its torn edges; four little bits of
+   tape hold it down, and a strip of tape with an arrow says there are more notebooks up or down (as in a notebook). */
+.shelf-body { position: absolute; z-index: 2; left: calc((100% - var(--shw)) / 2 - 6px); right: calc((100% - var(--shw)) / 2 - 6px);
+  top: calc((var(--hh) + 16px) * 0.76); bottom: calc(var(--sb) + 14px); }
+.shelf-body .paper { position: absolute; inset: 0; clip-path: var(--btear);
+  background: radial-gradient(circle, #e9e2d6 0.8px, transparent 1.2px) 0 0 / 13px 17px, radial-gradient(circle, #ece6dc 0.7px, transparent 1.1px) 6px 9px / 19px 23px, #fffdf8; }
+.shelf-body .paper.sh { translate: 0 5px; background: color-mix(in srgb, var(--panel) 75%, transparent); }
+#books .nb-shelf { position: absolute; inset: 0; width: auto; margin: 0; padding: calc((var(--hh) + 16px) * 0.24 + 22px) 18px 44px 22px; clip-path: var(--btear); }
+.stape { position: absolute; z-index: 3; width: 40px; height: 15px; background: #f3e6c3d9; pointer-events: none;
+  clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
+.stape.s1 { left: -10px; top: calc((var(--hh) + 16px) * 0.24 + 6px); rotate: -38deg; }
+.stape.s2 { right: -10px; top: calc((var(--hh) + 16px) * 0.24 + 6px); rotate: 38deg; }
+.stape.s3 { left: -10px; bottom: 26px; rotate: 38deg; }
+.stape.s4 { right: -10px; bottom: 26px; rotate: -38deg; }
+.shelf-more { position: absolute; z-index: 4; right: 26px; display: grid; place-items: center; width: 74px; height: 24px; padding: 0; border: 0; background: none; color: #b4974a;
+  filter: drop-shadow(0 3px 0 #1d233347); opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 200ms ease, scale 320ms var(--spring); }
+.shelf-more::before { content: ''; position: absolute; inset: 0; background: #f6e7b0;
+  clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
+.shelf-more svg { position: relative; width: 16px; height: 16px; }
+.shelf-more.on { opacity: 1; scale: 1; pointer-events: auto; }
+.shelf-more.up { top: calc((var(--hh) + 16px) * 0.24 - 2px); rotate: 4deg; }
+.shelf-more.down { bottom: 2px; rotate: -4deg; }
+.shelf-more.down svg { rotate: 180deg; }
+
 /* The shelf: every notebook's cover, two by two; it scrolls. */
 .nb-shelf { flex: 1; min-height: 0; width: var(--bw); margin-top: 8px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 30px 26px; padding: 18px 12px 34px 16px;
-  scrollbar-width: none; overscroll-behavior: contain; }
+  scrollbar-width: none; overscroll-behavior: none; }
 .nb-shelf::-webkit-scrollbar { display: none; }
 .nb-slot { display: block; transition: transform 160ms var(--ease-out); }
 .nb-slot:active { transform: scale(0.96); }
@@ -998,7 +1074,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .nb.open { width: min(calc(100cqw - 14px), calc((100cqh - 24px) * 0.64)); margin-top: 10px; }
 .nb.open::before { content: ''; position: absolute; inset: 1.6cqw -1.8cqw -2.2cqw 0.6cqw; border-radius: 3cqw 7cqw 7cqw 3cqw; background: var(--c); box-shadow: inset 0 -2.6cqw 0 var(--cd), 0 2.4cqw 6cqw -1.6cqw #1d233350; }
 .nb-paper { position: absolute; inset: 0; border-radius: 2.4cqw 6cqw 6cqw 2.4cqw; overflow: hidden; background: #fffdf8; box-shadow: inset 0 -1.4cqw 0 #ebe4d6; }
-.bk-sheet { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+/* No bounce past the ends: on iPhone it pulled the sheet away and showed the bare paper under it. */
+.bk-sheet { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: none; }
 .bk-sheet::-webkit-scrollbar { display: none; }
 .nb-more { position: absolute; z-index: 4; left: 50%; display: grid; place-items: center; width: 30cqw; height: 9cqw; translate: -50% 0; color: #b4974a;
   filter: drop-shadow(0 3px 0 #1d233347); opacity: 0; scale: 0.6; pointer-events: none; transition: opacity 200ms ease, scale 320ms var(--spring); }
@@ -1011,12 +1088,12 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The notebook's name: a wide strip of colored tape like a boss's, the screen's dark tone with faint lines along it and
    ridged torn ends, on a hard shadow, between the bar and the notebook. Its levels won (n/nn) on a scrap of cream tape
    stuck over its bottom right corner (the scroll tapes' tape). A long name goes on two lines rather than shrink too far. */
-#book .bk-name { --ridge: polygon(0 0, 100% 0, 97.5% 12.5%, 100% 25%, 97.5% 37.5%, 100% 50%, 97.5% 62.5%, 100% 75%, 97.5% 87.5%, 100% 100%, 0 100%, 2.5% 87.5%, 0 75%, 2.5% 62.5%, 0 50%, 2.5% 37.5%, 0 25%, 2.5% 12.5%);
+#book .bk-name, #daily .bk-name { --ridge: polygon(0 0, 100% 0, 97.5% 12.5%, 100% 25%, 97.5% 37.5%, 100% 50%, 97.5% 62.5%, 100% 75%, 97.5% 87.5%, 100% 100%, 0 100%, 2.5% 87.5%, 0 75%, 2.5% 62.5%, 0 50%, 2.5% 37.5%, 0 25%, 2.5% 12.5%);
   flex: none; align-self: center; box-sizing: border-box; width: calc(var(--bw) - 8px); margin: 6px 0 4px; padding: 10px 40px 12px; text-align: center; border-radius: 0; background: none; box-shadow: none; isolation: isolate;
   container-type: normal; white-space: normal; text-wrap: balance; line-height: 1.05; font-size: clamp(21px, 6.4vw, 28px); }
-#book .bk-name::before, #book .bk-name::after { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; clip-path: var(--ridge); }
-#book .bk-name::before { z-index: -1; background: repeating-linear-gradient(transparent 0 6px, #ffffff12 6px 7px), var(--rib); }
-#book .bk-name::after { z-index: -2; translate: 0 4px; background: color-mix(in srgb, var(--rib) 70%, #1d2333); }
+#book .bk-name::before, #book .bk-name::after, #daily .bk-name::before, #daily .bk-name::after { content: ''; position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; clip-path: var(--ridge); }
+#book .bk-name::before, #daily .bk-name::before { z-index: -1; background: repeating-linear-gradient(transparent 0 6px, #ffffff12 6px 7px), var(--rib); }
+#book .bk-name::after, #daily .bk-name::after { z-index: -2; translate: 0 4px; background: color-mix(in srgb, var(--rib) 70%, #1d2333); }
 .bk-name small { position: absolute; right: 14px; bottom: -15px; padding: 5px 14px 6px; font-size: 15px; letter-spacing: 0.5px; color: #8a7a4e; font-variant-numeric: tabular-nums; white-space: nowrap;
   rotate: 6deg; filter: drop-shadow(0 3px 0 #1d233340); }
 .bk-name small::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #f6e7b0;
@@ -1093,36 +1170,50 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card.replay .rp-stk .intro-cell { width: 30px; height: 30px; font-size: 30px; }
 .card:focus { outline: none; }
 
-/* ---------- Daily challenge ---------- */
-.week { display: flex; gap: 6px; margin-top: 14px; }
-.day { display: grid; justify-items: center; gap: 4px; font-weight: 800; font-size: 14px; color: #fff; }
-.day i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-style: normal; background: #ffffff38; }
-.day.done i { background: #fff; }
-.day.now i { background: #fff; box-shadow: inset 0 0 0 3px var(--gold); }
-.day.now b { font-weight: 800; font-size: 18px; color: var(--fg); }
-.today { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 340px; margin: 22px 0 0; padding: 18px 18px 22px; border-radius: 22px; background: #fff; box-shadow: 0 6px 0 #0000000f; }
-.today .ttl { font-weight: 800; font-size: 24px; line-height: 1.1; color: var(--fg); }
+/* ---------- Daily challenge ----------
+   Like a notebook's screen: torn paper home button, the name on a strip of tape with the month's count on its cream
+   scrap, the week as little stickers (today with the dashed ring of the next level, a won day with its shape) and today's
+   shape on a white sticker with a peeled corner and a hard shadow. */
+.week { display: flex; gap: 7px; margin-top: 26px; }
+.day { display: grid; justify-items: center; gap: 6px; font-weight: 800; font-size: 14px; color: #fff; }
+/* Only the day's own square (> i): the won day's little silhouette is made of <i> too, and they took its size. */
+.day > i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-style: normal; background: #ffffff40; }
+.day.done > i, .day.now > i { background: #fff; box-shadow: 0 3px 0 color-mix(in srgb, var(--panel) 70%, transparent); }
+.day.done > i { rotate: -5deg; }
+.day.now > i { outline: 2.5px dashed #fff; outline-offset: 5px; }
+.day.now b { font-weight: 800; font-size: 18px; color: var(--panel); }
+.day.now > i:has(.mini-shape) { outline: 0; rotate: -5deg; }
+.today { position: relative; display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 340px; margin: 26px 0 0; padding: 20px 18px 22px; border-radius: 22px; background: #fff;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--panel) 70%, transparent); rotate: -1deg; }
+.today::before { content: ''; position: absolute; left: 0; top: 0; width: 66px; height: 66px; border-radius: 22px 0 24px 0;
+  background: linear-gradient(135deg, var(--bg) 50%, #dde2ea 50%); box-shadow: 3px 5px 7px -2px #00000038; }
+/* Won today: no button, a green check and the words (a grey button that did nothing looked broken). */
+.today .back-tomorrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-weight: 800; font-size: 19px; color: var(--fg); }
+.today .back-tomorrow .badge-ok { --under: #fff; position: relative; right: auto; top: auto; margin: 0; flex: none; box-shadow: 0 0 0 2px #1d233314, 0 3px 0 #1d23331f; }
+.today .ttl { font: 400 26px/1.1 'Lilita One', 'Baloo 2', sans-serif; color: var(--fg); }
 .today .btn { min-width: 200px; }
-.month { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-weight: 800; font-size: 16px; color: #fff; }
-.month span { text-transform: capitalize; opacity: 0.9; }
-.month b { font-weight: 800; font-size: 19px; }
+#month { text-transform: none; }
 
 /* ---------- Phone on its side: two columns ----------
-   Home: the logo on the left, the buttons on the right, settings in the corner.
+   Home: the logo on the left; on the right the buttons up high and the notebook under them, settings in the corner.
    Game: the board on the left; on the right the title bar, the sticker with the goals and the tray of pieces.
    (The same condition is in fit(), which sizes the board for it.) */
 @media (orientation: landscape) and (max-height: 560px) {
   .screen { padding-left: calc(env(safe-area-inset-left, 0px) + 20px); padding-right: calc(env(safe-area-inset-right, 0px) + 20px); }
-  #home { display: grid; grid-template-columns: auto auto; grid-template-areas: "hero menu"; justify-content: center; align-content: center; column-gap: min(48px, 4vw); row-gap: 12px; }
+  #home { display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; grid-template-areas: "hero menu" "hero book"; justify-content: center; align-content: stretch; column-gap: min(48px, 4vw); row-gap: 12px; }
   .hero { grid-area: hero; align-self: center; width: min(300px, 36vw, 74vh); margin: 0; }
-  #home .menu, #home:has(#gear.hide) .menu { grid-area: menu; align-self: center; width: min(330px, 48vw); margin: 0; }
+  #home .menu, #home:has(#gear.hide) .menu { grid-area: menu; align-self: start; width: min(330px, 48vw); margin: 8px 0 0; }
+  /* A new player has only «Jugar»: it stays in the middle. */
+  #home:has(#gear.hide) .menu { grid-row: 1 / -1; align-self: center; margin: 0; }
   #home .gear { position: absolute; top: calc(var(--st) + 12px); right: calc(env(safe-area-inset-right, 0px) + 20px); margin: 0; }
   /* The two columns keep clear of the settings corner, and the buttons get a little shorter. */
   #home:not(:has(#gear.hide)) { padding-right: calc(env(safe-area-inset-right, 0px) + 84px); }
-  /* The notebook stays at the bottom, in the left corner, a third of it below the edge; the shelf goes four by four. */
-  #home { --bkw: min(100px, 24vh); }
-  #home .booklet { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 26px); bottom: calc(var(--bkw) / -0.64 * 0.4); margin: 0; }
+  /* The notebook under the buttons, at the bottom, a third of it below the edge (Mau, 12 dic 2026); the shelf goes four by four. */
+  #home { --bkw: min(140px, 34vh); }
+  #home .booklet { grid-area: book; justify-self: center; align-self: end; margin: 0 0 calc(var(--bkw) / -0.64 * 0.34 - var(--sb)); }
   .nb-shelf { width: min(760px, 86vw); grid-template-columns: repeat(4, 1fr); }
+  #books { --shw: min(760px, 86vw); --hh: calc(var(--st) + 112px); }
+  /* The shelf's bar gets a little air from the top edge. */
   #home .hero { width: min(300px, 30vw, 70vh); }
   #home .menu { gap: 10px; }
   .btn.main { min-height: 60px; }
@@ -1175,3 +1266,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .hfan, .hfan.out, .hfan .hslot { animation: none; }
   .trail { opacity: 0.9; }
 }
+/* A notebook's level has two buttons on the left (home and its notebook): the title moves over and gets a little
+   smaller so its «?» sticker never lands on the notebook button. */
+#game:has(#to-book:not(.hide)) #title { --side: 180px; margin-left: 26px; }

@@ -314,11 +314,13 @@ export function clipSvg() {
     + `<polygon points="${pts(CLIP.body)}" fill="${CLIP.fill}" stroke="${CLIP.fill}" stroke-width="3" stroke-linejoin="round"/>`
     + `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CLIP.lineC}" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
-export function bossSvg(kind, { mood = 'calm', warn = false, size = 64 } = {}) {
+// whole: the box takes in every boss with his border and shade (some stick out of 0–100: Cucú's pendulum, Urraca's
+// tail), for where nothing may stick out, like a notebook's cover; the size then comes from the page.
+export function bossSvg(kind, { mood = 'calm', warn = false, size = 64, whole = false } = {}) {
   const draw = BOSS_FACES[kind] || BOSS_FACES.grumo;
   const art = draw({ mood, warn });
   // A die-cut sticker: the same shapes drawn fat in white underneath make the border, and once more below in shade.
-  return `<svg class="bsvg" width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible" aria-hidden="true"><g class="bshade">${art}</g><g class="brim">${art}</g>${art}</svg>`;
+  return `<svg class="bsvg" ${whole ? 'viewBox="-12 -10 124 130"' : `width="${size}" height="${size}" viewBox="0 0 100 100" overflow="visible"`} aria-hidden="true"><g class="bshade">${art}</g><g class="brim">${art}</g>${art}</svg>`;
 }
 
 // ---------- The paper's squares and the special pipos, for the page (cards, goals); stage.js draws the board's ----------
