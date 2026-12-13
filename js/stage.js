@@ -808,7 +808,7 @@ function drawCorners() {
 const ghost = new Map(), will = new Set(), waiting = new Set();
 let rollAt = -1;
 // Ahead of time: where a growing strip goes next (tide, like the roll's square) and where Pegamento glues (glueAim).
-let tideAt = new Set(), glueAim = new Set(), windAim = [], inkAim = new Set(), growAt = new Map(), pullAim = [], cloudAim = [];
+let tideAt = new Set(), glueAim = new Set(), windAim = [], inkAim = new Set(), growAt = new Map(), pullAim = [], cloudAim = [], pestAim = [];
 let targets = [], targetColor = '#fff';
 // Calcar's figure: is (x, y) one of its squares; its squares and the gaps between them, filled in one color.
 const inFig = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !!paperAt[y * N + x]?.trace;
@@ -913,7 +913,9 @@ function paperSlot(i, p) {
   // Papel plegado: folded paper, a little bigger than its square so a fold reads as one sheet, with a soft edge below.
   // Papel enrollado: its sheet is drawn whole (foldTags).
   if (p.fold) return;
-  // Papel perforado: its line's squares are dotted all over with tiny holes, so it reads as the one to fill.
+  // Papel perforado: its line's squares are a cream sheet of paper with its fibers (Mau, 12 dic 2026), dotted all over
+  // with tiny holes, so it reads as the one to fill.
+  if (p.perf) slotsG.roundRect(x0, y0, s, s, 0.2 * s).fill(PERF_PAPER).roundRect(x0, y0, s, s, 0.2 * s).fill(PAPER);
   if (p.perf) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) slotsG.circle(x0 + (a + 0.5 + (b % 2) * 0.5 - 0.25) * s / 4, y0 + (b + 0.5) * s / 4, 0.035 * s).fill(PERF_DOT);
   // A row of little holes along the edge where it tears, and scissors at both ends of it, cutting along (over the pipos).
   if (p.perf) {
@@ -951,7 +953,7 @@ function scissors(g, cx, cy, ax, ay, r) {
 const SCISSOR = '#8d96a6', SCISSOR_H = '#e07a8a';
 // Descubrir la lámina, a square still hidden: lilac foil with light stripes and a little sparkle in its corner.
 const FOIL = '#d9d3ea', FOIL_LINE = '#ebe7f4', FOIL_EDGE = '#c4bcdc';
-const FOLD = '#e8dfcb', FOLD_EDGE = '#c9bea4', ROLL = '#f5eedf', ROLL_SHINE = '#fffaf0', FOLD_TAG = '#b8a98c', PERF = '#9aa3b2', PERF_DOT = '#cdd2db', CLOUD = '#eef3fb', CLOUD_EDGE = '#c6d4ec';
+const FOLD = '#e8dfcb', FOLD_EDGE = '#c9bea4', ROLL = '#f5eedf', ROLL_SHINE = '#fffaf0', FOLD_TAG = '#b8a98c', PERF = '#9aa3b2', PERF_DOT = '#cdd2db', PERF_PAPER = '#f6f1e4', CLOUD = '#eef3fb', CLOUD_EDGE = '#c6d4ec';
 function plateCover(g, x, y, s) {
   g.roundRect(x, y, s, s, 0.2 * s).fill(FOIL_EDGE).roundRect(x, y, s, 0.93 * s, 0.2 * s).fill(FOIL);
   stripes(g, x, y, s, FOIL_LINE);
@@ -1113,6 +1115,24 @@ function drawMarks() {
       .roundRect(x + 0.24 * U, y + 0.04 * U, 0.1 * U, 0.2 * U, 0.05 * U).fill(GLUE).circle(x + 0.29 * U, y + 0.25 * U, 0.06 * U).fill(GLUE_DROP)
       .roundRect(x + 0.64 * U, y + 0.04 * U, 0.08 * U, 0.13 * U, 0.04 * U).fill(GLUE);
   }
+  // Infinito's board about to tape a pipo: two pale strips of tape already lying across it; about to rush it: its round
+  // badge, empty, on a dashed red ring (in its top right corner, where the count will go).
+  for (const [x, y, kind] of pestAim) {
+    const i = y * N + x;
+    if (!views[i] || !grow[i]) continue;
+    const g = aimG(i), X = sx(x), Y = sx(y), c = U / 2;
+    if (!g) continue;
+    if (kind === 'old') for (const a of [32, -32]) {
+      const r = a * Math.PI / 180, w = 1.18 * U, h = 0.22 * U, cos = Math.cos(r), sin = Math.sin(r);
+      const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].flatMap(([a, b]) => [X + c + a * cos - b * sin, Y + c + a * sin + b * cos]);
+      g.poly(pts).fill({ color: YTAPE.color, alpha: 0.55 });
+    }
+    else {
+      const bx = X + 0.82 * U, by = Y + 0.18 * U, R = 0.2 * U;
+      g.circle(bx, by, R).fill({ color: '#ffffff', alpha: 0.9 });
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.moveTo(bx + R * Math.cos(a), by + R * Math.sin(a)).arc(bx, by, R, a, a + Math.PI / 10).stroke({ width: 0.05 * U, color: '#e86a7a' }); }
+    }
+  }
   // Jefe Nube's next cloud: a dotted outline round its squares.
   if (cloudAim.length) {
     const xs = cloudAim.map(([x]) => x), ys = cloudAim.map(([, y]) => y), x0 = sx(Math.min(...xs)) - 0.06 * U, y0 = sx(Math.min(...ys)) - 0.06 * U;
@@ -1246,11 +1266,12 @@ function rolled(box, side, k) {
   const b = sheetBox(box), g = new Graphics(), across = side === 'l' || side === 'r', len = across ? b.w : b.h, out = len * k, R = 0.42 * U;
   // The sheet left out: from the far edge back towards the board.
   const sheet = side === 'l' ? [b.x + len - out, b.y, out, b.h] : side === 'r' ? [b.x, b.y, out, b.h] : side === 't' ? [b.x, b.y + len - out, b.w, out] : [b.x, b.y, b.w, out];
-  g.roundRect(...sheet, 0.18 * U).fill(FOLD);
+  // (With the white paper's fibers over it, sheet and roll alike: Mau, 12 dic 2026.)
+  g.roundRect(...sheet, 0.18 * U).fill(FOLD).roundRect(...sheet, 0.18 * U).fill(PAPER);
   // The roll at the sheet's open edge.
   const at = side === 'l' ? b.x + len - out : side === 'r' ? b.x + out - R : side === 't' ? b.y + len - out : b.y + out - R;
   const roll = across ? [at, b.y - 0.02 * U, R, b.h + 0.04 * U] : [b.x - 0.02 * U, at, b.w + 0.04 * U, R];
-  g.roundRect(roll[0], roll[1] + (across ? 0.05 * U : 0), roll[2], roll[3], R / 2).fill(FOLD_EDGE).roundRect(...roll, R / 2).fill(ROLL);
+  g.roundRect(roll[0], roll[1] + (across ? 0.05 * U : 0), roll[2], roll[3], R / 2).fill(FOLD_EDGE).roundRect(...roll, R / 2).fill(ROLL).roundRect(...roll, R / 2).fill(PAPER);
   if (across) g.rect(roll[0] + R * 0.18, roll[1] + R * 0.3, R * 0.16, roll[3] - R * 0.6).fill(ROLL_SHINE).rect(roll[0] + R * 0.62, roll[1] + 0.06 * U, R * 0.08, roll[3] - 0.12 * U).fill(FOLD_EDGE);
   else g.rect(roll[0] + R * 0.3, roll[1] + R * 0.18, roll[2] - R * 0.6, R * 0.16).fill(ROLL_SHINE).rect(roll[0] + 0.06 * U, roll[1] + R * 0.62, roll[2] - 0.12 * U, R * 0.08).fill(FOLD_EDGE);
   return g;
@@ -1649,8 +1670,9 @@ export function rollMark(cell) {
 }
 // tide: squares a strip grows onto with the next piece; glue: Pegamento's squares for his next turn. [[x, y]] each.
 // grow: [[x, y, face x, face y, its color]] where accordions stretch next; pull: magnets about to pull, [[x, y, [[x, y, to x, to y]]]].
-export function setAims({ tide = [], glue = [], wind = [], ink = [], grow: g = [], pull = [], cloud = [] }) {
-  cloudAim = cloud; aimK.fill(1);
+// pest: [[x, y, 'old' | 'rush']] the pipo Infinito's board tapes or rushes with the next piece.
+export function setAims({ tide = [], glue = [], wind = [], ink = [], grow: g = [], pull = [], cloud = [], pest = [] }) {
+  cloudAim = cloud; pestAim = pest; aimK.fill(1);
   tideAt = new Set(tide.map(([x, y]) => y * N + x)); glueAim = new Set(glue.map(([x, y]) => y * N + x)); windAim = wind; inkAim = new Set(ink.map(([x, y]) => y * N + x));
   growAt = new Map(g.map(([x, y, hx, hy, c]) => [y * N + x, { c: color(c || 'g'), d: [Math.sign(x - hx), Math.sign(y - hy)] }])); pullAim = pull;
   drawSlots(performance.now()); drawMarks(); kick();

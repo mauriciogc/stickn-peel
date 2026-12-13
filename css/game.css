@@ -78,6 +78,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Mochi, who comes down from the top of the screen to swap the tag. */
 .mochi-peel { position: absolute; z-index: 7; left: 0; top: 0; pointer-events: none; }
 .mochi-peel .art { display: block; }
+/* Combo x10: Mochi jumps up from the bottom of the screen, cheering (mochiCheer). */
+.mochi-cheer { position: fixed; z-index: 8; bottom: calc(-14px + env(safe-area-inset-bottom)); pointer-events: none; }
+.mochi-cheer .art { display: block; }
 /* The smallest phones: a smaller tag so it keeps clear of the buttons. */
 @media (max-width: 340px) and (orientation: portrait) { .name-tag { --fs: 21px; --curl: 16px; padding: 7px 22px; } }
 /* «?»: a small round sticker stuck over the tag's left end, slightly crooked. It shows the level's cards again. */
@@ -257,6 +260,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* The combo lives on the points: a tag on the corner and three bars for the moves it has left. */
 .combo { position: absolute; top: -22px; right: -10px; font-style: normal; font-weight: 800; font-size: 19px; line-height: 1; color: #fff; padding: 2px 9px 4px; border-radius: 11px; background: var(--hot); rotate: 7deg; transition: scale 240ms var(--spring), opacity 200ms; }
 .combo.off { scale: 0; opacity: 0; }
+/* It grows with the combo's step (x2, x4, x6, x8, x10), in the colors of its sticker. */
+.combo { transition: scale 240ms var(--spring), opacity 200ms, font-size 240ms var(--spring), background-color 200ms; }
+.combo[data-step="1"] { background: #4f93e0; }
+.combo[data-step="2"] { background: #3fae8f; font-size: 21px; }
+.combo[data-step="3"] { background: #f2a93b; font-size: 23px; }
+.combo[data-step="4"] { background: #e2709f; font-size: 26px; }
+.combo[data-step="5"] { background: var(--hot); font-size: 30px; box-shadow: 0 0 0 3px #fff; }
 .combo.pop { animation: tagpop 360ms var(--spring); }
 @keyframes tagpop { 40% { transform: scale(1.4) rotate(6deg); } }
 .fuel { position: absolute; right: 0; bottom: -10px; display: flex; gap: 3px; height: 5px; }
@@ -657,6 +667,14 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .greveal .spark { left: 0; top: -14px; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); opacity: 0; background: #fff8e6;
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
   translate: calc(cos(var(--a)) * var(--r)) calc(sin(var(--a)) * var(--r)); }
+/* A new record (recordFx): the gift's big sticker (white paper, its bottom right corner peeled over, a hard shadow), with
+   the gold crown big, «¡Nuevo récord!» in deep gold and the points on a gold strip, over the gift's rays. */
+.rec-fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.rcard { --u: 172px; --fold: 34px; left: calc(var(--u) / -2); top: calc(var(--u) / -2 - 14px); width: var(--u); height: var(--u); filter: drop-shadow(0 6px 0 #0000002a); }
+.rcard .gsheet { place-content: center; justify-items: center; gap: 2px; text-align: center; }
+.rcard .gsheet .art { margin: -4px 0 0; }
+.rcard b { font: 400 25px/0.98 'Lilita One', 'Baloo 2', sans-serif; color: #d39a26; }
+.rcard span { margin-top: 5px; padding: 3px 12px 4px; border-radius: 10px; background: #f6c445; color: #fff; font-weight: 900; font-size: 18px; line-height: 1.1; text-shadow: 0 1.5px 0 #c98d22; }
 /* The picture of Descubrir la lámina, all of it shown: the same sticker in the picture's own proportions, bigger, and a
    «Seguir» under its name. */
 .pcard { --u: 168px; --fold: 34px; width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); left: calc(var(--u) * var(--w) / -2); top: calc(var(--u) * var(--h) / -2 - 14px); }
@@ -845,7 +863,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .stk.big { font-size: 46px; }
 .stk.gold { --t: #f2a93b; } .stk.hot { --t: #e86a7a; } .stk.cool { --t: #4f93e0; } .stk.mint { --t: #3fae8f; } .stk.pink { --t: #e2709f; } .stk.plain { --t: var(--fg); }
 .pts { position: absolute; font-weight: 800; font-size: 22px; color: var(--fg); text-shadow: 0 -2px 0 #fff, 2px 0 0 #fff, 0 2px 0 #fff, -2px 0 0 #fff; white-space: nowrap; }
-.stamp { position: absolute; font-weight: 800; font-size: 36px; color: var(--hot); border: 5px solid var(--hot); border-radius: 14px; padding: 0 16px 2px; background: #fff; letter-spacing: 2px; }
 /* Level won: colored squares behind the words, the words in the sign's colors with a thick white edge. */
 .victory { position: absolute; display: grid; place-items: center; translate: -50% -50%; }
 .vword { position: relative; white-space: nowrap; font-weight: 800; font-size: 52px; line-height: 1; }
@@ -1152,7 +1169,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .paper-move { background: url('../img/paper.png') 0 0 / 140px, repeating-radial-gradient(circle at 50% 40%, transparent 0 26px, #e2edc9 26px 28px), #fdfff6; }
 .paper-cut { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(transparent 0 118px, #e6cf8e 118px 120px), #fffcf2; }
 /* A level: a square sticker with a white edge, a deeper bottom and its top right corner lifted, a little crooked.
-   Won: green with its medal. Next: bigger, the notebook's color, a dashed ring. Shut: grey with a padlock. Gift: yellow,
+   Won: green with its medal. Next: bigger, the notebook's color, no ring (it did not show; Mau, 12 dic 2026). Shut: grey with a padlock. Gift: yellow,
    a pink ribbon and bow. */
 .bk-node { --f: #c9cdd5; --e: #a9aebb; position: absolute; z-index: 2; translate: -50% -50%; rotate: var(--t, 0deg); display: block; transition: transform 120ms var(--ease-out); }
 .bk-node .tile { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--f); overflow: hidden;
@@ -1162,7 +1179,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .bk-node:active { transform: scale(0.9); }
 .bk-node.won { --f: var(--green); --e: var(--green-d); }
 .bk-node.next { --f: var(--rib); --e: var(--deep); z-index: 3; }
-.bk-node.next .tile { width: 66px; height: 66px; border-radius: 19px; outline: 3px dashed #fff; outline-offset: 9px; }
+.bk-node.next .tile { width: 66px; height: 66px; border-radius: 19px; }
 .bk-node.next b { font-size: 31px; }
 .bk-node.shut b { color: #f4f5f8; text-shadow: 0 2px 0 var(--e); }
 .bk-node .lock { position: absolute; right: -9px; bottom: -9px; z-index: 2; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #fff; color: #8a909c; box-shadow: 0 2px 0 #0000001a; }
@@ -1183,7 +1200,6 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .bk-boss.shut .crown { filter: grayscale(1) opacity(0.5); }
 .bk-boss.shut b::before { background: #b8bdc6; }
 .bk-boss.shut b { text-shadow: none; }
-.bk-boss.next .tile { outline: 3px dashed #fff; outline-offset: 10px; }
 .bk-boss .md { bottom: 14px; }
 /* The card of a won level: the medal it was won with, big; the three medals, what the next one asks for, and the
    sticker of what the level brings in. */
@@ -1215,7 +1231,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .today::before { content: ''; position: absolute; left: 0; top: 0; width: 66px; height: 66px; border-radius: 22px 0 24px 0;
   background: linear-gradient(135deg, var(--bg) 50%, #dde2ea 50%); box-shadow: 3px 5px 7px -2px #00000038; }
 /* Won today: no button, a green check and the words (a grey button that did nothing looked broken). */
-.today .back-tomorrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-weight: 800; font-size: 19px; color: var(--fg); }
+.today .back-tomorrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-weight: 800; font-size: 19px; line-height: 1.2; color: var(--fg); }
 .today .back-tomorrow .badge-ok { --under: #fff; position: relative; right: auto; top: auto; margin: 0; flex: none; box-shadow: 0 0 0 2px #1d233314, 0 3px 0 #1d23331f; }
 .today .ttl { font: 400 26px/1.1 'Lilita One', 'Baloo 2', sans-serif; color: var(--fg); }
 .today .btn { min-width: 200px; }

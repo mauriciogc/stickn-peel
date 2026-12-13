@@ -6,7 +6,7 @@ import { rngOf, seeded, streams } from './rng.js';
 import { P, CATALOG as C } from './catalog.js';
 
 // Goes up when a rule changes how a game plays out: a replay only matches on the version it was played on.
-export const ENGINE_VERSION = 15;
+export const ENGINE_VERSION = 16;
 
 export const N = 9;
 export const isHole = c => !!c?.hole;
@@ -258,10 +258,11 @@ export function play(state, piece, gx, gy) {
   // it: a plain pipo of that color from then on (with the face of its color), before painters and lines (so its line
   // can be pure).
   // tinted: [[x, y, the cell as it is now]].
-  const tinted = [];
+  // (One in the piece itself waits for the next piece put beside it: Infinito brings them in pieces.)
+  const tinted = [], own = new Set(piece.shape.map(([x, y]) => (gy + y) * N + gx + x));
   for (const [x, y] of piece.shape.map(([x, y]) => [gx + x, gy + y])) for (const [dx, dy] of NEIGH) {
     const t = g[y + dy]?.[x + dx], c = g[y][x].c;
-    if (t?.black && c) { delete t.black; delete t.face; t.c = c; tinted.push([x + dx, y + dy, structuredClone(t)]); }
+    if (t?.black && c && !own.has((y + dy) * N + x + dx)) { delete t.black; delete t.face; t.c = c; tinted.push([x + dx, y + dy, structuredClone(t)]); }
   }
   if (tinted.length) emit(state, 'tint', { cells: at(tinted) });
   // A Pipo Espejo beside the piece copies what came (before painters: a copied painter paints too, once).
@@ -590,6 +591,11 @@ export function dressPiece(p, rng = Math.random, opts = {}) {
   else if (rng() < (opts.star || 0)) cell().star = true;
   else if (rng() < (opts.arrow || 0)) cell().arrow = rng() < 0.5 ? 'h' : 'v';
   else if (rng() < (opts.holo ?? P.holo.chance)) cell().holo = true;
+  // Infinito's own (stages): a Camaleón negro, a Pipo Cangrejo or a Prisa con premio in the piece. (Only drawn when on,
+  // so the levels' luck stays as it was.)
+  else if (opts.black && rng() < opts.black) { const t = cell(); delete t.c; t.black = true; }
+  else if (opts.snip && rng() < opts.snip) cell().snip = true;
+  else if (opts.rushPrize && rng() < opts.rushPrize) Object.assign(cell(), { rush: P.rush.from + Math.floor(rng() * (P.rush.to - P.rush.from + 1)), rushPrize: true });
   return p;
 }
 
@@ -1516,8 +1522,7 @@ const fitsRainbow = (grid, p) => grid.some((row, y) => row.some((c, x) => {
 // Of the helps held, the ones that would make one of the tray's pieces fit.
 const RESCUE = { rotate: fitsTurned, scissors: fitsCut, eraser: fitsErased, peeler: fitsPeeled, rainbow: fitsRainbow, repaper: grid => grid.some(r => r.some(c => !c)) };
 export const rescues = (grid, tray, kinds) => kinds.filter(k => RESCUE[k] && tray.some(t => t && RESCUE[k](grid, t)));
-// Endless: arrows now and then, and a strip of masking tape every 15 to 20 pieces.
-export const ENDLESS_STICKERS = { arrow: P.arrow.endless };
+// Endless: a strip of masking tape every 15 to 20 pieces (what the pieces bring: endlessStickers).
 export const ENDLESS_STRIPS = P.strip.endless;
 const RAINBOW = { shape: [[0, 0]], cells: [{ rainbow: true }] };
 
@@ -1531,14 +1536,77 @@ export function levelGame(def, seed, { gifts = 0, won = false, helps = helpsAt(0
   refill(s);
   return s;
 }
-// tide: Marea de cinta is open (level 56 won): some of its strips grow.
-export function endlessGame(attempt, { tide = false } = {}) {
-  const s = { mode: 'endless', grid: emptyGrid(), tray: [], score: 0, combo: 0, sinceClear: 0, seed: { attempt }, engine: ENGINE_VERSION, rng: streams(attempt), moves: [], log: [], stickers: ENDLESS_STICKERS };
+// open: the mechanics the player has unlocked in the notebooks (their level won); Infinito brings them in by stages.
+export function endlessGame(attempt, { open = [] } = {}) {
+  const s = { mode: 'endless', grid: emptyGrid(), tray: [], score: 0, combo: 0, sinceClear: 0, seed: { attempt }, engine: ENGINE_VERSION, rng: streams(attempt), moves: [], log: [], open: [...open], stage: 0 };
   s.strips = stripClock(ENDLESS_STRIPS, rngOf(s, 'mechanics'));
-  if (tide) { s.strips.grow = P.tide.endless; s.tide = { every: P.tide.every, left: P.tide.every }; }
+  s.stickers = endlessStickers(s);
   refill(s);
   return s;
 }
+// ---------- Infinito by stages (catalog: stages) ----------
+const ST = P.stages;
+export const stageAt = score => ST.at.findLastIndex(a => score >= a);
+// The stage a mechanic comes in at, and whether it is on now (holo and arrows need no notebook).
+const stageOf = k => ST.adds.findIndex(list => list.includes(k));
+const isOn = (s, k) => (k === 'holo' || k === 'arrow' || s.open?.includes(k)) && stageOf(k) >= 0 && stageOf(k) <= (s.stage || 0);
+const GOOD = ['gum', 'painter', 'black', 'snip', 'rushPrize', 'big', 'holo', 'arrow'];
+// What the pieces bring at this stage: each one on with its chance (fewer good ones in Dominio).
+function endlessStickers(s) {
+  const k = s.stage >= ST.at.length - 1 ? ST.good : 1;
+  const out = { holo: isOn(s, 'holo') ? P.holo.chance * k : 0 };
+  for (const m of ['arrow', 'gum', 'layers', 'painter', 'black', 'snip', 'big', 'rushPrize']) if (isOn(s, m)) out[m] = P[m].endless * (GOOD.includes(m) ? k : 1);
+  return out;
+}
+// The points reached a new stage: its mechanics come in (the next tray on), the tide starts growing, the board starts
+// its pests. Returns the stage, or null when it stays.
+function stageUp(s) {
+  const now = stageAt(s.score);
+  if (now <= (s.stage || 0)) return null;
+  s.stage = now;
+  s.stickers = endlessStickers(s);
+  if (isOn(s, 'tide') && !s.tide) { s.strips.grow = P.tide.endless; s.tide = { every: P.tide.every, left: P.tide.every }; }
+  const range = ST.pest[now], kinds = ['old', 'rush'].filter(k => isOn(s, k));
+  if (range && kinds.length) {
+    const gap = rng => range[0] + Math.floor(rng() * (range[1] - range[0] + 1));
+    s.pest = { ...(s.pest || {}), left: s.pest?.at ? s.pest.left : Math.min(s.pest?.left ?? Infinity, gap(rngOf(s, 'mechanics'))) };
+  }
+  emit(s, 'stage', { stage: now });
+  return now;
+}
+// The board's tough ones (Infinito, from Complicaciones): every few pieces it marks a plain pipo (state.pest.at, shown
+// the piece before) and then tapes it (2 strips) or turns it into a Prisa. A marked pipo peeled in time is spared; never
+// right after an empty board (cleared: this move emptied it). Returns [[x, y, kind]] of what it did.
+function pestTurn(s, rng, cleared) {
+  const p = s.pest; if (!p) return [];
+  const range = ST.pest[s.stage], kinds = ['old', 'rush'].filter(k => isOn(s, k));
+  if (!range || !kinds.length) return [];
+  const gap = () => range[0] + Math.floor(rng() * (range[1] - range[0] + 1));
+  if (cleared) { p.at = null; p.left = Math.max(p.left, 3); return []; }
+  const g = s.grid, out = [];
+  if (p.at) {
+    const [x, y] = p.at, c = g[y][x];
+    if (plain(c) && !c.black && !c.painter) {
+      if (p.kind === 'old') g[y][x] = { old: P.old.strips, shade: c.c, ...(c.face ? { face: c.face } : {}) };
+      else c.rush = P.rush.from + Math.floor(rng() * (P.rush.to - P.rush.from + 1));
+      out.push([x, y, p.kind]);
+      emit(s, 'pest', { kind: p.kind, cells: [[x, y]] });
+    }
+    p.at = null; p.left = gap();
+    return out;
+  }
+  if (--p.left > 1) return [];
+  // The piece before: one plain pipo, in the fullest line (where it gets in the way most).
+  const list = [];
+  g.forEach((row, y) => row.forEach((c, x) => { if (plain(c) && !c.black && !c.painter) list.push([x, y]); }));
+  if (!list.length) { p.left = 2; return []; }
+  const fill = ([x, y]) => Math.max(g[y].filter(real).length, g.filter(r => real(r[x])).length) + rng() * 0.5;
+  p.at = list.reduce((a, b) => fill(b) > fill(a) ? b : a);
+  p.kind = kinds[Math.floor(rng() * kinds.length)];
+  return [];
+}
+// The pipo the board will tape or rush with the next piece: [[x, y, kind]] (none when nothing is marked).
+export const pestAim = s => s.pest?.at ? [[...s.pest.at, s.pest.kind]] : [];
 // Three new pieces. A level leans a little to the color its goals still want; a gift comes in one piece at most.
 // keep: only those places of the tray get a piece (Repapel changes only the pieces that were left).
 export function refill(state, keep) {
@@ -1625,8 +1693,13 @@ export function* move(state, a) {
       } else yield { step: 'tidy', over: tidy.over };
     }
   } else {
-    yield { step: 'strip', cells: stripTurn(state, rngOf(state, 'mechanics')) };
+    const stage = stageUp(state);
+    if (stage != null) yield { step: 'stage', stage };
+    const mech = rngOf(state, 'mechanics');
+    yield { step: 'rush', ...rushTurn(state) };
+    yield { step: 'strip', cells: stripTurn(state, mech) };
     yield { step: 'tide', cells: tideTurn(state) };
+    yield { step: 'pest', cells: pestTurn(state, mech, res.boardClear) };
   }
   if (state.tray.every(t => !t)) { refill(state); yield { step: 'tray' }; }
   const turnable = a.hold && rescues(state.grid, state.tray, a.hold).length;
@@ -1640,7 +1713,7 @@ export function addMore(state) {
   emit(state, 'help', { kind: 'more' });
 }
 // What Deshacer brings back: the game as it was, generators included (the log and the moves list only grow).
-export const snapshot = s => structuredClone({ grid: s.grid, paper: s.paper, tray: s.tray, movesLeft: s.movesLeft, goals: s.goals, combo: s.combo, sinceClear: s.sinceClear, score: s.score, boss: s.boss, roll: s.roll, strips: s.strips, tide: s.tide, queue: s.queue, rng: s.rng, gave: s.gave, bigOwed: s.bigOwed, played: s.played, folds: s.folds, perf: s.perf, cloud: s.cloud, lab: s.lab });
+export const snapshot = s => structuredClone({ grid: s.grid, paper: s.paper, tray: s.tray, movesLeft: s.movesLeft, goals: s.goals, combo: s.combo, sinceClear: s.sinceClear, score: s.score, boss: s.boss, roll: s.roll, strips: s.strips, tide: s.tide, queue: s.queue, rng: s.rng, gave: s.gave, bigOwed: s.bigOwed, played: s.played, folds: s.folds, perf: s.perf, cloud: s.cloud, lab: s.lab, stage: s.stage, pest: s.pest, stickers: s.stickers });
 export function undo(state, snap) {
   state.moves?.push({ undo: true });
   Object.assign(state, structuredClone(snap));

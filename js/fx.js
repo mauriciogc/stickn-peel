@@ -39,7 +39,7 @@ export const sfx = {
   place: () => { noise(0.06, 0.35, 0, 900); tone(150, 0.1, 'sine', 0.3, 0, 0.55); tone(700, 0.04, 'triangle', 0.05, 0.01); },
   no: () => { tone(300, 0.09, 'triangle', 0.09, 0, 0.8); tone(240, 0.12, 'triangle', 0.09, 0.09, 0.8); },
   clear: (lines, combo) => {
-    const b = Math.min(combo - 1, 6);
+    const b = Math.min(combo - 1, 9);
     for (let i = 0; i < 2 + lines; i++) bell(note(b + i * 2), i * 0.06, 0.1);
   },
   pure: () => [0, 4, 7, 12].forEach((n, i) => bell(note(n) * 2, 0.25 + i * 0.05, 0.06, 0.25)),
@@ -60,8 +60,10 @@ const layer = document.createElement('div'); layer.className = 'fx'; document.bo
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // Words for good moves that pop and go. tone: 'gold' | 'hot' | 'cool' | 'mint' | 'plain'
-export function sticker(x, y, text, { big = false, tone = 'plain', tilt = rnd(-8, 8), hold = 650 } = {}) {
+// size: its own font size in px, over big (the combo grows with it).
+export function sticker(x, y, text, { big = false, tone = 'plain', tilt = rnd(-8, 8), hold = 650, size = 0 } = {}) {
   const t = document.createElement('div'); t.className = `stk ${tone}` + (big ? ' big' : '');
+  if (size) t.style.fontSize = size + 'px';
   t.textContent = text; t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.setProperty('--tilt', tilt + 'deg');
   layer.append(t);
   t.animate([
@@ -95,18 +97,6 @@ export function flyMini(from, toEl, color, delay = 0) {
     { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) rotate(10deg)`, offset: 0.6 },
     { transform: `translate(${dx}px, ${dy}px) scale(0.6)` },
   ], { duration: 650, delay, easing: 'ease-in-out', fill: 'both' }).onfinish = () => d.remove();
-}
-// Rubber stamp that thumps onto an element (new record).
-export function stamp(el, text) {
-  const r = el.getBoundingClientRect(), d = document.createElement('div'); d.className = 'stamp'; d.textContent = text;
-  d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height * 0.4 + 'px'; layer.append(d);
-  d.animate([
-    { transform: 'translate(-50%,-50%) scale(2.4) rotate(-4deg)', opacity: 0 },
-    { transform: 'translate(-50%,-50%) scale(0.92) rotate(-12deg)', opacity: 1, offset: 0.18 },
-    { transform: 'translate(-50%,-50%) scale(1) rotate(-12deg)', opacity: 1, offset: 0.26 },
-    { transform: 'translate(-50%,-50%) scale(1) rotate(-12deg)', opacity: 1, offset: 0.85 },
-    { transform: 'translate(-50%,-50%) scale(1) rotate(-12deg)', opacity: 0 },
-  ], { duration: 1800, easing: 'cubic-bezier(.3,.9,.3,1)' }).onfinish = () => d.remove();
 }
 // Little squares in the given colors scattered in a wide ring (radius r0 to r1, squashed by sx, sy; sy2 below the middle).
 // They pop out from the middle outwards, then float. Used behind the won medal and the won words.

@@ -55,11 +55,11 @@ export const CATALOG = {
   daily: { name: 'Reto del día', type: 'goals', modes: ['daily'], can: [] },
 
   // ---------- Adhesivos ----------
-  old: { name: 'Pipos con diurex', type: 'stickers', modes: ['levels'], can: ['tough', 'board', 'arrives'],
-    params: { strips: 2 },
+  old: { name: 'Pipos con diurex', type: 'stickers', modes: ['levels', 'endless'], can: ['tough', 'board', 'arrives'],
+    params: { strips: 2 }, // in Infinito the board tapes a plain pipo now and then (stages)
     text: 'Cada línea que toca a uno de estos pipos le quita una de sus dos tiras de diurex. Cuando pierde la última, queda libre, pero sigue en su casilla.', art: [{ old: 2 }, { old: 1 }] },
-  layers: { name: 'Doble capa', type: 'stickers', modes: ['levels'], can: ['color', 'paint', 'pure', 'layers', 'piece', 'board'],
-    params: { double: 0.3 }, // in a piece, two stickers underneath instead of one
+  layers: { name: 'Doble capa', type: 'stickers', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'layers', 'piece', 'board'],
+    params: { double: 0.3, endless: 0.03 }, // in a piece, two stickers underneath instead of one
     text: 'Hay un pipo debajo de otro. Cada línea despega solo el de arriba.', art: [{ c: 'b', layers: ['y'] }, { c: 'r', layers: ['g', 'o'] }] },
   rescue: { name: 'Cajas', type: 'stickers', modes: ['levels'], can: ['tough', 'board'],
     text: 'Completa una línea que toque la caja para quitarle la cinta. Adentro puede haber cualquier pipo… o nada.', art: [{ crate: 1 }, { crate: 1 }] },
@@ -75,13 +75,13 @@ export const CATALOG = {
     text: 'Cada pieza que pones hace bajar el rollo, que pega un pipo de diurex en la casilla marcada. Despégalos todos.', art: [{ c: 'g', tape: true }, { c: 'r', tape: true }, { c: 'y', tape: true }] },
 
   // ---------- Pipos especiales ----------
-  gum: { name: 'Chicle', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'],
+  gum: { name: 'Chicle', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'], params: { endless: 0.03 },
     text: 'Al despegarse, se lleva a sus vecinos del mismo color.', art: [{ c: 'g' }, { c: 'g', gum: true }, { c: 'g' }] },
   sleepy: { name: 'Dormilón', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'board'],
     text: 'Mientras duerme, su fila y su columna no cuentan como líneas puras. Limpia una línea junto a él para despertarlo.', art: [{ c: 'b' }, { c: 'b', asleep: true }, { c: 'b' }] },
-  black: { name: 'Camaleón negro', type: 'pipos', modes: ['levels'], can: ['board'],
+  black: { name: 'Camaleón negro', type: 'pipos', modes: ['levels', 'endless'], can: ['board', 'piece'], params: { endless: 0.02 },
     text: 'Empieza sin color. En cuanto pongas un pipo a su lado, toma su color y se queda con él.', art: [{ c: 'b' }, { black: true }, { c: 'b' }] },
-  snip: { name: 'Pipo Cangrejo', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
+  snip: { name: 'Pipo Cangrejo', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'board', 'piece'], params: { endless: 0.02 },
     text: 'Al despegarse, usa las tenazas con sus vecinos de arriba, abajo y los lados: les quita pegamento, un pliegue, un broche, una tira de diurex o una capa.', art: [{ old: 2 }, { c: 'g', snip: true }, { c: 'b', layers: ['y'] }] },
   die: { name: 'Bordado', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
     text: 'Cada vez que despegas un pipo bordado, se abre la casilla bordada más cercana. Así crece el tablero.', art: [{ c: 'y', die: true }, { slot: 'shut' }, { slot: 'shut' }] },
@@ -94,11 +94,12 @@ export const CATALOG = {
   arrow: { name: 'Flechas', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'chain', 'piece', 'board'],
     params: { endless: 0.04 },
     text: 'Cuando despegas una flecha horizontal, se lleva toda su fila. Si es vertical, se lleva toda su columna.', art: [{ c: 'o', arrow: 'h' }, { c: 'b', arrow: 'v' }] },
-  big: { name: 'Grandote', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'tough', 'piece', 'board'],
+  big: { name: 'Grandote', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'tough', 'piece', 'board'],
+    params: { endless: 0.15 }, // of the 2×2 pieces only (about 1 % of all pieces)
     text: 'Ocupa cuatro casillas (2 × 2). Para despegarlo, limpia sus dos filas o sus dos columnas en la misma jugada. Puede estar en el tablero o venir en tus piezas.', art: [{ c: 'o', big: [0, 0] }] },
-  painter: { name: 'Pintor', type: 'pipos', modes: ['levels'], can: ['color', 'pure', 'piece'],
+  painter: { name: 'Pintor', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'pure', 'piece'], params: { endless: 0.02 },
     text: 'Cuando lo pones, pinta de su color a los pipos que estén en las ocho casillas de alrededor. Úsalo para armar líneas de un solo color.', art: [{ c: 'g' }, { c: 'b', painter: true }, { c: 'r' }] },
-  rush: { name: 'Prisa', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+  rush: { name: 'Prisa', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'counter', 'board', 'arrives'],
     params: { from: 3, to: 9, prize: 2, points: 100 }, // prize: pieces a Prisa con premio gives (points: in Infinito)
     text: 'Su cuenta baja cada vez que pones una pieza. Despégala antes de que llegue a cero o se quedará pegada con diurex.', art: [{ c: 'g', rush: 3 }, { c: 'r', rush: 1 }] },
   // Prisa avanzada (Mau, 11 dic 2026): the same Prisa with a ring that changes what counts (values in rush's params).
@@ -106,7 +107,7 @@ export const CATALOG = {
     text: 'Su cuenta solo baja cuando pones una pieza de su color. Si llega a cero, se queda pegada con diurex.', art: [{ c: 'b', rush: 3, rushc: true }, { c: 'r', rush: 2, rushc: true }] },
   rushChain: { name: 'Prisa en cadena', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
     text: 'Si su cuenta llega a cero, se pega con diurex y le baja 1 a la cuenta de las Prisas de al lado. Despégala antes y no activa la cadena.', art: [{ c: 'o', rush: 1, rushChain: true }, { c: 'g', rush: 2, rushChain: true }] },
-  rushPrize: { name: 'Prisa con premio', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'counter', 'board'],
+  rushPrize: { name: 'Prisa con premio', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'counter', 'board', 'piece'], params: { endless: 0.01 },
     text: 'Despégala antes de que llegue a cero y ganas dos piezas extra. Si llega a cero, se pega con diurex y pierdes el premio.', art: [{ c: 'r', rush: 3, rushPrize: true }] },
   accordion: { name: 'Pipo Acordeón', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'spawns', 'board'],
     params: { every: 3, max: 3 }, // every: pieces between growths; max: its squares at most
@@ -127,6 +128,15 @@ export const CATALOG = {
   shape: { name: 'Tablero con figura', type: 'paper', modes: ['levels', 'daily'], can: [],
     text: 'Para completar una línea, llena solo las casillas que existen en el tablero. Los huecos de afuera no cuentan.', art: null },
   themes: { name: 'Colores nuevos', type: 'paper', modes: ['endless'], can: [] },
+  // Infinito by stages (Mau, 12 dic 2026): calm at first, then more strategic and tougher as the points go up. Each stage
+  // adds its mechanics (only those whose notebook level the player has won; holo and arrows always), the pieces bring
+  // the good ones (their params.endless), the board the tough ones: every pest pieces (a range per stage, none before
+  // Complicaciones) it marks a plain pipo and, the piece after, tapes it or turns it into a Prisa. In Dominio the good
+  // ones come less (good). at: the points each stage starts at.
+  stages: { name: 'Etapas de Infinito', type: 'paper', modes: ['endless'], can: [],
+    params: { at: [0, 2500, 5000, 10000, 20000], names: ['Calentamiento', 'Estrategia', 'Complicaciones', 'Supervivencia', 'Dominio'],
+      adds: [['holo', 'arrow'], ['gum', 'painter', 'black'], ['layers', 'snip', 'old', 'tide'], ['rushPrize', 'big', 'rush'], []],
+      pest: [null, null, [12, 16], [9, 13], [6, 9]], good: 0.7 } },
   torn: { name: 'Papel rasgado', type: 'paper', modes: ['levels'], can: [],
     text: 'No puedes poner nada en la casilla rota. Las líneas se completan sin ella. Completa una línea que pase junto a la casilla para repararla.', art: [{ c: 'g' }, { slot: 'torn' }, { c: 'r' }] },
   glue: { name: 'Mancha de pegamento', type: 'paper', modes: ['levels'], can: [],
