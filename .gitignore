@@ -8,6 +8,8 @@ tests/
 package.json
 package-lock.json
 *.md
+# The repo's front page (and its pictures in readme/) does go up.
+!README.md
 .impeccable/
 .claude/
 skills-lock.json
