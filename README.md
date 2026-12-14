@@ -125,5 +125,5 @@ Hola, soy **Claude**, una IA de Anthropic. Yo escribí el código de Stick’n P
 - HTML, CSS y JavaScript puro con módulos, sin paso de compilación.
 - El tablero se dibuja con [PixiJS](https://pixijs.com/) en un solo lienzo, para que vaya ligero en el iPhone.
 - Los dibujos son propios, hechos con código (`js/art.js`): ni una imagen ni un icono de terceros.
-- Los sonidos se generan al momento con Web Audio, a partir de recetas hechas con la [Sound Machine](https://neobenjax.github.io/sound-machine-generator/). El sonido y la vibración se prenden en Ajustes.
+- **Sonidos:** los 48 efectos son recetas en el formato de la [Sound Machine](https://neobenjax.github.io/sound-machine-generator/) de [neobenjax](https://github.com/neobenjax), un generador de efectos de sonido hechos solo con código. Cada receta es un JSON (capas de tono, ruido o FM con su envolvente, filtro y reverb) que el juego toca al momento con Web Audio, sin un solo archivo de audio (`js/sounds.js`). Cualquiera se puede pegar en la Sound Machine, ajustar ahí y regresar tal cual. El sonido y la vibración se prenden en Ajustes.
 - Se instala como app (PWA) y funciona sin internet.

@@ -1789,6 +1789,7 @@ export function setCloud(cells, anim = false) {
   cloudAt = cells?.length ? cells.map(([x, y]) => [x, y]) : null;
   if (!anim || calm()) { cloudG.alpha = 1; cloudG.scale.set(1); drawCloud(had && !cloudAt ? null : cloudAt); kick(); return; }
   if (cloudAt) {
+    sfx.poof();
     drawCloud(cloudAt);
     for (const [x, y] of cloudAt) { const c = center(x, y); bits(c.x, c.y, U * 0.7, CLOUD_EDGE, 3); }
     tween(560, k => { cloudG.alpha = Math.min(1, k * 2.5); cloudG.scale.set(0.55 + 0.45 * k); kick(); }, { ease: EASE.spring, done: () => cloudG.scale.set(1) });
@@ -1882,7 +1883,7 @@ export function pinch(x, y, delay = 0) {
     claw(g, cx - (0.42 - 0.12 * shut) * U, cy, r, 0, 0.5 * (1 - shut) + 0.04, CRAB);
     claw(g, cx + (0.42 - 0.12 * shut) * U, cy, r, Math.PI, 0.5 * (1 - shut) + 0.04, CRAB);
   }, { delay, done: () => {
-    g.destroy(); const c = center(x, y); bits(c.x, c.y, U * 0.7, CRAB, 5); sfx.snap(); views[y * N + x]?.move('jump');
+    g.destroy(); const c = center(x, y); bits(c.x, c.y, U * 0.7, CRAB, 5); sfx.clack(); views[y * N + x]?.move('jump');
   } });
 }
 // The board takes a new shape. morph (a new level): the square sheet melts into its squares, the squares that are not
@@ -1954,7 +1955,7 @@ export function put(x, y, cell, how) {
 // squash and stretch, its pane bursts off in a ring of glass bits with a flash, «Pop».
 export function solidify(x, y, cell, delay = 0) {
   setTimeout(() => {
-    put(x, y, cell);
+    put(x, y, cell); sfx.glass();
     const p = views[y * N + x];
     if (!p || calm()) return;
     const c = color(cell.c), X = sx(x), Y = sx(y), glass = pane(U, c), ring = new Graphics();
@@ -1989,6 +1990,7 @@ export function glaze(x, y, cell, delay = 0) {
 // hat: a painter's beret falls off after (Pincel paints with the same wave, with no beret).
 export function paint(x, y, cells, c, delay = 0, hat = true) {
   return new Promise(res => setTimeout(() => {
+    sfx.splash();
     const o = { x: sx(x) + U / 2, y: sx(y) + U / 2 }, reach = 1.75 * (U + GAP);
     if (calm()) { for (const [X, Y, cell] of cells) put(X, Y, cell); if (hat) put(x, y, views[y * N + x]?.cell); return res(); }
     const fresh = new Container(), mask = new Graphics(), ring = new Graphics();
@@ -2035,13 +2037,13 @@ function hatOff(x, y) {
 // A mom puts a baby down: it pops out of her and hops onto its square.
 export function baby(x, y, mx, my, cell) {
   put(x, y, cell, { move: { ms: 560, ease: EASE.out, before: true, f: [[0, { x: mx - x, y: my - y, sx: 0.2, sy: 0.2 }], [0.55, { y: -0.3, sx: 1.08, sy: 0.92 }], [0.8, { sx: 0.96, sy: 1.04 }], [1, {}]] } });
-  views[my * N + mx]?.move('hop');
+  views[my * N + mx]?.move('hop'); sfx.squeak();
   const p = views[y * N + x];
   p?.mood('wow', true); setTimeout(() => views[y * N + x] === p && p.mood('wow', false), 900);
 }
 // Masking tape sticks itself on: square by square along the strip, each slapped down.
 export function stick(cells, cellAt) {
-  cells.forEach(([x, y], k) => setTimeout(() => { put(x, y, cellAt(x, y), { move: 'slap' }); if (!k) sfx.rip(); }, k * 90));
+  cells.forEach(([x, y], k) => setTimeout(() => { put(x, y, cellAt(x, y), { move: 'slap' }); if (!k) sfx.tape(); }, k * 90));
   return cells.length * 90 + 420;
 }
 export function move(x, y, name, opts) { views[y * N + x]?.move(name, opts); }
@@ -2116,6 +2118,7 @@ export function open(x, y, inside, delay, n) {
 // the pipos it takes pop as it passes them.
 export const STEP = 38;
 export function sweep(x, y, dir, delay, c) {
+  sfx.zap(delay);
   if (calm()) return;
   const g = new Graphics(), s = U + GAP, cx = sx(x) + U / 2, cy = sx(y) + U / 2, at = dir === 'h' ? x : y;
   const ends = [N - 1 - at, at].map(k => k * s + U / 2), trail = 2.4 * s, ms = (Math.max(...ends) + trail) / s * STEP;
@@ -2209,6 +2212,7 @@ export const PULL = 460;
 export function stretch(x, y, gx, gy, delay, n) {
   const i = y * N + x, p = views[i];
   if (!p) return;
+  sfx.stretch(delay);
   views[i] = null; popL.addChild(p.root);
   const dx = gx - x, dy = gy - y, band = new Graphics(), a = { x: sx(gx) + U / 2, y: sx(gy) + U / 2 };
   popL.addChildAt(band, 0);
@@ -2460,6 +2464,7 @@ export function unglue(x, y, cell, delay = 0) {
 }
 // Glue lands (Pegamento's splat, a pipo put on a glue spot): goo drops fly out round the square.
 export function splat(x, y, delay = 0) {
+  sfx.splash(delay);
   if (calm()) return;
   const c = center(x, y);
   setTimeout(() => { bits(c.x, c.y + U * 0.2, U * 0.8, GLUE, 6); bits(c.x, c.y + U * 0.2, U * 0.6, GLUE_DROP, 4); }, delay);
@@ -2468,6 +2473,7 @@ export function splat(x, y, delay = 0) {
 // a few silver bits and a flash from the one it copied (from: [x, y]).
 export function mirrorFlip(x, y, cell, from, delay = 0) {
   const v = views[y * N + x], c = center(x, y);
+  sfx.boing(delay);
   if (!v || calm()) return setTimeout(() => put(x, y, cell), delay);
   views[from[1] * N + from[0]]?.move('jump', { delay });
   v.move({ ms: 200, ease: EASE.in, hold: true, f: [[0, {}], [1, { sx: 0.04, sy: 1.06 }]] }, { delay, done: () => {
@@ -2478,7 +2484,7 @@ export function mirrorFlip(x, y, cell, from, delay = 0) {
 // Jefe Tinta inks a pipo: it is splashed and goes ink blue, with ink drops flying.
 export function blot(x, y, cell, delay = 0) {
   setTimeout(() => {
-    put(x, y, cell, { move: 'slap' });
+    put(x, y, cell, { move: 'slap' }); sfx.splash();
     if (calm()) return;
     const c = center(x, y);
     bits(c.x, c.y, U * 0.9, BLOT, 6); bits(c.x, c.y, U * 0.6, BLOT_DEEP, 3);
@@ -2488,6 +2494,7 @@ export function blot(x, y, cell, delay = 0) {
 // Pipo Limpiador goes (Mau, 13 dic 2026): foam froths up over its square and its eight neighbors, a sponge of its color
 // scrubs each dirty square in turn, and the dirt it lifts floats up and away; the foam pops.
 export function scrub(x, y, c, cells, delay = 0) {
+  sfx.scrub(delay);
   if (calm()) return;
   const col = color(c), g = new Graphics(), sponge = new Container();
   const SW = 0.9 * U, SH = 0.66 * U;
@@ -2536,7 +2543,7 @@ export function scrub(x, y, c, cells, delay = 0) {
 }
 export function wipe(x, y, cell, delay = 0) {
   setTimeout(() => {
-    put(x, y, cell, { move: 'hop' });
+    put(x, y, cell, { move: 'hop' }); sfx.splash();
     if (calm()) return;
     const c = center(x, y);
     bits(c.x, c.y + U * 0.3, U * 0.6, BLOT, 5);
@@ -2547,7 +2554,7 @@ export function wipe(x, y, cell, delay = 0) {
 export function iron(x, y, cell, delay = 0) {
   const c = center(x, y);
   setTimeout(() => {
-    put(x, y, cell, { move: 'hop' });
+    put(x, y, cell, { move: 'hop' }); sfx.hiss();
     if (calm()) return;
     bits(c.x, c.y, U * 0.7, '#ffffff', 5);
     // Steam: little clouds, white on a hard grey-blue shade so they show on the white board too.
@@ -2576,6 +2583,7 @@ export function scare() {
 export function unscare() { boardL.filters = trayL.filters = null; kick(); }
 // The whole board: a thump (a hand slapping a sticker on the table), a new sheet, a press (a stamp).
 export function boardFx(kind, power = 1) {
+  if (kind === 'thump') sfx.thump();
   if (calm()) return;
   const bx = B.x + B.w / 2, by = B.y + B.h / 2, p = 4 * power;
   if (kind === 'thump') {

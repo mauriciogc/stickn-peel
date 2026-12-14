@@ -117,25 +117,40 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
 const step = i => SCALE[Math.max(0, Math.min(i, SCALE.length - 1))];
 const S = SOUNDS;
 
+const jit = a => (Math.random() * 2 - 1) * a;
+// One sound fired again within ms is dropped (a batch of cells, a row of stickers: one sound).
+const lastAt = {};
+const gap = (k, ms) => { const t = performance.now(); if (t - (lastAt[k] || 0) < ms) return false; lastAt[k] = t; return true; };
+
 export const sfx = {
-  pick: () => play(S.pick),
+  pick: () => play(S.pick, { semis: jit(0.6) }),
   snap: () => play(S.snap),
-  place: () => play(S.place),
+  // n: the piece's squares; a small one lands a little higher, a big one lower.
+  place: (n = 3) => play(S.place, { semis: Math.max(-3, Math.min(3, 3 - n)) + jit(0.7) }),
   no: () => play(S.no),
+  // Lines: air across the board, a hit with two or more, and the bells up the scale with the combo.
   clear: (lines, combo) => {
+    play(S.whoosh, { vol: Math.min(1.4, 0.7 + lines * 0.2) });
+    if (lines >= 2) play(S.thump, { vol: Math.min(1, 0.35 + lines * 0.15) });
     const b = Math.min(combo - 1, 9);
     for (let i = 0; i < 2 + lines; i++) play(S.chime, { semis: step(b + i * 2), when: i * 0.06 });
   },
-  pure: () => play(S.pure),
-  record: () => play(S.record),
-  over: () => play(S.over),
-  tray: () => play(S.tray),
-  button: () => play(S.button),
-  slam: () => play(S.slam),
-  page: () => play(S.page),
-  rip: () => play(S.rip),
+  // Each pipo of the lines pops as it goes (delays: ms from now), climbing the scale; close ones merge, 14 at most.
+  pops: delays => {
+    let prev = -1e9, k = 0;
+    for (const d of [...delays].sort((a, b) => a - b)) {
+      if (d - prev < 40 || k >= 14) continue;
+      prev = d; play(S.pop, { semis: step(Math.min(k++, 6)) + jit(0.3), when: (d + 110) / 1000 });
+    }
+  },
+  // A combo's step, 1 (x2) to 5 (x10): the same run, a tone higher each step.
+  combo: s => play(S.combo, { semis: (s - 1) * 2 }),
+  word: () => gap('word', 120) && play(S.word, { semis: jit(2) }),
   count: i => play(S.count, { semis: step(Math.min(i, 9)) }),
 };
+// Every other recipe plays by its own name (sfx.splash(), sfx.bossIn() ...), once per 50 ms at most.
+// when: ms from now, for a cell that goes later.
+for (const k in S) sfx[k] ??= (when = 0) => gap(k, 50) && play(S[k], { when: when / 1000 });
 
 // ---------- Effects layer ----------
 const layer = document.createElement('div'); layer.className = 'fx'; document.body.append(layer);
@@ -146,6 +161,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export function sticker(x, y, text, { big = false, tone = 'plain', tilt = rnd(-8, 8), hold = 650, size = 0 } = {}) {
   const t = document.createElement('div'); t.className = `stk ${tone}` + (big ? ' big' : '');
   if (size) t.style.fontSize = size + 'px';
+  sfx.word();
   t.textContent = text; t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.setProperty('--tilt', tilt + 'deg');
   layer.append(t);
   t.animate([
@@ -238,6 +254,7 @@ export function bits(r, color, n = 7, { size, ms = [650, 900] } = {}) {
 // Costume change: a cloud of dust puffs out of him and a little «¡Puf!» pops up (label false: only the dust).
 // color: the dust's color (white by default; on a light screen it needs a grey to show); big: how much larger it goes.
 export function puff(el, label = true, { color, big = 1 } = {}) {
+  sfx.puff();
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.62;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let k = 0; k < 11; k++) {
     const d = document.createElement('i'); d.className = 'dust'; const s = rnd(16, 30) * big;
