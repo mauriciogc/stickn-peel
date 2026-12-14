@@ -47,6 +47,12 @@ const COSTUMES = {
     + '<g fill="#ffffff"><circle cx="26" cy="34" r="7"/><circle cx="35" cy="36" r="6"/><circle cx="94" cy="34" r="7"/><circle cx="85" cy="36" r="6"/></g><g fill="#dfe6f0"><rect x="20" y="37" width="21" height="5" rx="2.5"/><rect x="79" y="37" width="21" height="5" rx="2.5"/></g>' },
   // Todo se mueve: a red horseshoe magnet lying across his head, its grey tips to the right.
   magnet: { noHorns: true, front: `<g transform="rotate(-8 60 26)"><path d="M86 15 H52 Q34 15 34 27 Q34 39 52 39 H86 V30 H52 Q45 30 45 27 Q45 24 52 24 H86Z" fill="#ee6b7d"/><path d="M86 30 H52 Q45 30 45 27 Q45 32 52 34 H86Z" fill="#d9566a"/><rect x="80" y="15" width="11" height="9" rx="2" fill="#c7ccd6"/><rect x="80" y="30" width="11" height="9" rx="2" fill="#c7ccd6"/></g>` },
+  // Borrón y cuenta nueva: a yellow kitchen sponge with its green scrubber lying across his head, and two soap bubbles.
+  sponge: { noHorns: true, front: `<g transform="rotate(-8 60 26)"><rect x="34" y="19" width="52" height="15" rx="4" fill="#f6d55c"/><rect x="34" y="12" width="52" height="9" rx="3" fill="#6cc46a"/><rect x="34" y="12" width="52" height="3" rx="1.5" fill="#86d384"/>${[[42, 26, 2.2], [51, 30, 1.6], [60, 25, 2.4], [70, 29, 1.8], [79, 25, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e0b73d"/>`).join('')}</g><circle cx="94" cy="10" r="7" fill="#ffffff" stroke="#bfe3f2" stroke-width="2"/><circle cx="104" cy="0" r="4" fill="#ffffff" stroke="#bfe3f2" stroke-width="1.6"/><circle cx="92" cy="7" r="1.8" fill="#bfe3f2"/>` },
+  // La obra maestra: a little gold crown.
+  crown: { noHorns: true, front: `<path d="M38 34 L34 12 L47 22 L60 6 L73 22 L86 12 L82 34Z" fill="#f6c445"/><path d="M60 6 L73 22 L86 12 L82 34 H60Z" fill="#e3a52f"/><rect x="38" y="30" width="44" height="6" rx="2" fill="#e3a52f"/><circle cx="60" cy="24" r="3.4" fill="#ee6b7d"/>` },
+  // Papel de precisión: a wooden ruler lying across his head, its marks along it.
+  ruler: { noHorns: true, front: `<g transform="rotate(-9 60 26)"><rect x="24" y="17" width="72" height="15" rx="2" fill="#e8c47c"/><rect x="24" y="17" width="72" height="4" fill="#f2d79b"/><rect x="24" y="29" width="72" height="3" fill="#c9a24f"/>${Array.from({ length: 13 }, (_, k) => `<rect x="${29 + k * 5.4}" y="21" width="1.4" height="${k % 2 ? 4 : 7}" fill="#8a6a2e"/>`).join('')}</g>` },
   // Recortar y doblar: a pair of scissors lying across his head, open, blue handles.
   scissors: { noHorns: true, front: `<g transform="rotate(-12 60 26)"><path d="M52 24 L96 14 L97 18 L55 28Z" fill="#c7ccd6"/><path d="M52 28 L96 34 L95 38 L54 32Z" fill="#aab3c0"/><circle cx="56" cy="26" r="3" fill="#7d8597"/><ellipse cx="38" cy="18" rx="12" ry="8" fill="none" stroke="#5aaee8" stroke-width="6"/><ellipse cx="38" cy="35" rx="12" ry="8" fill="none" stroke="#4592cc" stroke-width="6"/></g>` },
   paperhat: { noHorns: true, front: `<g transform="rotate(-6 60 26)"><path d="M30 33 L60 -4 L90 33Z" fill="#f5f1e6"/><path d="M60 -4 L90 33 H60Z" fill="#e6dfcc"/><path d="M47 16 H62 M43 21 H66 M52 11 H62" stroke="#c9c2ae" stroke-width="2.4" stroke-linecap="round"/><rect x="24" y="27" width="72" height="10" rx="2" fill="#ebe5d4"/><rect x="60" y="27" width="36" height="10" rx="2" fill="#ddd5c0"/></g>` },
@@ -216,25 +222,52 @@ export function medalSvg(rank = 3, on = true, size = 64) {
 
 // ---------- Bosses ----------
 // Each boss's own face, flat (no outlines, no shine), in a 100×100 box. o.mood: calm, angry, mad (its three moods, by
-// the life it has left), beat (beaten). Its warning pose, the turn before it acts (o.warn): Grumo blows his bubble,
-// Urraca looks down at the board, Cucú's little door opens a crack.
+// the life it has left), beat (beaten). Its warning pose, the turn before it acts (o.warn): Grumo's bubble swells,
+// Urraca looks down at the board, Cucú's little door opens and his bird shouts.
 const BINK = '#2b3140';
-const bEyes = (y, beat) => beat
-  ? `<path d="M31 ${y - 6} l12 12 M43 ${y - 6} l-12 12 M57 ${y - 6} l12 12 M69 ${y - 6} l-12 12" stroke="${BINK}" stroke-width="5" stroke-linecap="round"/>`
-  : `<circle cx="37" cy="${y}" r="10" fill="#fff"/><circle cx="63" cy="${y}" r="10" fill="#fff"/><circle cx="38" cy="${y + 2}" r="5.5" fill="${BINK}"/><circle cx="64" cy="${y + 2}" r="5.5" fill="${BINK}"/>`;
-const B_BROWS = { calm: 'M27 31 L45 33 M73 31 L55 33', angry: 'M26 27 L46 36 M74 27 L54 36', mad: 'M27 23 L46 37 M73 23 L54 37' };
-const bBrows = (m, dy = 0) => B_BROWS[m] ? `<path d="${B_BROWS[m]}" transform="translate(0 ${dy})" stroke="${BINK}" stroke-width="5" stroke-linecap="round"/>` : '';
-const B_MOUTH = { calm: 'M42 68 Q50 63 58 68', warn: 'M44 66 Q50 72 56 66', angry: 'M40 70 Q50 61 60 70', mad: 'M37 68 q3.25 -4 6.5 0 t6.5 0 t6.5 0 t6.5 0', beat: 'M42 70 Q50 64 58 70' };
-const bMouth = (m, dy = 0) => `<path d="${B_MOUTH[m] || B_MOUTH.calm}" transform="translate(0 ${dy})" fill="none" stroke="${BINK}" stroke-width="4" stroke-linecap="round"/>`;
-const bCheeks = (m, y = 60) => m === 'angry' || m === 'mad' ? `<ellipse cx="25" cy="${y}" rx="6" ry="4" fill="#e9a0ab"/><ellipse cx="75" cy="${y}" rx="6" ry="4" fill="#e9a0ab"/>` : '';
-const bSweat = m => m === 'mad' ? '<path d="M88 34 q6 10 0 14 q-6 -4 0 -14z" fill="#9fd0f0"/>' : '';
+// Each boss's own face (Mau, 13 dic 2026, dev/caras-jefes.html): his own eyes, where he looks, a crooked shape and a
+// personality. Shared pieces: an eye with its lid, shut eyes, and the marks of a mood.
+const B_BLUSH = '#e9a0ab';
+// An eye: white, its pupil looking (lx, ly from -1 to 1), a shine; lid: how much of it the skin covers from the top
+// (0 open, 1 shut), tilted (tilt > 0: lower on the inner side, as an angry eye; side: which side is inner, -1 or 1).
+function fEye(cx, cy, r, { lx = 0, ly = 0, lid = 0, tilt = 0, side = 1, skin = '#000', pr = 0.52, shine = true, white = '#fff', pupil = BINK } = {}) {
+  const px = cx + lx * r * 0.42, py = cy + ly * r * 0.42, id = 'ce' + uid++;
+  let out = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${white}"/><circle cx="${px}" cy="${py}" r="${r * pr}" fill="${pupil}"/>`;
+  if (shine) out += `<circle cx="${px - r * pr * 0.35}" cy="${py - r * pr * 0.4}" r="${r * pr * 0.32}" fill="#fff"/>`;
+  if (lid > 0) {
+    const y = cy - r + 2 * r * lid, d = tilt * r * side;
+    out = `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r + 0.3}"/></clipPath>${out}`
+      + `<path clip-path="url(#${id})" d="M${cx - r - 2} ${cy - r - 2} H${cx + r + 2} V${y - d} L${cx - r - 2} ${y + d}Z" fill="${skin}"/>`
+      + `<path clip-path="url(#${id})" d="M${cx - r - 2} ${y + d} L${cx + r + 2} ${y - d}" stroke="${BINK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  }
+  return out;
+}
+// Shut eyes: a happy arc (up), a sleepy one (down), squeezed (> <) or crossed out (beaten).
+const fArcEye = (cx, cy, r, up = true, w = 4) => `<path d="M${cx - r} ${cy} Q${cx} ${cy + (up ? -r : r) * 1.1} ${cx + r} ${cy}" fill="none" stroke="${BINK}" stroke-width="${w}" stroke-linecap="round"/>`;
+const fSqueeze = (cx, cy, r, dir) => `<path d="M${cx - dir * r} ${cy - r * 0.8} L${cx + dir * r * 0.6} ${cy} L${cx - dir * r} ${cy + r * 0.8}" fill="none" stroke="${BINK}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+const fXEye = (cx, cy, r, c = BINK) => `<path d="M${cx - r} ${cy - r} l${2 * r} ${2 * r} M${cx + r} ${cy - r} l${-2 * r} ${2 * r}" stroke="${c}" stroke-width="4.4" stroke-linecap="round"/>`;
+const fSpiral = (cx, cy, r) => `<path d="M${cx} ${cy} m-1 0 a1.5 1.5 0 1 1 3 0 a3.5 3.5 0 1 1 -6.5 0 a5.5 5.5 0 1 1 10.5 0 a${r * 0.75} ${r * 0.75} 0 1 1 ${-r * 1.4} 0" fill="none" stroke="${BINK}" stroke-width="2.8" stroke-linecap="round"/>`;
+const fLine = (d, w = 4.4, c = BINK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const fSweat = (x = 88, y = 30) => `<path d="M${x} ${y} q6 10 0 14 q-6 -4 0 -14z" fill="#9fd0f0"/>`;
+const fVein = (x, y) => fLine(`M${x - 5} ${y - 2} q3 3 0 6 M${x + 5} ${y - 2} q-3 3 0 6 M${x - 2} ${y - 5} q3 -3 6 0 M${x - 2} ${y + 5} q3 3 6 0`, 2.6, '#e0566a');
+
 const BOSS_FACES = {
-  // Grumo: a lump of chewed gum with a bubble on its side.
-  grumo: ({ mood, warn }) => `<path d="M50 14 C72 11 90 28 88 52 C90 75 74 90 50 88 C28 91 10 76 12 52 C9 30 28 17 50 14Z" fill="#b7aab5"/>
-    <path d="M13 60 C18 80 34 90 50 88 C72 90 88 76 88 58 C80 77 62 83 46 82 C30 81 19 72 13 60Z" fill="#a597a3"/>
-    <path d="M30 84 C29 93 36 96 36 89 C36 86 34 85 33 83Z" fill="#a597a3"/>
-    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}
-    <circle class="bub" cx="${warn ? 92 : 87}" cy="66" r="${warn ? 17 : 9}" fill="#e2d8e6"/>`,
+  // Grumo: a chewed lump of gum, bored. Lopsided (fatter at the bottom left), the same two eyes half shut and looking
+  // off to the side, unimpressed, a small mouth chewing to one side and a pink bubble from its corner. The turn before he
+  // spits the bubble swells; angry his lids drop flat; mad, the bubble pops on his face.
+  grumo: ({ mood, warn }) => {
+    const skin = '#b7aab5', lid = mood === 'mad' ? 0.3 : mood === 'angry' ? 0.48 : 0.42, tilt = mood === 'calm' ? 0 : 0.28;
+    const eyes = mood === 'beat' ? fXEye(36, 46, 5.5) + fXEye(62, 46, 5.5)
+      : fEye(36, 46, 10, { lx: -0.8, ly: 0.2, lid, tilt, side: 1, skin }) + fEye(62, 46, 10, { lx: -0.8, ly: 0.2, lid, tilt, side: -1, skin });
+    const mouth = mood === 'beat' ? fLine('M42 70 Q50 66 58 70', 3.6) : mood === 'mad' ? fLine('M40 70 Q46 66 52 70 T64 70', 3.6) : fLine('M44 68 Q52 72 58 67', 3.6);
+    const bub = mood === 'beat' ? '<path d="M30 60 Q42 52 58 58 Q66 64 60 74 Q46 82 34 74 Q24 66 30 60Z" fill="#f4c3d3" opacity="0.85"/>'
+      : mood === 'mad' ? '<path d="M60 66 l10 -7 M62 71 l12 0 M60 76 l9 7" stroke="#f0a3bd" stroke-width="3.6" stroke-linecap="round"/><circle cx="60" cy="69" r="4" fill="#f4c3d3"/>'
+      : `<circle cx="${warn ? 70 : 64}" cy="${warn ? 70 : 69}" r="${warn ? 15 : 6.5}" fill="#f4c3d3"/><circle cx="${warn ? 65 : 62.5}" cy="${warn ? 64 : 67}" r="${warn ? 3.6 : 1.8}" fill="#fff" opacity="0.8"/>`;
+    return `<path d="M46 12 C70 8 88 24 88 48 C89 72 74 90 48 90 C22 92 6 78 9 56 C11 30 26 15 46 12Z" fill="${skin}"/>
+      <path d="M9 60 C13 80 28 92 48 90 C72 90 86 76 88 58 C80 78 62 84 44 83 C28 82 15 74 9 60Z" fill="#a597a3"/>
+      <path d="M26 86 C24 96 33 98 33 90Z" fill="#a597a3"/><path d="M68 20 Q77 22 80 30" fill="none" stroke="#cbc0c9" stroke-width="3" stroke-linecap="round"/>
+      ${mood === 'mad' ? fLine('M26 31 L44 37', 4.4) + fLine('M72 31 L54 37', 4.4) : ''}${eyes}${mouth}${bub}${mood === 'mad' ? fSweat(84, 30) : ''}`;
+  },
   // Urraca: a magpie's head in profile, black and white, with a grey beak; her crest bristles when she is angry.
   urraca: ({ mood, warn }) => {
     const N1 = '#3d3f5e', down = warn ? 5 : 0;
@@ -248,68 +281,324 @@ const BOSS_FACES = {
       : `<circle cx="62" cy="46" r="11" fill="#fff"/><circle cx="65" cy="${47 + down}" r="6" fill="${BINK}"/><path d="${lid}" fill="${N1}"/>`}
     ${mood === 'mad' ? '<ellipse cx="44" cy="64" rx="6" ry="4" fill="#e9a0ab"/>' : ''}`;
   },
-  // Cucú: a wooden cuckoo-clock house; the bird lives behind the little door up in the gable.
-  cucu: ({ mood, warn }) => `<path d="M50 88 L50 99" stroke="#7d5236" stroke-width="3"/><circle cx="50" cy="101" r="5" fill="#f2cf4a"/>
-    <rect x="16" y="38" width="68" height="52" rx="6" fill="#d9a066"/>
-    <rect x="16" y="82" width="68" height="8" rx="4" fill="#c38a55"/>
-    <path d="M2 44 L50 4 L98 44 L90 47 L50 14 L10 47Z" fill="#7d5236"/>
-    <path d="M10 44 L50 12 L90 44Z" fill="#9a6a45"/>
-    <rect x="40" y="20" width="20" height="18" rx="3" fill="#4e3222"/>
-    ${warn || mood === 'mad' ? '<circle cx="50" cy="30" r="5" fill="#f2cf4a"/><circle cx="51.5" cy="28.5" r="1.3" fill="' + BINK + '"/>' : ''}
-    <rect x="40" y="20" width="${warn || mood === 'mad' ? 8 : 20}" height="18" rx="3" fill="#b98250"/>
-    ${bEyes(58, mood === 'beat')}${bBrows(mood, 14)}${bCheeks(mood, 72)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 10)}${bSweat(mood)}`,
-  // Don Borrón: a pink eraser, a little tilted, in its blue sleeve, with crumbs under it; it leans in to rub before it acts.
-  borron: ({ mood, warn }) => `<g transform="rotate(${warn ? -14 : -6} 50 56)">
-    <rect x="12" y="22" width="76" height="62" rx="14" fill="#f29bb0"/>
-    <rect x="12" y="68" width="76" height="16" rx="8" fill="#e5849b"/>
-    <path d="M58 22 H74 Q88 22 88 36 V70 Q88 84 74 84 H58Z" fill="#7aa6e0"/>
-    <path d="M58 72 H88 V70 Q88 84 74 84 H58Z" fill="#6690cc"/>
-    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}</g>
-    <circle cx="18" cy="94" r="3" fill="#f29bb0"/><circle cx="27" cy="97" r="2" fill="#f29bb0"/><circle cx="84" cy="95" r="2.5" fill="#f29bb0"/>`,
-  // Matasellos: a rubber stamp with a wooden knob; the turn before he stamps he rises, ready to press.
-  matasellos: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -8 : 0})">
-    <circle cx="50" cy="12" r="11" fill="#b98250"/><path d="M41 18 Q50 26 59 18 V30 H41Z" fill="#9a6a45"/>
-    <rect x="14" y="28" width="72" height="54" rx="12" fill="#e98a9c"/>
-    <rect x="14" y="68" width="72" height="14" rx="7" fill="#d9798b"/>
-    ${bEyes(46, mood === 'beat')}${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood)}${bSweat(mood)}</g>
-    <rect x="18" y="${warn ? 78 : 84}" width="64" height="9" rx="3" fill="#8e3d52"/>`,
-  // Ventilador: a round desk fan, his face on its hub inside the blue cage; the turn before he blows, his blades turn
-  // and his cheeks puff.
-  fan: ({ mood, warn }) => `<circle cx="50" cy="52" r="42" fill="#9cc3e6"/><circle cx="50" cy="52" r="42" fill="none" stroke="#7fa8d2" stroke-width="5"/>
-    <g transform="rotate(${warn ? 40 : 0} 50 52)">${[0, 120, 240].map(a => `<ellipse cx="50" cy="26" rx="13" ry="21" transform="rotate(${a} 50 52)" fill="#cfe2f4"/>`).join('')}</g>
-    <path d="M50 10 V94 M8 52 H92 M20 22 L80 82 M80 22 L20 82" stroke="#7fa8d2" stroke-width="2.4"/>
-    <circle cx="50" cy="52" r="26" fill="#7fb3d5"/>
-    <g transform="translate(0 -4)">${bEyes(48, mood === 'beat')}${bBrows(mood, 2)}${bCheeks(warn ? 'angry' : mood, 60)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 0)}${bSweat(mood)}</g>`,
-  // Tinta: an inkwell, deep ink blue, his face on its cream label and a drip down its side; the turn before he inks
-  // he tips over, a drop at his mouth.
-  tinta: ({ mood, warn }) => `<g transform="rotate(${warn ? -18 : 0} 50 60)">
-    <rect x="35" y="4" width="30" height="14" rx="4" fill="#b98250"/><rect x="35" y="13" width="30" height="5" rx="2" fill="#9a6a45"/>
-    <rect x="39" y="17" width="22" height="14" fill="#5d5b88"/>
-    <rect x="10" y="26" width="80" height="68" rx="18" fill="#5d5b88"/>
-    <rect x="10" y="74" width="80" height="20" rx="10" fill="#4a4870"/>
-    <path d="M78 26 Q84 46 79 56 Q73 46 78 26Z" fill="#36345a"/>
-    <rect x="20" y="36" width="60" height="44" rx="10" fill="#f1e9d6"/>
-    ${bEyes(52, mood === 'beat')}${bBrows(mood, 4)}${bCheeks(mood, 66)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 4)}${bSweat(mood)}</g>
-    ${warn ? '<path d="M24 22 Q19 32 24 36 Q29 32 24 22Z" fill="#36345a"/>' : ''}`,
-  // Nube: a soft pale blue cloud with his face in it; the turn before he covers the board he puffs up.
-  nube: ({ mood, warn }) => `<g transform="translate(50 56) scale(${warn ? 1.08 : 1}) translate(-50 -56)">
-    <g fill="#c6d4ec"><circle cx="30" cy="54" r="22"/><circle cx="52" cy="40" r="28"/><circle cx="74" cy="54" r="21"/><rect x="14" y="54" width="72" height="30" rx="15"/></g>
-    <g fill="#e6eefa"><circle cx="30" cy="50" r="20"/><circle cx="52" cy="36" r="26"/><circle cx="74" cy="50" r="19"/><rect x="14" y="50" width="72" height="28" rx="14"/></g>
-    ${bEyes(54, mood === 'beat')}${bBrows(mood, 12)}${bCheeks(mood, 68)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 4)}${bSweat(mood)}</g>`,
-  // Sombra: a soft wavy shade, lilac grey, almost empty: pale eyes and a small mouth. The turn before he copies, he
-  // stretches up and his eyes go to your pieces (down).
-  sombra: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -6 : 0})">
-    <path d="M50 ${warn ? 4 : 10} C72 ${warn ? 4 : 10} 86 26 86 50 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V50 C14 26 28 ${warn ? 4 : 10} 50 ${warn ? 4 : 10}Z" fill="#7a7299"/>
-    <path d="M86 56 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V56 C24 70 76 70 86 56Z" fill="#665e86"/>
-    ${mood === 'beat' ? bEyes(44, true) : `<ellipse cx="37" cy="44" rx="10" ry="11" fill="#e6e2f2"/><ellipse cx="63" cy="44" rx="10" ry="11" fill="#e6e2f2"/><circle cx="38" cy="${warn ? 49 : 46}" r="5" fill="#4a4366"/><circle cx="64" cy="${warn ? 49 : 46}" r="5" fill="#4a4366"/>`}
-    ${bBrows(mood)}${bCheeks(mood)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, -2)}${bSweat(mood)}</g>`,
-  // Pegamento: a fat drop of pale yellow glue, alive; his eyes sit in the gel and threads of goo hang from him. The turn
-  // before he glues he stretches up, sticky.
-  pegamento: ({ mood, warn }) => `<g transform="translate(0 ${warn ? -6 : 0}) scale(1 ${warn ? 1.06 : 1})" transform-origin="50 86">
-    <path d="M50 8 C60 24 86 40 86 60 C86 78 70 88 50 88 C30 88 14 78 14 60 C14 40 40 24 50 8Z" fill="#f3d377"/>
-    <path d="M14 62 C16 78 32 88 50 88 C68 88 84 78 86 62 C80 76 66 82 50 82 C34 82 20 76 14 62Z" fill="#e8bf5c"/>
-    <path d="M30 86 C29 95 37 98 37 90Z" fill="#e8bf5c"/><path d="M64 86 C64 93 70 94 69 88Z" fill="#e8bf5c"/>
-    ${bEyes(54, mood === 'beat')}${bBrows(mood, 8)}${bCheeks(mood, 68)}${bMouth(warn && mood === 'calm' ? 'warn' : mood, 6)}${bSweat(mood)}</g>`,
+  // Cucú: a cuckoo-clock house. His face is the house: two shuttered windows for eyes (one shutter half closed, the
+  // other open) looking up at his little door, and a round «o» of a mouth, always about to sing, with the pendulum
+  // hanging under it. The turn before he acts the door opens and the bird shouts; mad, both shutters bang open.
+  cucu: ({ mood, warn }) => {
+    const wood = '#d9a066', win = (x, lid, lx) => `<rect x="${x - 14}" y="43" width="28" height="27" rx="7" fill="#7d5236"/>`
+        + (mood === 'beat' ? fXEye(x, 56.5, 6, '#f6e7c8') : fEye(x, 56.5, 11, { lx, ly: mood === 'mad' ? 0.2 : -0.75, pr: mood === 'mad' ? 0.4 : 0.55, lid, tilt: mood === 'angry' ? 0.35 : 0, side: lx > 0 ? -1 : 1, skin: '#b98250' }));
+      const lids = mood === 'mad' ? [0, 0] : mood === 'angry' ? [0.42, 0.42] : [0.45, 0];
+    const shout = warn || mood === 'mad';
+    return `<path d="M50 86 L${mood === 'mad' ? 58 : 50} 98" stroke="#7d5236" stroke-width="3"/><circle cx="${mood === 'mad' ? 59 : 50}" cy="100" r="5" fill="#f2cf4a"/>
+      <rect x="16" y="38" width="68" height="52" rx="6" fill="${wood}"/><rect x="16" y="82" width="68" height="8" rx="4" fill="#c38a55"/>
+      <path d="M2 44 L50 4 L98 44 L90 47 L50 14 L10 47Z" fill="#7d5236"/><path d="M10 44 L50 12 L90 44Z" fill="#9a6a45"/>
+      <rect x="40" y="20" width="20" height="18" rx="3" fill="#4e3222"/>
+      ${shout ? `<path d="M52 30 L68 24 L52 26Z" fill="#f29a3a"/><circle cx="48" cy="28" r="7" fill="#f2cf4a"/><circle cx="50" cy="26" r="1.8" fill="${BINK}"/>${fLine('M70 18 l6 -4 M72 26 h8 M70 33 l6 3', 2.4, '#7d5236')}` : ''}
+      <rect x="40" y="20" width="${shout ? 6 : 20}" height="18" rx="3" fill="#b98250"/>
+      ${win(33, lids[0], 0.6)}${win(67, lids[1], -0.6)}
+      ${mood === 'mad' ? '<rect x="12" y="44" width="6" height="24" rx="2" fill="#b98250" transform="rotate(-14 18 44)"/><rect x="82" y="44" width="6" height="24" rx="2" fill="#b98250" transform="rotate(14 82 44)"/>' : ''}
+      ${mood === 'beat' ? fLine('M44 79 Q50 75 56 79', 3.6) : `<ellipse cx="50" cy="78" rx="${shout ? 6 : 4.4}" ry="${shout ? 6 : 4.8}" fill="#4e3222"/>`}`;
+  },
+  // Don Borrón: a pink eraser in his blue sleeve, worn out from rubbing. Heavy lids, eyes down to the side (at his own
+  // crumbs), bags under them, and his top corner rubbed round and pale from use; a flat tired mouth. The turn before he
+  // rubs he leans in; angry his lids go hard; mad, he scrubs, eyes wide.
+  borron: ({ mood, warn }) => {
+    const skin = '#f29bb0', lid = mood === 'calm' ? 0.5 : mood === 'angry' ? 0.45 : 0.15, tilt = mood === 'calm' ? -0.12 : 0.32;
+    const eyes = mood === 'beat' ? fXEye(28, 48, 5.5) + fXEye(50, 48, 5.5)
+      : fEye(28, 48, 9.5, { lx: 0.5, ly: 0.8, lid, tilt, side: 1, skin }) + fEye(50, 48, 9.5, { lx: 0.5, ly: 0.8, lid, tilt, side: -1, skin });
+    const bags = mood === 'beat' ? '' : fLine('M21 59 Q28 62 35 59 M43 59 Q50 62 57 59', 2.2, '#d97a92');
+    const mouth = mood === 'beat' ? fLine('M32 70 Q39 66 46 70', 3.4) : mood === 'mad' ? fLine('M30 70 q3 -3.5 6 0 t6 0 t6 0', 3.4) : fLine(mood === 'angry' ? 'M31 70 L47 69' : 'M32 69 Q39 71 46 69', 3.4);
+    return `<g transform="rotate(${warn ? -16 : -6} 50 56)">
+      <path d="M12 40 Q12 24 30 22 L60 22 V84 H26 Q12 84 12 70Z" fill="${skin}"/><path d="M12 68 H60 V84 H26 Q12 84 12 70Z" fill="#e5849b"/>
+      <path d="M14 36 Q16 25 30 24 L40 24 Q24 28 18 40Z" fill="#f8c6d2"/>
+      <path d="M60 22 H74 Q88 22 88 36 V70 Q88 84 74 84 H60Z" fill="#7aa6e0"/><path d="M60 72 H88 V70 Q88 84 74 84 H60Z" fill="#6690cc"/>
+      ${fLine('M66 32 V74', 2, '#9cc0ec')}${bags}${eyes}${mouth}${mood === 'angry' || mood === 'mad' ? fLine('M18 36 L36 41', 4.2) + fLine('M58 36 L42 41', 4.2) : ''}</g>
+      <circle cx="18" cy="94" r="3" fill="${skin}"/><circle cx="27" cy="97" r="2" fill="${skin}"/><circle cx="84" cy="95" r="2.5" fill="${skin}"/>${mood === 'mad' ? fSweat(90, 22) : ''}`;
+  },
+  // Matasellos: a rubber stamp, a strict clerk. His wooden knob is his bowler hat; a monocle on one eye, the other
+  // narrowed and doubting under a raised brow, and a bushy moustache for a mouth. The turn before he stamps he rises;
+  // mad, his monocle pops out on its chain.
+  matasellos: ({ mood, warn }) => {
+    const skin = '#e98a9c';
+    const left = mood === 'beat' ? fXEye(34, 46, 5.5) : fEye(34, 46, 8, { lx: 0.6, lid: mood === 'calm' ? 0.55 : 0.45, tilt: mood === 'calm' ? -0.1 : 0.35, side: 1, skin });
+    const right = mood === 'beat' ? fXEye(64, 46, 6) : fEye(64, 45, 10, { lx: 0.3, ly: warn ? 0.8 : 0, lid: mood === 'angry' ? 0.3 : 0, tilt: 0.3, side: -1, skin });
+    const mono = mood === 'mad' ? '<circle cx="74" cy="78" r="9" fill="none" stroke="#e2b23a" stroke-width="3"/>' + fLine('M66 58 Q76 64 74 69', 1.6, '#c99a2a')
+      : '<circle cx="64" cy="45" r="13" fill="none" stroke="#e2b23a" stroke-width="3"/>' + fLine('M76 50 Q84 62 80 72', 1.6, '#c99a2a');
+    const stache = mood === 'beat' ? '<path d="M38 66 Q44 60 50 64 Q56 60 62 66 Q56 64 50 68 Q44 64 38 66Z" fill="#7a4a3a"/>'
+      : `<path d="M34 ${mood === 'mad' ? 62 : 66} Q42 56 50 62 Q58 56 66 ${mood === 'mad' ? 62 : 66} Q58 66 50 66 Q42 66 34 ${mood === 'mad' ? 62 : 66}Z" fill="#7a4a3a"/>`;
+    const brows = mood === 'calm' ? fLine('M24 34 L42 36', 4) + fLine('M54 28 Q64 22 74 28', 4) : fLine('M24 32 L42 38', 4.4) + fLine('M54 36 L74 30', 4.4);
+    return `<g transform="translate(0 ${warn ? -8 : 0})">
+      <ellipse cx="50" cy="26" rx="22" ry="4" fill="#9a6a45"/><path d="M36 25 Q36 6 50 6 Q64 6 64 25Z" fill="#b98250"/><rect x="36" y="20" width="28" height="4" fill="#7d5236"/>
+      <rect x="14" y="28" width="72" height="54" rx="12" fill="${skin}"/><rect x="14" y="68" width="72" height="14" rx="7" fill="#d9798b"/>
+      ${left}${right}${mono}${brows}${stache}${mood === 'mad' ? fVein(24, 58) : ''}</g>
+      <rect x="18" y="${warn ? 78 : 84}" width="64" height="9" rx="3" fill="#8e3d52"/>`;
+  },
+  // Ventilador: a desk fan, always blowing. His face on the hub, his lips pursed to one side, his cheek puffed, one eye
+  // shut and the other looking where he blows. The turn before he blows both cheeks puff and his eyes squeeze shut.
+  fan: ({ mood, warn }) => {
+    const hard = warn || mood === 'mad';
+    const eyes = mood === 'beat' ? fSpiral(40, 46, 6) + fSpiral(60, 46, 6)
+      : hard ? fSqueeze(40, 46, 5, 1) + fSqueeze(60, 46, 5, -1)
+      : fArcEye(39, 47, 5, mood === 'calm') + fEye(61, 46, 7, { lx: 0.9, lid: mood === 'angry' ? 0.35 : 0, tilt: 0.35, side: -1, skin: '#7fb3d5' });
+    const puff = `<circle cx="${hard ? 34 : 38}" cy="58" r="${hard ? 9 : 5}" fill="#f2a9b7"/>${hard ? '<circle cx="66" cy="58" r="9" fill="#f2a9b7"/>' : ''}`;
+    const lips = mood === 'beat' ? fLine('M44 62 Q50 66 56 62', 3.4) : `<ellipse cx="${hard ? 50 : 56}" cy="62" rx="${hard ? 5 : 4}" ry="${hard ? 6 : 4}" fill="#3d5e7e"/>`;
+    return `<circle cx="50" cy="52" r="42" fill="#9cc3e6"/><circle cx="50" cy="52" r="42" fill="none" stroke="#7fa8d2" stroke-width="5"/>
+      <g transform="rotate(${warn ? 40 : mood === 'mad' ? 70 : 0} 50 52)">${[0, 120, 240].map(a => `<ellipse cx="50" cy="24" rx="13" ry="20" transform="rotate(${a} 50 52)" fill="#cfe2f4"/>`).join('')}</g>
+      <path d="M50 10 V94 M8 52 H92 M20 22 L80 82 M80 22 L20 82" stroke="#7fa8d2" stroke-width="2.4"/>
+      <circle cx="50" cy="52" r="25" fill="#7fb3d5"/>${puff}${eyes}${lips}
+      ${mood === 'angry' || mood === 'mad' ? fLine('M32 37 L45 40', 4) + fLine('M68 37 L55 40', 4) : fLine('M54 36 Q61 32 68 36', 3.6)}
+      ${mood === 'beat' ? '' : fLine(`M${hard ? 58 : 63} 62 h${hard ? 34 : 26} M${hard ? 60 : 64} 68 h${hard ? 26 : 18}`, 2.6, '#ffffff')}`;
+  },
+  // Tinta: an inkwell, a little rascal. His face on the label: one eye winking, the other looking sideways, a grin with
+  // an ink tongue. The turn before he inks he tips over and drips; mad, his eyes go to ink blots.
+  tinta: ({ mood, warn }) => {
+    const skin = '#f1e9d6';
+    const eyes = mood === 'beat' ? fXEye(38, 54, 5) + fXEye(62, 54, 5)
+      : mood === 'mad' ? '<ellipse cx="38" cy="54" rx="9" ry="10" fill="#36345a"/><ellipse cx="62" cy="54" rx="9" ry="10" fill="#36345a"/><circle cx="35" cy="50" r="2.4" fill="#fff"/><circle cx="59" cy="50" r="2.4" fill="#fff"/>'
+      : mood === 'angry' ? fEye(38, 54, 8, { lx: 0.8, lid: 0.45, tilt: 0.3, side: 1, skin }) + fEye(62, 54, 8, { lx: 0.8, lid: 0.45, tilt: 0.3, side: -1, skin })
+      : fArcEye(37, 55, 6) + fEye(62, 53, 9, { lx: -0.8, ly: warn ? 0.6 : -0.2, skin });
+    const mouth = mood === 'beat' ? fLine('M42 72 Q50 68 58 72', 3.6)
+      : `<path d="M${mood === 'mad' ? 34 : 40} 66 Q52 ${mood === 'mad' ? 80 : 76} ${mood === 'mad' ? 66 : 62} 66Z" fill="#4a3040"/><path d="M48 70 Q52 ${warn ? 84 : 76} 56 70Z" fill="#5d5b88"/>`;
+    return `<g transform="rotate(${warn ? -18 : -4} 50 60)">
+      <rect x="35" y="4" width="30" height="14" rx="4" fill="#b98250"/><rect x="35" y="13" width="30" height="5" rx="2" fill="#9a6a45"/>
+      <rect x="39" y="17" width="22" height="14" fill="#5d5b88"/>
+      <rect x="10" y="26" width="80" height="68" rx="18" fill="#5d5b88"/><rect x="10" y="74" width="80" height="20" rx="10" fill="#4a4870"/>
+      <path d="M76 26 Q84 46 78 58 Q72 46 76 26Z" fill="#36345a"/>
+      <path d="M20 40 Q20 36 26 36 L76 38 Q80 38 80 44 L79 76 Q79 80 74 80 L26 80 Q21 80 21 76Z" fill="${skin}"/>
+      ${eyes}${mood === 'angry' || mood === 'mad' ? fLine('M28 42 L46 46', 4) : fLine('M54 40 Q62 36 70 40', 3.6)}${mouth}</g>
+      ${warn ? '<path d="M24 22 Q19 32 24 36 Q29 32 24 22Z" fill="#36345a"/>' : ''}`;
+  },
+  // Don Brochazo: a paintbrush, a vain artist. Nose up, his eyes half shut looking down at you from one side, one brow
+  // arched, and a curled moustache of pink paint. The turn before he acts he tilts, ready to stroke; mad, paint drips
+  // and his eyes go wild, one big and one small.
+  brochazo: ({ mood, warn }) => {
+    const skin = '#d4bd92';
+    const eyes = mood === 'beat' ? fXEye(38, 46, 5) + fXEye(62, 46, 5)
+      : mood === 'mad' ? fEye(38, 46, 11, { lx: 0.2, ly: 0.2, pr: 0.35, skin }) + fEye(63, 47, 6, { lx: -0.2, pr: 0.45, skin })
+      : fEye(37, 46, 10.5, { lx: -0.6, ly: 0.5, lid: mood === 'angry' ? 0.42 : 0.5, tilt: mood === 'angry' ? 0.35 : -0.2, side: 1, skin }) + fEye(63, 46, 10.5, { lx: -0.6, ly: 0.5, lid: mood === 'angry' ? 0.42 : 0.5, tilt: mood === 'angry' ? 0.35 : -0.2, side: -1, skin });
+    const brows = mood === 'calm' ? fLine('M26 34 L44 34', 3.8) + fLine('M54 32 Q63 24 74 31', 3.8) : fLine('M26 31 L45 38', 4.4) + fLine('M74 31 L55 38', 4.4);
+    const stache = `<path d="M50 60 Q42 56 38 60 Q35 63 36 58" fill="none" stroke="#c4607f" stroke-width="3.6" stroke-linecap="round"/><path d="M50 60 Q58 56 62 60 Q65 63 64 ${mood === 'angry' || mood === 'mad' ? 64 : 56}" fill="none" stroke="#c4607f" stroke-width="3.6" stroke-linecap="round"/>`;
+    const mouth = mood === 'beat' ? fLine('M44 67 Q50 63 56 67', 3.2) : mood === 'mad' ? fLine('M43 66 L57 66', 3.4) : fLine('M46 66 Q52 68 56 65', 3);
+    const drip = mood === 'mad' ? '<path d="M14 80 C9 87 8 92 13 93 C18 93 18 87 14 80Z" fill="#8ab4d8"/><path d="M90 74 C86 80 86 85 90 85 C94 85 94 80 90 74Z" fill="#9cc580"/><path d="M40 82 C37 88 37 92 40 92 C43 92 43 88 40 82Z" fill="#d987a6"/>' : '';
+    return `<g transform="rotate(${warn ? 12 : 6} 50 56)">
+      <path d="M43 2 C43 -2 57 -2 57 2 L56 26 L44 26Z" fill="#b0855f"/><path d="M45 4 L47 4 L46 26 L44 26Z" fill="#cfa982"/><circle cx="51" cy="8" r="2.6" fill="#7d5a3d"/>
+      <path d="M18 34 Q18 24 28 24 L72 24 Q82 24 82 34 L82 66 Q82 76 72 76 L28 76 Q18 76 18 66Z" fill="${skin}"/>
+      ${[28, 38, 48, 58, 68].map(x => `<path d="M${x} 66 L${x} 72" stroke="#c2a879" stroke-width="1.4"/>`).join('')}
+      <path d="M18 24 L82 24 L82 34 L18 34Z" fill="#a3aab7"/><path d="M18 31 L82 31 L82 34 L18 34Z" fill="#878f9e"/>
+      <path d="M18 68 Q26 62 36 70 Q46 78 58 70 Q68 62 82 70 L82 70 Q82 82 70 82 L30 82 Q18 82 18 70Z" fill="#d987a6"/>
+      <path d="M18 68 Q26 62 36 70 L36 82 L30 82 Q18 82 18 70Z" fill="#8ab4d8"/><path d="M58 70 Q68 62 82 70 L82 72 Q82 82 70 82 L58 82Z" fill="#9cc580"/>
+      ${eyes}${brows}${stache}${mouth}</g>${drip}`;
+  },
+  // Contrarreloj: a stopwatch, always in a hurry. One eye big and one small, tiny pupils fixed on his own hand, teeth
+  // gritted. The turn before he acts his button is pressed and he jumps, eyes wide; mad, the hand races and he sweats.
+  contrarreloj: ({ mood, warn }) => {
+    const skin = '#fff6f2', hand = mood === 'mad' ? [72, 50] : [64, 36];
+    const eyes = mood === 'beat' ? fSpiral(38, 56, 8) + fSpiral(64, 58, 6)
+      : fEye(38, 56, warn ? 13 : 11, { lx: 0.7, ly: -0.6, pr: 0.3, lid: mood === 'angry' ? 0.3 : 0, tilt: 0.3, side: 1, skin }) + fEye(64, 58, warn ? 9 : 7, { lx: 0.4, ly: -0.8, pr: 0.38, lid: mood === 'angry' ? 0.3 : 0, tilt: 0.3, side: -1, skin });
+    const teeth = mood === 'beat' ? fLine('M42 76 Q50 72 58 76', 3.4)
+      : `<rect x="38" y="70" width="24" height="10" rx="3" fill="#fff" stroke="${BINK}" stroke-width="2.6"/>${fLine('M46 70 v10 M54 70 v10', 2)}`;
+    return `<g transform="translate(0 ${warn ? -5 : 0})">
+      <rect x="44" y="${warn ? 6 : 2}" width="12" height="10" rx="3" fill="#c95d57"/><rect x="40" y="${warn ? 2 : -2}" width="20" height="7" rx="3.5" fill="#e0736b"/>
+      <path d="M22 26 L14 18" stroke="#c95d57" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="50" cy="56" r="40" fill="#c95d57"/><circle cx="50" cy="54" r="40" fill="#e0736b"/><circle cx="50" cy="56" r="31" fill="${skin}"/>
+      ${[0, 90, 180, 270].map(a => `<rect x="48.5" y="27" width="3" height="6" rx="1.5" fill="#e8b9b3" transform="rotate(${a} 50 56)"/>`).join('')}
+      <path d="M50 52 L${hand[0]} ${hand[1]}" stroke="#e0736b" stroke-width="3.4" stroke-linecap="round"/><circle cx="50" cy="52" r="3" fill="#e0736b"/>
+      ${eyes}${mood === 'angry' || mood === 'mad' ? fLine('M28 42 L44 46', 4) + fLine('M72 46 L58 48', 4) : fLine('M28 40 Q36 36 44 40', 3.6)}${teeth}
+      ${mood === 'mad' || warn ? fSweat(86, 30) + fSweat(12, 42) : ''}</g>`;
+  },
+  // Don Pliegue: a sheet rolling itself up, a grumpy old professor. Little round glasses over small eyes, one bushy brow
+  // up and one down, a mouth pulled to one side. The turn before he acts the roll climbs; mad, his glasses crack and a
+  // perforation runs along his top.
+  pliegue: ({ mood, warn }) => {
+    const r = warn ? 62 : 68, dy = warn ? -6 : 0;
+    const eyes = mood === 'beat' ? fXEye(36, 38 + dy, 4) + fXEye(62, 38 + dy, 4)
+      : `<circle cx="${36 + (mood === 'calm' ? -1 : 1)}" cy="${39 + dy}" r="4.6" fill="${BINK}"/><circle cx="${62 + (mood === 'calm' ? -1 : 1)}" cy="${39 + dy}" r="4.6" fill="${BINK}"/>`;
+    const glasses = `<circle cx="36" cy="${39 + dy}" r="11" fill="#ffffff66" stroke="#8a6d4a" stroke-width="3"/><circle cx="62" cy="${39 + dy}" r="11" fill="#ffffff66" stroke="#8a6d4a" stroke-width="3"/>${fLine(`M46 ${39 + dy} H52 M26 ${37 + dy} L20 ${35 + dy} M72 ${37 + dy} L78 ${35 + dy}`, 2.4, '#8a6d4a')}`
+      + (mood === 'mad' ? fLine(`M56 ${31 + dy} l5 6 l-3 4 l6 5`, 1.6, '#8a6d4a') : '');
+    const brows = `<path d="M${mood === 'calm' ? '24 26 Q34 20 44 25' : '24 24 L44 30'}" transform="translate(0 ${dy})" fill="none" stroke="#9a8f86" stroke-width="6" stroke-linecap="round"/><path d="M${mood === 'calm' ? '54 29 L72 29' : '54 30 L74 24'}" transform="translate(0 ${dy})" fill="none" stroke="#9a8f86" stroke-width="6" stroke-linecap="round"/>`;
+    const mouth = mood === 'beat' ? fLine(`M40 ${56 + dy} Q48 ${52 + dy} 56 ${56 + dy}`, 3.4) : fLine(mood === 'mad' ? `M36 ${56 + dy} q3 -4 6 0 t6 0 t6 0 t6 0` : `M42 ${55 + dy} Q52 ${53 + dy} 60 ${57 + dy}`, 3.6);
+    return `<path d="M20 12 Q20 6 26 6 L70 6 L82 18 L82 ${r} L20 ${r}Z" fill="#e2cfa3"/>
+      <path d="M18 10 Q18 4 24 4 L68 4 L80 16 L80 ${r} L18 ${r}Z" fill="#f6ecd2"/><path d="M68 4 L68 16 L80 16Z" fill="#e2cfa3"/>
+      ${mood === 'mad' ? [26, 34, 42, 50, 58].map(x => `<circle cx="${x}" cy="10" r="1.8" fill="#c9a86a"/>`).join('') : ''}
+      ${brows}${eyes}${glasses}${mouth}
+      <rect x="12" y="${r - 6}" width="76" height="24" rx="12" fill="#c9963e"/><rect x="12" y="${r - 8}" width="76" height="22" rx="11" fill="#d9a84e"/>
+      <path d="M24 ${r - 2} H80" stroke="#e8c47c" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="20" cy="${r + 3}" r="11" fill="#e8c47c"/><path d="M20 ${r + 3} m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -9 0 a8 8 0 1 1 15 0" fill="none" stroke="#b98a3a" stroke-width="1.8" stroke-linecap="round"/>`;
+  },
+  // Maestro Pipo: an old pipo, the master of the whole notebook, proud and strict. A crooked square with his
+  // mortarboard tipped over one side, half-moon glasses low on his nose and his eyes over them glancing down at your
+  // board, one brow raised; a bushy white moustache, lopsided; his pointer stick behind him. The turn before he acts he
+  // raises the pointer with a puff of chalk; angry his brows come down; mad the cap is knocked askew and he shouts.
+  maestro: ({ mood, warn }) => {
+    const skin = '#b08cd9', mad = mood === 'mad', beat = mood === 'beat', calm = mood === 'calm';
+    const cap = beat ? 38 : mad ? -24 : calm ? -10 : -14;
+    const lid = calm ? 0.42 : 0.3, tilt = calm ? 0 : 0.4;
+    const eyes = beat ? fXEye(38, 55, 5.5) + fXEye(64, 53, 6)
+      : fEye(38, 55, mad ? 10 : 9, { lx: 0.55, ly: 0.45, lid: mad ? 0.12 : lid, tilt, side: -1, skin }) + fEye(64, 53, mad ? 11.5 : 10.5, { lx: 0.55, ly: 0.45, lid: mad ? 0.1 : lid - 0.12, tilt, side: 1, skin });
+    const glasses = `<path d="M${beat ? '27 62 A11 11 0 0 0 49 60' : '27 58 A11 11 0 0 0 49 58'}" fill="none" stroke="#3a4150" stroke-width="3"/><path d="M52 57 A12 12 0 0 0 76 57" fill="none" stroke="#3a4150" stroke-width="3"/>${fLine('M49 58 Q50.5 55 52 57', 2.4, '#3a4150')}`;
+    const brows = calm ? fLine('M29 41 L46 42', 4.6, '#ffffff') + fLine('M55 33 Q64 26 74 34', 4.6, '#ffffff')
+      : mad ? fLine('M27 36 L47 45', 6, '#ffffff') + fLine('M77 33 L56 43', 6, '#ffffff')
+      : beat ? fLine('M29 44 Q37 40 45 44', 4.4, '#ffffff') + fLine('M56 42 Q64 38 72 42', 4.4, '#ffffff')
+      : fLine('M28 39 L46 44', 5, '#ffffff') + fLine('M75 36 L56 42', 5, '#ffffff');
+    const stache = mad ? 'M50 72 Q40 64 26 70 Q30 78 40 76 Q46 76 50 74 Q56 77 64 77 Q76 78 80 68 Q64 63 50 72Z'
+      : 'M50 72 Q41 67 29 73 Q36 79 44 77 Q48 76 50 75 Q55 78 63 78 Q72 78 76 71 Q62 66 50 72Z';
+    const mouth = beat ? fLine('M44 84 Q50 80 56 84', 3) : mad ? `<path d="M41 78 Q50 77 59 78 Q57 90 50 90 Q43 90 41 78Z" fill="${BINK}"/>`
+      : calm ? fLine('M46 82 Q51 85 57 81', 2.8) : fLine('M45 83 L57 82', 3.2);
+    const stick = warn ? `<path d="M10 96 L4 18" stroke="#a8693d" stroke-width="5" stroke-linecap="round"/><path d="M4 18 l-0.6 -6" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/><g fill="#ffffff" opacity=".85"><circle cx="2" cy="6" r="4"/><circle cx="9" cy="3" r="3"/><circle cx="-2" cy="12" r="2.4"/></g>`
+      : `<path d="M8 96 L14 42" stroke="#a8693d" stroke-width="5" stroke-linecap="round"/><path d="M14 42 l0.7 -6" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`;
+    return `${stick}<g transform="rotate(-5 50 60)"><rect x="15" y="28" width="72" height="68" rx="17" fill="#9474c4"/><rect x="15" y="26" width="72" height="66" rx="17" fill="${skin}"/>
+      <path d="M15 70 Q15 92 34 92 H40 Q22 86 20 66Z" fill="#9f7bcf"/></g>
+      <g transform="${beat ? 'translate(16 -14) ' : ''}rotate(${cap} 58 24) translate(6 0)"><path d="M22 20 L58 6 L94 20 L58 32Z" fill="#3a4150"/><rect x="42" y="20" width="32" height="10" fill="#2e3442"/>
+        <path d="M58 19 L86 22 V${mad ? 30 : 38}" fill="none" stroke="#f6c445" stroke-width="2.6"/><circle cx="86" cy="${mad ? 32 : 40}" r="3.6" fill="#f6c445"/></g>
+      ${eyes}${glasses}${brows}<path d="${stache}" fill="#ffffff"/>${mouth}
+      ${mad ? fVein(78, 50) : ''}${!calm && !beat ? fSweat(90, 58) : ''}`;
+  },
+  // Don Compás: a drawing compass, a strict geometry teacher. A big round hinge for a head, a monocle magnifying one
+  // eye and the other squinting, looking down at his pencil leg; a thin curled moustache; his two legs below. The turn
+  // before he acts he opens his legs wide; angry his brows come down; mad, he spins and shouts.
+  compas: ({ mood, warn }) => {
+    const skin = '#eef6f9', open = warn ? 26 : mood === 'mad' ? 20 : 12, mad = mood === 'mad', calm = mood === 'calm', beat = mood === 'beat';
+    const eyes = beat ? fXEye(38, 40, 5) + fXEye(62, 39, 6.5)
+      : fEye(38, 41, 7.5, { lx: 0.5, ly: 0.5, lid: mad ? 0.15 : calm ? 0.5 : 0.4, tilt: calm ? 0.1 : 0.4, side: -1, skin })
+        + fEye(62, 39, 10.5, { lx: 0.5, ly: 0.5, lid: mad ? 0 : calm ? 0.2 : 0.3, tilt: calm ? 0 : 0.4, side: 1, skin, pr: 0.5 });
+    const brows = calm ? fLine('M29 32 L46 33', 3.6) + fLine('M52 24 Q62 18 72 25', 3.6)
+      : mad ? fLine('M28 27 L47 36', 4.4) + fLine('M75 22 L54 31', 4.4)
+      : beat ? fLine('M30 32 Q38 29 46 32', 3.4) + fLine('M53 28 Q62 25 71 28', 3.4)
+      : fLine('M29 29 L46 35', 4) + fLine('M74 24 L54 31', 4);
+    const mouth = beat ? fLine('M43 60 Q50 55 57 60', 3) : mad ? `<rect x="42" y="55" width="16" height="9" rx="4" fill="${BINK}"/>`
+      : calm ? fLine('M46 58 Q51 60 56 57', 2.8) : fLine('M44 59 L56 58', 3.2);
+    return `<g transform="rotate(${mad ? 10 : beat ? -6 : 0} 50 42)">
+      <path d="M44 66 L${44 - open} 97" stroke="#5c8796" stroke-width="7" stroke-linecap="round"/><path d="M56 66 L${56 + open} 93" stroke="#7ab8c9" stroke-width="7" stroke-linecap="round"/>
+      <path d="M${44 - open} 97 l-1 3" stroke="${BINK}" stroke-width="3" stroke-linecap="round"/>
+      <rect x="${52 + open}" y="87" width="10" height="10" rx="2" fill="#f6c445" transform="rotate(${-open} ${57 + open} 92)"/>
+      <rect x="45" y="-2" width="10" height="12" rx="3" fill="#5c8796"/>
+      <circle cx="50" cy="42" r="33" fill="#5c8796"/><circle cx="50" cy="40" r="33" fill="#7ab8c9"/><circle cx="50" cy="41" r="27" fill="${skin}"/>
+      ${eyes}${brows}<circle cx="62" cy="39" r="13.5" fill="none" stroke="#c9a227" stroke-width="2.8"/>${fLine('M74 45 Q80 56 74 66', 1.8, '#c9a227')}
+      ${fLine(mad ? 'M38 51 Q44 46 50 50 Q56 46 62 51' : 'M38 50 Q41 53 44 50 Q47 48 50 50 Q53 48 56 50 Q59 53 62 50', 2.6, '#5c8796')}${mouth}
+      ${mad ? fVein(28, 22) : ''}${!calm && !beat ? fSweat(82, 14) : ''}</g>`;
+  },
+  // Don Cristal: a pane of glass, a fussy clean freak. Prim half-shut eyes, a thin smile and two streaks of shine across
+  // him. The turn before he acts he breathes on himself and fogs up; mad, a crack runs down him.
+  cristal: ({ mood, warn }) => {
+    const skin = '#e6f4fa', lid = mood === 'calm' ? 0.5 : 0.35, tilt = mood === 'calm' ? -0.2 : 0.35;
+    const eyes = mood === 'beat' ? fXEye(37, 50, 5) + fXEye(63, 50, 5)
+      : fEye(37, 50, 9, { lx: 0.3, ly: -0.3, lid, tilt, side: 1, skin }) + fEye(63, 50, 9, { lx: 0.3, ly: -0.3, lid, tilt, side: -1, skin });
+    const brows = mood === 'calm' ? fLine('M28 36 Q36 32 44 36', 3.6) + fLine('M56 36 Q64 32 72 36', 3.6) : fLine('M28 34 L45 40', 4) + fLine('M72 34 L55 40', 4);
+    const mouth = mood === 'beat' ? fLine('M42 70 Q50 64 58 70', 3.4) : mood === 'mad' ? `<rect x="40" y="63" width="20" height="9" rx="4" fill="${BINK}"/>` : fLine('M43 67 Q50 71 57 67', 3.2);
+    return `<rect x="12" y="10" width="76" height="84" rx="10" fill="#6fa4bd"/><rect x="12" y="8" width="76" height="82" rx="10" fill="#8fc9e0"/>
+      <rect x="20" y="16" width="60" height="66" rx="5" fill="${skin}"/>
+      <path d="M24 44 L46 20 H55 L27 52Z M61 78 L76 61 V69 L69 78Z" fill="#ffffff"/>
+      ${mood === 'mad' ? fLine('M68 17 L59 33 L67 39 L57 58', 1.8, '#6fa4bd') : ''}
+      ${eyes}${brows}${mouth}
+      ${warn ? '<g fill="#ffffff" opacity=".9"><ellipse cx="40" cy="70" rx="17" ry="9"/><circle cx="27" cy="64" r="6"/><circle cx="53" cy="65" r="5"/></g>' : ''}`;
+  },
+  // Don Rollo: a roll of masking tape, a glutton. His cardboard hole is his big mouth, its tail of tape his tongue
+  // hanging out, and two little eyes close together on top, looking sideways for something to stick. The turn before he
+  // acts his tongue flicks up; mad, his mouth opens wide.
+  rollo: ({ mood, warn }) => {
+    const skin = '#f0dc98', open = mood === 'mad' ? 15 : mood === 'angry' ? 11 : 9;
+    const eyes = mood === 'beat' ? fXEye(38, 30, 5.5) + fXEye(60, 30, 5.5)
+      : fEye(38, 30, 9.5, { lx: 0.8, lid: mood === 'calm' ? 0 : 0.35, tilt: 0.35, side: 1, skin }) + fEye(60, 29, 11, { lx: 0.8, lid: mood === 'calm' ? 0 : 0.35, tilt: 0.35, side: -1, skin });
+    const tongue = mood === 'beat' ? '<path d="M46 62 Q44 84 52 96 L60 94 Q52 82 56 62Z" fill="#e6cf86"/>'
+      : `<path d="M48 ${60 + open / 2} Q${warn ? 70 : 50} ${warn ? 70 : 84} ${warn ? 92 : 64} ${warn ? 60 : 96} L${warn ? 96 : 72} ${warn ? 68 : 92} Q${warn ? 74 : 58} ${warn ? 78 : 80} 58 ${60 + open / 2}Z" fill="#e6cf86"/>`;
+    return `<circle cx="50" cy="52" r="40" fill="#d9bd68"/><circle cx="50" cy="50" r="39" fill="${skin}"/>
+      <path d="M17 40 A35 35 0 0 1 64 16" fill="none" stroke="#f8ecc4" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="52" cy="58" rx="${open + 9}" ry="${open + 4}" fill="#b98f5e"/><ellipse cx="52" cy="58" rx="${open + 4}" ry="${open}" fill="#5a3f2c"/>
+      ${tongue}${eyes}${mood === 'angry' || mood === 'mad' ? fLine('M28 17 L46 22', 4.4) : ''}${mood === 'mad' ? fSweat(84, 26) : ''}`;
+  },
+  // Remache: a stapler in profile, a snapping crocodile. One eye on top of his arm looking ahead, and his front is his
+  // jaw with staples for teeth. The turn before he staples he opens wide; mad, bent staples fly.
+  remache: ({ mood, warn }) => {
+    const skin = '#a6bfd4', open = warn ? -22 : mood === 'mad' ? -14 : -4;
+    const e = mood === 'beat' ? fXEye(66, 42, 7) : fEye(66, 42, 14, { lx: -0.8, ly: warn ? 0.6 : 0.1, lid: mood === 'calm' ? 0.3 : 0.45, tilt: mood === 'calm' ? -0.1 : 0.4, side: -1, skin });
+    return `<rect x="10" y="74" width="84" height="14" rx="7" fill="#7d8ea6"/><rect x="12" y="74" width="80" height="5" rx="2.5" fill="#93a4bb"/>
+      ${[16, 24, 32].map(x => `<rect x="${x}" y="70" width="4" height="6" rx="1" fill="#e6ebf2"/>`).join('')}
+      <circle cx="84" cy="70" r="8" fill="#5f6f86"/><circle cx="84" cy="70" r="3.5" fill="#c9d4e1"/>
+      <g transform="rotate(${open} 84 70)">
+      <path d="M8 56 Q8 32 30 30 L82 24 Q94 24 94 36 L94 62 Q94 70 84 70 L16 70 Q8 70 8 62Z" fill="${skin}"/>
+      <path d="M8 62 L94 58 L94 62 Q94 70 84 70 L16 70 Q8 70 8 62Z" fill="#8ea8c0"/><path d="M32 35 L80 29" stroke="#d6e2ee" stroke-width="4" stroke-linecap="round"/>
+      ${[14, 22, 30].map(x => `<rect x="${x}" y="66" width="4" height="7" rx="1" fill="#e6ebf2"/>`).join('')}
+      <circle cx="16" cy="48" r="2.4" fill="#5f6f86"/>
+      ${e}${mood === 'angry' || mood === 'mad' ? fLine('M50 26 L80 34', 5) : ''}</g>
+      ${mood === 'mad' ? fLine('M4 22 h8 v-6 M92 8 h7 v6 M20 8 l6 -4 v6', 3, '#7d8ea6') : ''}`;
+  },
+  // Arrugón: a ball of crumpled kraft paper, a grouch. A deep creased unibrow pressed down over both eyes, one of them
+  // squinting more than the other, glaring straight at you, and a crumpled frown pulled to one side. The turn before he
+  // acts he scrunches tighter; mad, his brow knots and a vein pops.
+  arrugon: ({ mood, warn }) => {
+    const skin = '#e5c9a1', press = mood === 'calm' ? 0 : mood === 'angry' ? 3 : 5;
+    const eyes = mood === 'beat' ? fXEye(36, 50, 5.5) + fXEye(62, 50, 5.5)
+      : fEye(36, 50, 11, { lx: 0.25, ly: -0.1, pr: 0.42, lid: 0.22 + press * 0.015, tilt: 0.55, side: -1, skin }) + fEye(63, 50, 11.5, { lx: 0.25, ly: -0.1, pr: 0.42, lid: 0.16 + press * 0.015, tilt: 0.55, side: 1, skin });
+    const brow = mood === 'beat' ? fLine('M24 36 L76 36', 4) : fLine(`M22 ${30 + press} L34 ${34 + press} L42 ${30 + press} L50 ${40 + press} L58 ${30 + press} L66 ${34 + press} L78 ${30 + press}`, 5);
+    const mouth = mood === 'beat' ? fLine('M40 72 Q48 68 58 72', 3.4) : fLine(mood === 'mad' ? 'M38 72 L43 68 L48 72 L53 68 L58 72 L63 68' : 'M40 71 Q46 67 52 70 T62 67', 3.6);
+    return `<g transform="translate(50 52) scale(${warn ? 0.92 : 1}) rotate(${warn ? -8 : 0}) translate(-50 -52)">
+      <path d="M22 18 L44 10 L62 16 L82 12 L90 34 L86 56 L94 74 L76 90 L54 86 L34 92 L14 78 L12 56 L6 36Z" fill="#d1ae7e"/>
+      <path d="M24 14 L44 6 L62 12 L80 8 L88 30 L84 52 L90 70 L74 84 L54 80 L34 86 L16 74 L14 52 L8 32Z" fill="${skin}"/>
+      <path d="M24 14 L32 26 M80 8 L72 24 M84 52 L76 58 M74 84 L66 76 M16 74 L26 68 M54 80 L52 88 M8 32 L18 40" fill="none" stroke="#c9a674" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M66 18 Q76 14 80 24 Q74 30 66 26Z" fill="#8f87a3" opacity="${mood === 'calm' ? 0.5 : 0.75}"/>
+      ${eyes}${brow}${mouth}${mood === 'mad' ? fVein(80, 34) : ''}</g>`;
+  },
+  // Capitas: a blue sticker over a yellow one, cocky. The strip of diurex across his face covers one eye like a patch;
+  // the other, big, looks up to the side and he smirks with half his mouth. The turn before he acts his layer lifts and
+  // he peeks down; mad, the strip lifts and the hidden eye glares out.
+  capitas: ({ mood, warn }) => {
+    const skin = '#7fa6d9';
+    const big = mood === 'beat' ? fXEye(60, 52, 7)
+      : fEye(60, 52, 13, { lx: warn ? -0.2 : -0.6, ly: warn ? 0.9 : -0.6, lid: mood === 'angry' ? 0.32 : mood === 'mad' ? 0.25 : 0, tilt: 0.3, side: -1, skin });
+    const hidden = mood === 'mad' ? fEye(30, 46, 8, { lx: 0.4, ly: 0.2, lid: 0.3, tilt: 0.4, side: 1, skin }) : '';
+    const tape = mood === 'mad' ? '<path d="M2 26 L60 14 L62 24 L8 40Z" fill="#f4dc8c" opacity="0.92"/><path d="M60 14 Q74 4 86 10 L78 18 Q70 14 62 24Z" fill="#e9cf7a"/>'
+      : '<path d="M2 34 L94 14 L97 30 L5 50Z" fill="#f4dc8c" opacity="0.95"/><path d="M2 34 L94 14" stroke="#e6c76e" stroke-width="1.6"/>';
+    const mouth = mood === 'beat' ? fLine('M40 76 Q50 70 62 76', 4) : mood === 'mad' ? fLine('M38 74 L66 72', 4.4) + fLine('M44 72 v4 M52 72 v4 M60 72 v4', 2) : fLine(mood === 'angry' ? 'M40 74 L54 76 Q62 74 66 70' : 'M40 74 Q54 78 66 68', 4.4);
+    return `<rect x="18" y="20" width="76" height="74" rx="18" fill="#f2cf4a"/>
+      <g transform="rotate(${warn ? -10 : -3} 12 92)">
+      <rect x="8" y="12" width="78" height="76" rx="18" fill="${skin}"/><rect x="8" y="70" width="78" height="18" rx="9" fill="#6c93c7"/>
+      ${hidden}${tape}${big}${mood === 'angry' || mood === 'mad' ? fLine('M48 34 L70 40', 5) : fLine('M48 36 Q60 30 72 36', 4.4)}${mouth}
+      ${mood !== 'calm' && mood !== 'beat' ? `<ellipse cx="72" cy="68" rx="6" ry="4" fill="${B_BLUSH}"/>` : ''}</g>${mood === 'mad' ? fSweat(90, 26) : ''}`;
+  },
+  // Nube: a soft cloud, a dreamer. Calm, his eyes shut in a happy daze and a little smile in one corner; angry, one eye
+  // opens lazily and peeks down; mad, he goes grey with a bolt. The turn before he covers the board he puffs up.
+  nube: ({ mood, warn }) => {
+    const mad = mood === 'mad', c = mad ? ['#aab6cc', '#c9d2e2'] : ['#c6d4ec', '#e6eefa'], skin = c[1];
+    const eyes = mood === 'beat' ? fSpiral(38, 56, 7) + fSpiral(62, 56, 7)
+      : mood === 'calm' ? fArcEye(38, 58, 6, false) + fArcEye(62, 58, 6, false)
+      : mood === 'angry' ? fArcEye(38, 58, 6, false) + fEye(62, 56, 8, { lx: -0.3, ly: 0.8, lid: 0.5, tilt: -0.1, side: -1, skin })
+      : fEye(38, 56, 8, { ly: 0.5, lid: 0.45, tilt: 0.4, side: 1, skin }) + fEye(62, 56, 8, { ly: 0.5, lid: 0.45, tilt: 0.4, side: -1, skin });
+    const mouth = mood === 'beat' ? fLine('M44 72 Q50 68 56 72', 3.2) : mad ? fLine('M42 72 Q50 66 58 72', 3.6) : fLine('M46 70 Q54 74 60 68', 3.2);
+    return `<g transform="translate(50 56) scale(${warn ? 1.1 : 1}) translate(-50 -56)">
+      <g fill="${c[0]}"><circle cx="28" cy="56" r="20"/><circle cx="50" cy="40" r="28"/><circle cx="76" cy="52" r="20"/><rect x="12" y="56" width="76" height="28" rx="14"/></g>
+      <g fill="${c[1]}"><circle cx="28" cy="52" r="18"/><circle cx="50" cy="36" r="26"/><circle cx="76" cy="48" r="18"/><rect x="12" y="52" width="76" height="26" rx="13"/></g>
+      ${eyes}${mood === 'calm' || warn ? `<ellipse cx="${warn ? 28 : 70}" cy="66" rx="${warn ? 7 : 5}" ry="${warn ? 5 : 3.5}" fill="${B_BLUSH}"/>${warn ? `<ellipse cx="72" cy="66" rx="7" ry="5" fill="${B_BLUSH}"/>` : ''}` : ''}${mouth}
+      ${mad ? '<path d="M66 78 L58 92 L66 90 L60 102 L74 86 L66 88 L72 78Z" fill="#f2cf4a"/>' : ''}
+      ${mood === 'calm' ? '<text x="78" y="26" font-family="Baloo 2" font-weight="800" font-size="13" fill="#9fb2d4">z</text>' : ''}</g>`;
+  },
+  // Sombra: a wavy shade with no mouth, just two pale glowing eyes, one higher than the other, sliding to one side. He
+  // leans and curls at the top. The turn before he copies he stretches up and looks down at your pieces; angry his eyes
+  // go to slits; mad, a pale grin shows.
+  sombra: ({ mood, warn }) => {
+    const top = warn ? 4 : 10, g = '#e6e2f2', ly = warn ? 4 : 0;
+    const eyes = mood === 'beat' ? fXEye(40, 46, 5, g) + fXEye(62, 42, 5, g)
+      : mood === 'calm' ? `<ellipse cx="40" cy="${46 + ly}" rx="7" ry="10" fill="${g}"/><ellipse cx="62" cy="${41 + ly}" rx="8" ry="11" fill="${g}"/><circle cx="${43}" cy="${49 + ly * 1.5}" r="3.6" fill="#4a4366"/><circle cx="${66}" cy="${44 + ly * 1.5}" r="4" fill="#4a4366"/>`
+      : `<path d="M32 44 L48 49 L46 53 L32 50Z" fill="${g}"/><path d="M54 45 L72 38 L72 44 L56 50Z" fill="${g}"/>`;
+    return `<g transform="translate(0 ${warn ? -4 : 0})">
+      <path d="M44 ${top} C70 ${top - 2} 86 24 86 50 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V52 C14 30 24 ${top + 4} 40 ${top + 2} C34 ${top - 6} 26 ${top - 4} 24 ${top + 2} C28 ${top - 10} 40 ${top - 8} 44 ${top}Z" fill="#7a7299"/>
+      <path d="M86 56 V84 Q80 92 74 84 Q68 92 62 84 Q56 92 50 84 Q44 92 38 84 Q32 92 26 84 Q20 92 14 84 V56 C24 70 76 70 86 56Z" fill="#665e86"/>
+      ${eyes}${mood === 'mad' ? `<path d="M36 64 Q52 76 68 62 Q52 70 36 64Z" fill="${g}"/>` : ''}</g>`;
+  },
+  // Pegamento: a fat drop of glue, clingy and sweet. Big wet eyes with two shines, one sliding lower than the other as
+  // he oozes, a sticky smile with a thread of goo. The turn before he glues he stretches up; mad, he melts more.
+  pegamento: ({ mood, warn }) => {
+    const skin = '#f3d377', slide = mood === 'mad' ? 12 : mood === 'angry' ? 7 : 4;
+    const wet = (cx, cy, r, lid, side) => fEye(cx, cy, r, { lx: 0.2, ly: 0.4, pr: 0.6, lid, tilt: mood === 'calm' ? -0.25 : 0.35, side, skin }) + `<circle cx="${cx + r * 0.35}" cy="${cy + r * 0.3}" r="${r * 0.12}" fill="#fff"/>`;
+    const eyes = mood === 'beat' ? fSpiral(38, 52, 7) + fSpiral(62, 52 + slide, 7)
+      : wet(38, 52, 12, mood === 'calm' ? 0 : 0.3, 1) + wet(63, 52 + slide, 10, mood === 'calm' ? 0.15 : 0.35, -1);
+    const mouth = mood === 'beat' ? fLine('M42 76 Q50 72 58 76', 3.4) : fLine(mood === 'calm' ? 'M40 72 Q48 80 58 72' : 'M40 76 Q49 70 58 76', 3.6) + fLine('M56 74 Q58 82 55 88', 2.4, '#e8bf5c');
+    return `<g transform="translate(0 ${warn ? -6 : 0}) scale(1 ${warn ? 1.06 : 1})" transform-origin="50 86">
+      <path d="M46 8 C58 24 86 38 86 60 C86 78 70 88 50 88 C30 88 14 78 14 60 C14 40 36 26 46 8Z" fill="${skin}"/>
+      <path d="M14 62 C16 78 32 88 50 88 C68 88 84 78 86 62 C80 76 66 82 50 82 C34 82 20 76 14 62Z" fill="#e8bf5c"/>
+      <path d="M30 86 C29 95 37 98 37 90Z" fill="#e8bf5c"/><path d="M${64 + slide / 2} 86 C${64 + slide / 2} ${94 + slide / 2} ${70 + slide / 2} ${96 + slide / 2} ${69 + slide / 2} 88Z" fill="#e8bf5c"/>
+      <path d="M30 30 Q36 22 42 22" fill="none" stroke="#fbe7ad" stroke-width="4" stroke-linecap="round"/>
+      ${eyes}${mood === 'angry' || mood === 'mad' ? fLine('M24 36 L42 40', 4) : ''}${mouth}</g>`;
+  },
 };
 // A broche (a binder clip, «broche mariposa»), in units of a cell, centered on the seam between its two pipos: a dark
 // body, wider at its jaws, a light line along its top, and its two wire handles opening up behind it, like wings. stage.js draws
@@ -444,8 +733,32 @@ export const windSvg = () => svg('<path d="M14 34 H58 M14 52 H72 Q86 52 86 40 Q8
 // Calcar: one of the figure's squares, a soft tint of the screen's color with a lighter ring inside.
 export const traceSvg = () => svg('<rect x="6" y="6" width="88" height="88" rx="18" style="fill:color-mix(in srgb, var(--bg) 50%, #e7eaef)"/>'
   + '<rect x="16" y="16" width="68" height="68" rx="12" fill="none" stroke-width="6" style="stroke:color-mix(in srgb, var(--bg) 25%, #fff)"/>');
-// Pedidos: a little order note, its lines and a check box.
-export const orderSvg = () => svg('<rect x="18" y="10" width="66" height="84" rx="10" fill="#d9dde5"/><rect x="14" y="6" width="66" height="84" rx="10" fill="#fff"/><path d="M28 28 H66 M28 44 H66 M28 60 H52" stroke="#c9d1de" stroke-width="6" stroke-linecap="round"/><rect x="54" y="66" width="18" height="16" rx="4" fill="none" stroke="#7fb3d5" stroke-width="5"/>');
+// Costura: two squares of the board sewn together, the coral thread down the gap and its cross stitches.
+export const seamSvg = () => svg('<rect x="2" y="2" width="44" height="44" rx="9" fill="#e6e8ee"/><rect x="54" y="2" width="44" height="44" rx="9" fill="#e6e8ee"/>'
+  + '<rect x="2" y="54" width="44" height="44" rx="9" fill="#f2cf4a"/><rect x="54" y="54" width="44" height="44" rx="9" fill="#e6e8ee"/>'
+  + '<path d="M50 4 V96" stroke="#a8443e" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>'
+  + [15, 33, 67, 85].map(y => `<path d="M44.5 ${y - 4.5} L55.5 ${y + 4.5} M55.5 ${y - 4.5} L44.5 ${y + 4.5}" stroke="#a8443e" stroke-width="3.4" stroke-linecap="round" transform="translate(0 1.1)"/><path d="M44.5 ${y - 4.5} L55.5 ${y + 4.5} M55.5 ${y - 4.5} L44.5 ${y + 4.5}" stroke="#d9645c" stroke-width="3.4" stroke-linecap="round"/>`).join(''));
+// Papel magnético: a square of its color, pale, with a horseshoe magnet on it.
+export const padSvg = (c = '#5aaee8') => svg(`<rect x="2" y="2" width="96" height="96" rx="20" fill="${c}" opacity=".28"/><rect x="8" y="8" width="84" height="84" rx="16" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="10 8"/>`
+  + `<path d="M30 34 V52 A20 20 0 0 0 70 52 V34 H58 V52 A8 8 0 0 1 42 52 V34Z" fill="${c}"/><rect x="30" y="30" width="12" height="10" fill="#e6eaf0"/><rect x="58" y="30" width="12" height="10" fill="#e6eaf0"/>`);
+// Papel cuadriculado: a region of four squares on grid paper, two pipos in it.
+export const quadSvg = () => {
+  const L = [15.5, 27, 38.5, 50, 61.5, 73, 84.5], line = (v, c, w, o = 1) => `<path d="M${v} 6 V94 M6 ${v} H94" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
+  const pipo = (x, y, c) => `<rect x="${x}" y="${y}" width="40" height="40" rx="9" fill="${tint(c, -0.18)}"/><rect x="${x}" y="${y}" width="40" height="37" rx="9" fill="${c}"/>`;
+  // Its lines on the pipo, lighter than it, kept inside its rounded corners.
+  const on = (x, y, c) => L.map(v => [v > x && v < x + 40 ? `<path d="M${v} ${y + (Math.abs(v - x - 20) > 13 ? 4 : 1)} V${y + 36 - (Math.abs(v - x - 20) > 13 ? 4 : 1)}"` : '',
+    v > y && v < y + 37 ? `<path d="M${x + (Math.abs(v - y - 18) > 12 ? 4 : 1)} ${v} H${x + 39 - (Math.abs(v - y - 18) > 12 ? 4 : 1)}"` : '']
+    .filter(Boolean).map(d => `${d} stroke="${tint(c, 0.45)}" stroke-width="1.6" opacity="${v === 50 ? 0.9 : 0.65}"/>`).join('')).join('');
+  return svg('<rect x="4" y="8" width="92" height="92" rx="14" fill="#a9cce4"/><rect x="4" y="4" width="92" height="92" rx="14" fill="#eef6fc"/>'
+    + L.map(v => line(v, v === 50 ? '#5fb3e3' : '#c3dff1', v === 50 ? 2.6 : 1.4, v === 50 ? 0.55 : 1)).join('')
+    + pipo(7, 7, '#6cc46a') + on(7, 7, '#6cc46a') + pipo(53, 53, '#5aaee8') + on(53, 53, '#5aaee8'));
+};
+// Papel encerado: a strip of waxed paper, glossy, with its arrows the way things slide.
+export const waxSvg = () => svg('<rect x="2" y="30" width="96" height="48" rx="12" fill="#dcc584"/><rect x="2" y="26" width="96" height="48" rx="12" fill="#f6e9bf"/>'
+  + [[14, 36, 7, 5, '#fbf4dc'], [38, 64, 9, 5, '#ead69a'], [60, 34, 8, 4, '#fbf4dc'], [86, 62, 7, 5, '#fbf4dc'], [70, 52, 5, 4, '#ead69a'], [28, 48, 5, 4, '#fbf4dc']]
+    .map(([x, y, rx, ry, c]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity=".5"/>`).join('')
+  + '<path d="M8 58 L30 32 M60 70 L84 42" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/><path d="M40 70 L52 56" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>'
+  + [22, 50, 78].map(x => `<path d="M${x - 7} 41 L${x + 5} 51 L${x - 7} 61" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x - 7} 40 L${x + 5} 50 L${x - 7} 60" fill="none" stroke="#c9ad5a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''));
 export const tidySvg = () => svg('<rect x="6" y="10" width="84" height="84" rx="16" fill="#fff"/>'
   + [0, 1, 2].flatMap(y => [0, 1, 2].map(x => `<rect x="${15 + x * 23}" y="${19 + y * 23}" width="19" height="19" rx="5" fill="#e7eaef"/>`)).join('')
   + '<path d="M84 2 L88 12 L98 16 L88 20 L84 30 L80 20 L70 16 L80 12Z" fill="#f6c445"/>');

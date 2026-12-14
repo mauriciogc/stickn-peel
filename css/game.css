@@ -67,7 +67,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
    of the two buttons (--side: both plus a little air). Mochi swaps it when the title changes (retitle in main.js). */
 .name-tag { --fs: 27px; --curl: 20px; position: relative; justify-self: center; margin: 0; padding: 9px 22px; border-radius: 14px;
   font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; background: url('../img/grain.png') 0 0 / 140px, var(--rib); box-shadow: 0 4px 0 color-mix(in srgb, var(--rib) 70%, #1d2333); rotate: -2deg;
-  font-size: min(var(--fs), calc((100cqi - var(--side, 120px) - 44px) / (var(--n, 6) * 0.55))); }
+  font-size: clamp(20px, calc((100cqi - var(--side, 120px) - 44px) / (var(--n, 6) * 0.55)), var(--fs)); }
 /* The peeled corner: the screen shows through where the tag lifted, and the flap's paler back folds over it. */
 .name-tag::after { content: ''; position: absolute; right: 0; top: 0; width: var(--curl); height: var(--curl); border-radius: 0 14px 0 9px;
   background: linear-gradient(225deg, var(--bg) 50%, color-mix(in srgb, var(--rib) 22%, #fff) 50%); box-shadow: -2px 3px 4px -1px #00000033; z-index: 2; }
@@ -81,8 +81,14 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* Combo x10: Mochi jumps up from the bottom of the screen, cheering (mochiCheer). */
 .mochi-cheer { position: fixed; z-index: 8; bottom: calc(-14px + env(safe-area-inset-bottom)); pointer-events: none; }
 .mochi-cheer .art { display: block; }
-/* The smallest phones: a smaller tag so it keeps clear of the buttons. */
-@media (max-width: 340px) and (orientation: portrait) { .name-tag { --fs: 21px; --curl: 16px; padding: 7px 22px; } }
+/* The smallest phones (iPhone SE): the tag keeps a readable size (never under 20px) and gives up air instead, and the
+   buttons beside it get a little smaller (Mau, 13 dic 2026: the tag shrank to unreadable while they stayed big). */
+@media (max-width: 340px) and (orientation: portrait) {
+  .name-tag { --fs: 21px; --curl: 14px; padding: 7px 12px; }
+  #game .topbar .ib { width: 40px; height: 40px; }
+  #game .topbar .ib > svg { width: 22px; height: 22px; }
+  #game:has(#to-book:not(.hide)) #title { margin-left: 14px; }
+}
 /* «?»: a small round sticker stuck over the tag's left end, slightly crooked. It shows the level's cards again. */
 .ask { position: absolute; z-index: 1; left: -15px; top: -11px; display: grid; place-items: center; width: 30px; height: 30px; padding-bottom: 1px; border-radius: 50%;
   background: url('../img/paper.png') 0 0 / 140px, #fff; color: var(--rib); rotate: -12deg; box-shadow: 0 2px 0 #00000017; transition: transform 120ms var(--ease-out); }
@@ -94,9 +100,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @keyframes askNudge { 15% { transform: translateY(-4px) rotate(-12deg) scale(1.12); } 35% { transform: rotate(10deg); } 55% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
 .spacer { min-width: 46px; display: flex; justify-content: flex-end; }
 /* A top bar's buttons: a scrap torn from the paper of the notebook they are in (plain white elsewhere), a little crooked,
-   on a hard shadow of the screen's deep tone; the icon in that tone too. Each scrap tears its own way. */
+   on a hard shadow of the screen's deep tone; the icon in that tone, a little darker so it reads over the paper's lines. Each scrap tears its own way. */
 .topbar .ib { --torn: polygon(4% 9%, 16% 3%, 27% 7%, 39% 1%, 52% 6%, 63% 2%, 76% 7%, 88% 2%, 97% 8%, 94% 20%, 99% 33%, 95% 46%, 100% 59%, 95% 71%, 99% 84%, 96% 95%, 84% 99%, 71% 94%, 58% 99%, 46% 94%, 33% 99%, 21% 95%, 9% 99%, 3% 92%, 6% 79%, 1% 66%, 5% 53%, 0 40%, 4% 27%, 1% 16%);
-  --paper: #fff; position: relative; border-radius: 0; background: none; color: var(--panel); rotate: -5deg; }
+  --paper: #fff; position: relative; border-radius: 0; background: none; color: color-mix(in srgb, var(--panel) 72%, #1d2333); rotate: -5deg; }
 .topbar .ib + .ib { rotate: 4deg; --torn: polygon(3% 5%, 14% 1%, 26% 6%, 38% 2%, 50% 7%, 62% 1%, 74% 6%, 86% 1%, 98% 4%, 95% 17%, 100% 29%, 96% 42%, 99% 55%, 95% 68%, 100% 81%, 97% 96%, 87% 100%, 75% 95%, 62% 100%, 49% 95%, 37% 99%, 24% 94%, 12% 99%, 2% 97%, 5% 84%, 0 71%, 4% 58%, 1% 45%, 5% 32%, 0 19%); }
 .topbar .spacer .ib { rotate: 5deg; }
 .topbar .ib::before, .topbar .ib::after { content: ''; position: absolute; inset: 0; clip-path: var(--torn); }
@@ -108,6 +114,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .topbar .ib { --ax: 22%; --ay: 28%; --bx: 82%; --by: 78%; --sx: 0px; --sy: 0px; --mx: 8px; --ang: 8deg; }
 [data-paper='lined'] .topbar .ib { --paper: linear-gradient(90deg, transparent var(--mx), #f3a7b4 var(--mx) calc(var(--mx) + 1.5px), transparent 0), linear-gradient(transparent 10px, #c9dcf5 10px) var(--sx) var(--sy) / 100% 11.5px, #fffdf6; }
 [data-paper='grid'] .topbar .ib { --paper: linear-gradient(90deg, #cfe9e5 1.2px, transparent 0) var(--sx) var(--sy) / 9px 9px, linear-gradient(#cfe9e5 1.2px, transparent 0) var(--sx) var(--sy) / 9px 9px, #fffdf6; }
+[data-paper='stars'] .topbar .ib { --paper: radial-gradient(circle at var(--ax) var(--ay), #f3d38f 0 2px, transparent 2.6px), radial-gradient(circle at var(--bx) var(--by), #f3d38f 0 1.5px, transparent 2px), #fffdf6; }
 [data-paper='dots'] .topbar .ib { --paper: radial-gradient(circle, #f2bfcd 1.3px, transparent 1.8px) var(--sx) var(--sy) / 9px 9px, #fffdf6; }
 [data-paper='desk'] .topbar .ib { --paper: repeating-linear-gradient(calc(100deg + var(--ang) / 3), #f1e3cc 0 9px, #ecdbbf 9px 11px) var(--sx) 0; }
 [data-paper='paper'] .topbar .ib { --paper: linear-gradient(var(--ang), transparent calc(var(--ay) - 8%), #fde6cf calc(var(--ay) - 8%) calc(var(--ay) + 6%), transparent 0), #fffaf3; }
@@ -313,8 +320,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* (In the screen's dark tone, not in pipo colors: color up here means a goal.) */
 .gi.pcs > i:nth-child(3) { grid-column: 1; }
 .pieces.low b { color: var(--hot); }
-/* Every level: the Endless combo bars under the pieces, in the screen's dark tone (red here reads as running out). */
-.pieces .fuel { bottom: -9px; visibility: visible; }
+/* Every level: the Endless combo tag and bars on the pieces, only while a combo is on; the bars in the screen's dark tone (red here reads as running out). */
+.pieces .fuel { bottom: -9px; }
 .pieces .fuel i.on { background: var(--rib); }
 .gv.tick { animation: tick 420ms var(--ease-out); }
 @keyframes tick { 30% { transform: scale(1.2) rotate(-6deg); } 60% { transform: rotate(4deg); } }
@@ -329,23 +336,22 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .gi.pp .pipo.taped { overflow: hidden; border-radius: 20%; }
 .gi.lines { display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; width: 26px; place-content: center; }
 .gi.lines i { width: 7px; height: 7px; border-radius: 2px; background: #e1e5eb; }
-/* Pedidos: the order of now; the next one beside it, small and faded; a full board shows how many pipos; a chain, a link. */
-.gi.order { position: relative; }
-.gi.order em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12px/1 var(--font, inherit); font-style: normal; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
-.gi.order em.link::before { content: ''; width: 9px; height: 4px; border-radius: 2px; background: #fff; translate: 0 -1px; }
-.gv.orders .gi.next { scale: .6; opacity: .45; margin: 0 -8px 0 -5px; align-self: flex-end; transform-origin: left bottom; }
-.gv.orders.ok .gi.next { display: none; }
+/* The combo goal: the combo's cheer tag with the combo it asks («x4»), in that step's color. */
+.gi.xtag { width: auto; height: auto; padding: 2px 7px 4px; border-radius: 11px; font-style: normal; font-weight: 800; font-size: 18px; line-height: 1; color: #fff; background: #4f93e0; rotate: -6deg; }
+.gi.xtag[data-step="2"] { background: #3fae8f; } .gi.xtag[data-step="3"] { background: #f2a93b; } .gi.xtag[data-step="4"] { background: #e2709f; } .gi.xtag[data-step="5"] { background: var(--hot); }
 .gi.blob { width: 18px; height: 18px; background: #c9bfcc; border-radius: 44% 56% 50% 50% / 56% 46% 54% 44%; }
 .gi.tape { width: 24px; height: 10px; background: url('../img/tape.png') 0 0 / 140px, #f4dc8c; rotate: -10deg; clip-path: polygon(0 8%, 6% 0, 94% 0, 100% 10%, 97% 50%, 100% 92%, 94% 100%, 6% 100%, 0 90%, 3% 50%); }
 /* Sticker roll: drops a star after every piece; the small number is what is left on it. */
 /* The tape roll seen from above: tape wound round a cardboard core (the same drawing that comes down to the board). */
 .gi.roll { border-radius: 50%; background: radial-gradient(circle closest-side, #fff 0 30%, #c49565 31% 46%, #fff 47% 60%, #d6dae1 61% 80%, #f5f6f8 81% 86%, #e4e7ec 87% 99%, #0000 100%); }
 .gi.roll.away { visibility: hidden; }
-/* Boss: its name, its life bar and the turns until it spits (a grumo and the number); its face in the middle. */
+/* Boss: its life bar and the turns until he acts; its face in the middle. */
 .stat.boss { flex: 1; display: grid; gap: 3px; }
 .spit { display: flex; align-items: center; gap: 5px; font-weight: 800; }
-.spit .gi.blob { width: 16px; height: 16px; }
 .spit b { font-size: 18px; }
+/* When he acts next: «En 4 turnos» (Mau, 13 dic 2026: no icon, the words say it). The turn before he acts, the count
+   goes on a red pill. */
+.spit small { font-size: 13px; font-weight: 700; opacity: 0.9; }
 .spit.warn b { min-width: 22px; padding: 1px 6px 2px; border-radius: 11px; background: var(--hot); color: #fff; text-align: center; }
 .bface { position: relative; display: grid; place-items: center; width: 66px; height: 66px; margin: -4px 0; }
 .bface svg { display: block; overflow: visible; }
@@ -376,20 +382,23 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .jtape, .vtape { position: absolute; display: grid; place-items: center; background: url('../img/paper.png') 0 0 / 140px, #f6e391e6; color: #7a5a14; font-style: normal; font-weight: 800; line-height: 1; letter-spacing: 1.5px;
   box-shadow: 0 1px 2px #00000018; pointer-events: none;
   clip-path: polygon(0 0, 100% 0, 97% 14%, 100% 28%, 97% 42%, 100% 57%, 97% 71%, 100% 85%, 97% 100%, 0 100%, 3% 85%, 0 71%, 3% 57%, 0 42%, 3% 28%, 0 14%); }
-.jtape { z-index: 3; right: -18px; bottom: -9px; padding: 5px 16px 6px; font-size: 14px; rotate: -7deg; }
+/* (JEFE hangs off the tag's bottom right corner, like the notebook's «5/9», so it never covers the number.) */
+.jtape { z-index: 3; right: 10px; bottom: -15px; padding: 4px 13px 5px; font-size: 12px; rotate: -6deg; }
 .vtape { z-index: 12; left: 50%; top: 50%; width: 74%; height: 30px; translate: -50% -50%; rotate: -8deg; font-size: 19px; background: url('../img/paper.png') 0 0 / 140px, #f6e391; }
 .vtape b { font-weight: 800; }
 .hud.boss .spit { color: #fff; }
-/* Its adhesive grip: three strips of clear tape with torn ends, like JEFE's; where one came off, a dashed mark of where it was. */
+/* Its adhesive grip: three strips of white tape with torn ends, like JEFE's, over a darker groove, so what it has lost
+   shows at a glance; where one came off, a dashed mark of where it was. */
 .adh { position: relative; display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: 4px; width: 100%; }
-.adh .strip { position: relative; height: 15px; border-radius: 2px; outline: 1.5px dashed #ffffff66; outline-offset: -1.5px; }
+.adh .strip { position: relative; height: 15px; border-radius: 2px; background: #00000030; outline: 1.5px dashed #ffffff55; outline-offset: -1.5px; }
 .adh .strip > i { position: absolute; inset: 0 auto 0 0; transition: width 480ms var(--ease-out);
   clip-path: polygon(0 0, 100% 0, 96% 20%, 100% 40%, 96% 60%, 100% 80%, 96% 100%, 0 100%, 4% 80%, 0 60%, 4% 40%, 0 20%); }
-.adh .paper { background: #eef3fbe6; }
+.adh .paper { background: #fff; }
 .adh .lift { background: #eef3fb66; transition-delay: 380ms !important; }
 .adh .strip.gone { outline-color: #ffffff4d; }
-.adh b { min-width: 18px; font-size: 14px; color: #fff; text-align: center; }
-.hud.boss .gi.pcs > i { background: #ffffffb0; }
+.adh b { min-width: 18px; font-size: 16px; color: #fff; text-align: center; }
+.hud.boss .gi.pcs > i { background: #fff; }
+.hud.boss .pieces .fuel i { background: #00000030; } .hud.boss .pieces .fuel i.on { background: #fff; }
 .hud.boss .pieces b { color: #fff; }
 .hud.boss .pieces.low b { padding: 1px 7px 3px; border-radius: 12px; background: var(--hot); }
 /* The boss comes in: its face big over the board with its name, then it flies to the sticker. */
@@ -600,6 +609,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .hslot .help { font-size: calc(var(--coin) * 0.56); }
 .hslot > b { position: absolute; z-index: 5; right: -6px; top: -6px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px 1px; border-radius: 12px;
   background: var(--rib); color: #fff; font-weight: 800; font-size: 13px; line-height: 1; rotate: 10deg; box-shadow: 0 0 0 2px #fff; }
+/* The envelope's count says «5 más»: a little wider, on one line. */
+.hslot.pack > b { right: -12px; white-space: nowrap; }
 .hslot.no { animation: hno 360ms var(--ease-out); }
 /* Coming into a level from another screen (Seguir, Jugar): the coins stick on one by one like the title's «?». */
 .hslot.enter { animation: askIn 420ms var(--spring) var(--d, 0ms) backwards; }
@@ -739,6 +750,21 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .pipo .gust { position: absolute; z-index: 4; left: 2%; top: -2%; width: 38%; aspect-ratio: 1; filter: drop-shadow(0 0.05em 0 color-mix(in srgb, var(--c) 45%, #2b3140)); padding: 3%; box-sizing: border-box; }
 .pipo .gust svg { width: 100%; height: 100%; display: block; }
 .pipo .gust svg path { stroke: #fff; }
+/* Lamparita: a bulb held up in its two little hands, low in front of it (the pipo is darker while it is off, pipoEl);
+   on, warm yellow with a glow, and a warm halo round the pipo. */
+.pipo .bulb::before, .pipo .bulb::after { content: ''; position: absolute; top: 40%; width: 36%; height: 26%; border-radius: 50%; background: var(--c); box-shadow: 0 0.04em 0 color-mix(in srgb, var(--c) 80%, #000); }
+.pipo .bulb::before { left: -14%; } .pipo .bulb::after { right: -14%; }
+.pipo.lit { box-shadow: 0 0 0 0.14em #ffd84d66, 0 0 0 0.28em #ffd84d33; border-radius: 22%; }
+.pipo .bulb { position: absolute; z-index: 4; left: 27%; top: 40%; width: 46%; height: 56%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 40'%3E%3Crect x='11' y='28' width='12' height='9' rx='2' fill='%23a9b1bd'/%3E%3Ccircle cx='17' cy='17.6' r='12' fill='%23c9ced8'/%3E%3Ccircle cx='17' cy='16.5' r='12' fill='%23f3f5f8'/%3E%3Ccircle cx='12.6' cy='12.4' r='2.8' fill='%23fff'/%3E%3Cpath d='M13.5 21l2-5 3 4 2-5' fill='none' stroke='%239aa3b2' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.pipo .bulb.on { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 40'%3E%3Crect x='11' y='28' width='12' height='9' rx='2' fill='%23a9b1bd'/%3E%3Ccircle cx='17' cy='17.6' r='12' fill='%23d9a62e'/%3E%3Ccircle cx='17' cy='16.5' r='12' fill='%23ffe27a'/%3E%3Ccircle cx='12.6' cy='12.4' r='2.8' fill='%23fff'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 5px #ffe27acc); }
+.pipo .pores { position: absolute; inset: 0; border-radius: 20%; pointer-events: none; --pd: color-mix(in srgb, var(--c) 86%, #000);
+  background: radial-gradient(circle at 15% 18%, var(--pd) 0 6%, #0000 6.5%), radial-gradient(circle at 50% 11%, var(--pd) 0 4.5%, #0000 5%), radial-gradient(circle at 85% 24%, var(--pd) 0 5.5%, #0000 6%), radial-gradient(circle at 11% 60%, var(--pd) 0 5%, #0000 5.5%), radial-gradient(circle at 88% 66%, var(--pd) 0 6%, #0000 6.5%), radial-gradient(circle at 27% 84%, var(--pd) 0 4.5%, #0000 5%), radial-gradient(circle at 73% 86%, var(--pd) 0 5%, #0000 5.5%); }
+.pipo .suds { position: absolute; z-index: 4; right: -14%; top: -18%; width: 24%; height: 24%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.03em #bfe3f2, 0.12em -0.12em 0 -0.03em #fff, 0.12em -0.12em 0 0 #bfe3f2; }
+.pipo.glass .bd { opacity: .38; }
+.pipo .bowtie { position: absolute; z-index: 4; left: 30%; bottom: -6%; width: 40%; height: 20%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'%3E%3Cpath d='M20 10 L0 0 V20Z M20 10 L40 0 V20Z' fill='%233a4150'/%3E%3Ccircle cx='20' cy='10' r='5' fill='%232b3140'/%3E%3C/svg%3E"); }
+.pipo .baton { position: absolute; z-index: 0; right: -16%; top: -22%; width: 36%; height: 56%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'%3E%3Cpath d='M4 26 L17 3' stroke='%233a4150' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='4' cy='26' r='3' fill='%23fff' stroke='%233a4150'/%3E%3C/svg%3E"); }
+.pipo .pane { position: absolute; inset: 0 0 7% 0; z-index: 1; border-radius: 20%; box-shadow: inset 0 0 0 0.06em var(--c); pointer-events: none;
+  background: linear-gradient(135deg, #0000 22%, #ffffffc0 22% 33%, #0000 33% 72%, #ffffff99 72% 78%, #0000 78%); }
 .pipo .zz { position: absolute; z-index: 4; right: 8%; top: 5%; width: 30%; height: 24%; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2 12h8L2 20h8M16 3h7l-7 7h7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* Pipo Cangrejo (its claws), Troquel (a stamp's white perforated frame) and a pipo on a stain (ink on its front): the
    same drawings as the board's (art.js). */
@@ -810,6 +836,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .intro-art.tabs { gap: 0; }
 /* The lines card: the goal's little board, big. Help cards: the help's tile, big. */
 .intro-art .gi.lines { transform: scale(3); margin: 30px 0 34px; }
+.intro-art .gi.xtag { transform: scale(2.6); margin: 34px 0 38px; }
 .intro-art .help { font-size: 84px; margin-top: 6px; }
 .intro-art.tabs .tab + .tab { margin-left: -10px; translate: 0 8px; }
 .intro-art.goal .gi { transform: scale(2.6); margin: 26px 0 30px; }
@@ -907,6 +934,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .card p .art { width: 26px; height: 22px; }
 .card p.small { margin-top: -10px; font-size: 15px; }
 .card .btns { display: flex; gap: 12px; justify-content: center; align-items: center; }
+/* Two words each (¿Empezar de nuevo?): one over the other, the action on top, so neither is squeezed. */
+.card.stacked .btns { flex-direction: column-reverse; align-items: stretch; gap: 22px; }
+.card.stacked .btns .btn:not(.sq) { flex: none; max-width: none; }
 .card .btns .btn:not(.sq) { flex: 1; max-width: 230px; padding-left: 14px; padding-right: 14px; gap: 8px; }
 /* Square icon button (home, again, next). */
 .btn.sq { width: 66px; height: 62px; min-height: 0; padding: 0 0 6px; flex: none; }
@@ -939,6 +969,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .intro-art { display: flex; justify-content: center; align-items: flex-start; gap: 20px; margin: 10px 0 18px; }
 .intro-cell:has(.layered) { margin: 0 .23em .27em 0; }
 .intro-cell { position: relative; width: 60px; height: 60px; font-size: 60px; }
+/* Costura's card: four squares of the board, each the size of a pipo in the other cards. */
+.intro-art .seam-art { display: block; width: 128px; height: 128px; }
+.intro-art .seam-art > svg { width: 100%; height: 100%; }
 /* Pipo Acordeón on its card: its bellows join it, one square after another (no gap between them). */
 .intro-cell:has(> .pipo.fold) { margin-left: -.27em; }
 .intro-txt { display: block !important; max-width: 280px; margin-left: auto !important; margin-right: auto !important; color: var(--fg) !important; font-weight: 600 !important; }
@@ -983,8 +1016,10 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- Notebooks: the notebook (home, shelf, open), the shelf and each notebook's sheet (js/books.js) ---------- */
 /* Home: the notebook being played, big, in the middle at the bottom, a quarter of it below the screen's edge. */
-#home { --bkw: min(220px, 48vw, 24vh); }
-.booklet { position: relative; flex: none; width: var(--bkw); margin: auto 0 calc(var(--bkw) / -0.64 * 0.25 - var(--sb) - 14px); rotate: -4deg; }
+/* Close under the buttons (Mau, 13 dic 2026: too much air between them); on a tall phone it grows to fill the space, a
+   quarter of it still past the bottom edge. */
+#home { --bkw: clamp(min(220px, 48vw, 24vh), calc((100svh - 560px) * 0.9), min(270px, 62vw)); }
+.booklet { position: relative; flex: none; width: var(--bkw); margin: 22px 0 calc(var(--bkw) / -0.64 * 0.25 - var(--sb) - 14px); rotate: -4deg; }
 .booklet > button { display: block; width: 100%; padding: 0; border: 0; background: none; }
 .booklet .front { position: relative; z-index: 1; transition: transform 140ms var(--ease-out); }
 .booklet .front:active { transform: translateY(5px) scale(0.97); }
@@ -1029,21 +1064,38 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* A faint print of each notebook's paper on its cover. */
 .cov-lined { background-image: repeating-linear-gradient(transparent 0 7cqw, #ffffff30 7cqw 7.8cqw); }
 .cov-grid { background-image: repeating-linear-gradient(90deg, #ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw), repeating-linear-gradient(#ffffff2a 0 0.7cqw, transparent 0.7cqw 7cqw); }
+.cov-stars { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cpath d='M27 29 L4 40.3' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' opacity='0.21'/%3E%3Cpath d='M25 32 L11.8 44.3' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' opacity='0.1575'/%3E%3Cpath fill='%23ffffff' opacity='0.35' d='M30 18 L32.32 22.8 L37.6 23.52 L33.76 27.2 L34.72 32.480000000000004 L30 30.0 L25.28 32.480000000000004 L26.240000000000002 27.2 L22.4 23.52 L27.68 22.8Z'/%3E%3Cpath fill='%23ffffff' opacity='0.35' d='M82 64 L83.74 67.6 L87.7 68.14 L84.82 70.9 L85.54 74.86 L82 73.0 L78.46 74.86 L79.18 70.9 L76.3 68.14 L80.26 67.6Z'/%3E%3Cpath d='M79 73 L64 79.9' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' opacity='0.21'/%3E%3Cpath d='M77 76 L69.4 83.9' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' opacity='0.1575'/%3E%3Cpath fill='%23ffffff' opacity='0.35' d='M64 15 L64.87 16.8 L66.85 17.07 L65.41 18.45 L65.77 20.43 L64 19.5 L62.23 20.43 L62.59 18.45 L61.15 17.07 L63.13 16.8Z'/%3E%3Cpath fill='%23ffffff' opacity='0.35' d='M18 80.6 L18.986 82.64 L21.23 82.946 L19.598 84.51 L20.006 86.754 L18 85.7 L15.994 86.754 L16.402 84.51 L14.77 82.946 L17.014 82.64Z'/%3E%3Ccircle cx='96' cy='30' r='1.6' fill='%23ffffff' opacity='0.35'/%3E%3Ccircle cx='44' cy='96' r='1.6' fill='%23ffffff' opacity='0.35'/%3E%3C/svg%3E"); background-size: 27cqw; }
 .cov-dots { background-image: radial-gradient(circle, #ffffff45 0.9cqw, transparent 1.25cqw); background-size: 6.5cqw 6.5cqw; }
 .cov-desk { background-image: repeating-linear-gradient(100deg, transparent 0 9cqw, #ffffff1f 9cqw 11cqw); }
 .nb-face::before { content: ''; position: absolute; inset: 0; background: url('../img/grain.png') 0 0 / 140px; pointer-events: none; }
-.cov-paper { background-image: linear-gradient(8deg, transparent 58%, #ffffff24 58% 68%, transparent 68%), linear-gradient(-12deg, transparent 20%, #ffffff1c 20% 28%, transparent 28%); }
+.cov-paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg opacity='0.16'%3E%3Cpath d='M14 18 L70 10 L74 56 L18 62Z' fill='%23ffffff'/%3E%3Cpath d='M14 18 L70 10 L71 20 L15 28Z' fill='%23ffffff'/%3E%3Cpath d='M96 70 L150 78 L146 118 L132 114 L122 122 L110 116 L92 112Z' fill='%23ffffff'/%3E%3Cpath d='M30 104 L70 100 L72 146 L32 150Z' fill='%23ffffff'/%3E%3Cpath d='M36 112 H62 M36 120 H64 M36 128 H56' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M118 62 L136 66 L134 76 L116 72Z' fill='%23ffffff'/%3E%3Cpath d='M60 96 L78 94 L78 104 L60 106Z' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E"); background-size: 40cqw; }
 .cov-glue { background-image: radial-gradient(circle at 24% 30%, #ffffff26 0 9cqw, transparent 9.3cqw), radial-gradient(circle at 80% 64%, #ffffff22 0 12cqw, transparent 12.3cqw); }
 .cov-mail { background-image: repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw), repeating-linear-gradient(135deg, #ffffff55 0 5cqw, transparent 5cqw 10cqw);
   background-size: 100% 4.5cqw; background-position: top, bottom; background-repeat: no-repeat; }
 .cov-color { background-image: radial-gradient(circle at 20% 34%, #ffffff26 0 13cqw, transparent 13.3cqw), radial-gradient(circle at 84% 58%, #ffffff1f 0 16cqw, transparent 16.3cqw); }
-.cov-move { background-image: repeating-radial-gradient(circle at 50% 46%, transparent 0 8cqw, #ffffff22 8cqw 9cqw); }
-.cov-cut { background-image: repeating-linear-gradient(90deg, #ffffff60 0 4cqw, transparent 4cqw 7cqw); background-size: 100% 0.9cqw; background-position: 0 38%; background-repeat: no-repeat; }
+.cov-move { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg opacity='0.32' fill='none' stroke='%23ffffff' stroke-width='2'%3E%3Ccircle cx='30' cy='34' r='12'/%3E%3Ccircle cx='30' cy='34' r='20' stroke-dasharray='4 5'/%3E%3C/g%3E%3Cg transform='rotate(20 86 30)' opacity='0.32' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M76 30 H94 M89 25 L94 30 L89 35'/%3E%3Cpath d='M70 26 h-3 M70 34 h-3' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(-150 84 88)' opacity='0.32' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M74 88 H92 M87 83 L92 88 L87 93'/%3E%3Cpath d='M68 84 h-3 M68 92 h-3' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(-70 28 92)' opacity='0.32' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 92 H36 M31 87 L36 92 L31 97'/%3E%3Cpath d='M12 88 h-3 M12 96 h-3' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E"); background-size: 30cqw; }
+.cov-cut { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M0 40 H120' stroke='%23ffffff' stroke-width='1.8' stroke-dasharray='7 5' opacity='0.4'/%3E%3Cpath d='M80 0 V120' stroke='%23ffffff' stroke-width='1.8' stroke-dasharray='7 5' opacity='0.4'/%3E%3Cg transform='rotate(0 24 40)' opacity='0.4'%3E%3Ccircle cx='17' cy='36' r='3.4' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='17' cy='44' r='3.4' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M20 37.4 L32 42 M20 42.6 L32 38' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(90 80 92)' opacity='0.4'%3E%3Ccircle cx='73' cy='88' r='3.4' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='73' cy='96' r='3.4' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M76 89.4 L88 94 M76 94.6 L88 90' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M120 120 L104 120 L120 104Z' fill='%23ffffff' opacity='0.2'/%3E%3C/svg%3E"); background-size: 30cqw; }
+.cov-nursery { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='%23ffffff' opacity='0.22'%3E%3Ccircle cx='8' cy='22' r='5'/%3E%3Ccircle cx='14' cy='19' r='6'/%3E%3Ccircle cx='21' cy='22' r='5'/%3E%3Crect x='8' y='22' width='13' height='5' rx='2.5'/%3E%3C/g%3E%3Cg fill='%23ffffff' opacity='0.22'%3E%3Ccircle cx='52' cy='66' r='6.0'/%3E%3Ccircle cx='59.2' cy='62.4' r='7.199999999999999'/%3E%3Ccircle cx='67.6' cy='66' r='6.0'/%3E%3Crect x='52' y='66' width='15.6' height='6.0' rx='3.0'/%3E%3C/g%3E%3Cpath fill='%23ffffff' opacity='0.22' d='M66 12 L67.8 16.2 L72 18 L67.8 19.8 L66 24 L64.2 19.8 L60 18 L64.2 16.2Z'/%3E%3Cpath fill='%23ffffff' opacity='0.22' d='M22 57.5 L23.35 60.65 L26.5 62 L23.35 63.35 L22 66.5 L20.65 63.35 L17.5 62 L20.65 60.65Z'/%3E%3Ccircle cx='44' cy='40' r='2' fill='%23ffffff' opacity='0.22'/%3E%3Ccircle cx='82' cy='48' r='1.6' fill='%23ffffff' opacity='0.22'/%3E%3C/svg%3E"); background-size: 22cqw; }
+.cov-clip { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath transform='rotate(-20 16 18)' d='M8 21 V15 H24 V21' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.3'/%3E%3Cpath transform='rotate(25 56 30)' d='M48 33 V27 H64 V33' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.3'/%3E%3Cpath transform='rotate(10 28 58)' d='M20 61 V55 H36 V61' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.3'/%3E%3Cpath transform='rotate(-35 66 68)' d='M58 71 V65 H74 V71' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.3'/%3E%3C/svg%3E"); background-size: 18cqw; }
+.cov-crumple { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke-linejoin='round' opacity='0.2'%3E%3Cpath d='M0 30 L40 46 L70 26 L110 52 L140 38' stroke='%2300000000' stroke-width='2'/%3E%3Cpath d='M0 33 L40 49 L70 29 L110 55 L140 41' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M40 46 L52 100 L30 140' stroke='%2300000000' stroke-width='2'/%3E%3Cpath d='M110 52 L96 98 L120 140' stroke='%2300000000' stroke-width='2'/%3E%3Cpath d='M0 100 L52 100 L96 98 L140 110' stroke='%2300000000' stroke-width='2'/%3E%3Cpath d='M0 103 L52 103 L96 101 L140 113' stroke='%23ffffff' stroke-width='2'/%3E%3C/g%3E%3Cellipse cx='80' cy='72' rx='13' ry='7' fill='%23ffffff' opacity='0.2' transform='rotate(-20 80 72)'/%3E%3Cellipse cx='20' cy='122' rx='9' ry='5' fill='%23ffffff' opacity='0.2'/%3E%3C/svg%3E"); background-size: 34cqw; }
+.cov-tape { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130' viewBox='0 0 130 130'%3E%3Cg transform='rotate(-18 34 30)' opacity='0.22'%3E%3Cpath d='M11.0 24 L57.0 24 L55.0 27 L57.0 30 L55.0 33 L57.0 36 L11.0 36 L13.0 33 L11.0 30 L13.0 27Z' fill='%23ffffff'/%3E%3Cpath d='M17.0 24 V36 M34 24 V36 M51.0 24 V36' stroke='%23ffffff00' stroke-width='1'/%3E%3C/g%3E%3Cg transform='rotate(24 92 92)' opacity='0.22'%3E%3Cpath d='M66.0 86 L118.0 86 L116.0 89 L118.0 92 L116.0 95 L118.0 98 L66.0 98 L68.0 95 L66.0 92 L68.0 89Z' fill='%23ffffff'/%3E%3Cpath d='M72.0 86 V98 M92 86 V98 M112.0 86 V98' stroke='%23ffffff00' stroke-width='1'/%3E%3C/g%3E%3Cg transform='rotate(8 100 22)' opacity='0.22'%3E%3Cpath d='M86.0 16 L114.0 16 L112.0 19 L114.0 22 L112.0 25 L114.0 28 L86.0 28 L88.0 25 L86.0 22 L88.0 19Z' fill='%23ffffff'/%3E%3Cpath d='M92.0 16 V28 M100 16 V28 M108.0 16 V28' stroke='%23ffffff00' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E"); background-size: 32cqw; }
+.cov-clock { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg opacity='0.28' fill='none' stroke='%23ffffff' stroke-linecap='round'%3E%3Ccircle cx='20' cy='24' r='10' stroke-width='2'/%3E%3Cpath d='M20 24 V18.0 M20 24 l4.5 2.0' stroke-width='2'/%3E%3Cpath d='M18 11 h4' stroke-width='2.4'/%3E%3C/g%3E%3Cg opacity='0.28' fill='none' stroke='%23ffffff' stroke-linecap='round'%3E%3Ccircle cx='64' cy='62' r='12' stroke-width='2'/%3E%3Cpath d='M64 62 V54.8 M64 62 l-5.4 2.4000000000000004' stroke-width='2'/%3E%3Cpath d='M62 47 h4' stroke-width='2.4'/%3E%3C/g%3E%3Ccircle cx='68' cy='18' r='2' fill='%23ffffff' opacity='0.28'/%3E%3Ccircle cx='18' cy='70' r='2' fill='%23ffffff' opacity='0.28'/%3E%3C/svg%3E"); background-size: 22cqw; }
+.cov-sew { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60' viewBox='0 0 80 60'%3E%3Cg opacity='0.3' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' fill='none'%3E%3Cpath d='M2 14 h8 M16 14 h8 M30 14 h8 M44 14 h8 M58 14 h8 M72 14 h6' /%3E%3Cpath d='M14 38 l8 8 M22 38 l-8 8 M54 38 l8 8 M62 38 l-8 8'/%3E%3C/g%3E%3C/svg%3E"); background-size: 20cqw 15cqw; }
+.cov-scrub { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg opacity='0.2'%3E%3Cpath d='M14 30 Q34 14 54 26 Q60 40 40 46 Q20 50 14 30Z' fill='%23ffffff'/%3E%3Cpath d='M20 30 l24 -8 M22 37 l26 -8 M28 43 l20 -6' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M66 80 Q88 66 104 82 Q106 98 86 100 Q66 100 66 80Z' fill='%23ffffff'/%3E%3Cpath d='M72 84 l26 -8 M74 92 l26 -8' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='62' cy='40' r='2.4' fill='%23ffffff'/%3E%3Ccircle cx='68' cy='46' r='1.6' fill='%23ffffff'/%3E%3Ccircle cx='54' cy='92' r='2' fill='%23ffffff'/%3E%3Ccircle cx='106' cy='104' r='1.6' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E"); background-size: 30cqw; }
+.cov-precise { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' opacity='0.35'%3E%3Cpath d='M22 98 A40 40 0 0 1 98 70'/%3E%3Cpath d='M22 98 l-4 -4 M22 98 l4 4'/%3E%3Ccircle cx='22' cy='98' r='2.2' fill='%23ffffff'/%3E%3Cpath d='M84 14 L118 48 H84Z'/%3E%3Cpath d='M90 28 L104 42 H90Z'/%3E%3C/g%3E%3C/svg%3E"), repeating-linear-gradient(90deg, #ffffff2e 0 0.5cqw, transparent 0.5cqw 15cqw), repeating-linear-gradient(#ffffff2e 0 0.5cqw, transparent 0.5cqw 15cqw), repeating-linear-gradient(90deg, #ffffff14 0 0.3cqw, transparent 0.3cqw 3cqw), repeating-linear-gradient(#ffffff14 0 0.3cqw, transparent 0.3cqw 3cqw); background-size: 34cqw, auto, auto, auto, auto; }
+.cov-master { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130' viewBox='0 0 130 130'%3E%3Cg opacity='0.3'%3E%3Crect x='14' y='16' width='34' height='26' rx='2' fill='none' stroke='%23ffffff' stroke-width='3.4'/%3E%3Cpath d='M20 37 L28 28 L34 33 L38 29 L43 37Z' fill='%23ffffff'/%3E%3Cpath d='M70 92 Q84 78 100 86 Q112 92 120 84' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M98 18 L100.6 23.4 L106.5 24.2 L102.2 28.3 L103.3 34.2 L98 31.4 L92.7 34.2 L93.8 28.3 L89.5 24.2 L95.4 23.4Z' fill='%23ffffff'/%3E%3Cpath d='M22 96 Q16 84 22 72 M22 96 Q30 86 26 74' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3Cellipse cx='17' cy='82' rx='2.4' ry='4' fill='%23ffffff' transform='rotate(-20 17 82)'/%3E%3Cellipse cx='29' cy='82' rx='2.4' ry='4' fill='%23ffffff' transform='rotate(20 29 82)'/%3E%3C/g%3E%3C/svg%3E"); background-size: 33cqw; }
 
 /* The notebook coming and going over the screen: its cover turns on the spiral, the inside of the cover on its back. */
 .bk-flip { position: fixed; z-index: 30; left: 0; top: 0; transform-origin: 0 0; perspective: 1800px; pointer-events: none; }
 .bk-flip .leaf { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 0 50%; }
 .bk-flip .leaf > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Lying wide: the cover as wide as the open notebook, its name, boss and powers centered at a tall cover's size. */
+.bk-flip.wide .nb { width: var(--pw); }
+.bk-flip.wide .nb-face { right: calc(-1 * var(--xw)); }
+.bk-flip.wide .nb .lbl { left: calc(50% - 38.5cqw); right: auto; width: 77cqw; }
+.bk-flip.wide .nb .p1 { left: calc(50% - 52cqw); }
+.bk-flip.wide .nb .p2 { right: calc(50% - 52cqw); }
+.bk-flip.wide .nb .star { right: calc(3cqw - var(--xw)); }
 .bk-flip .back { position: absolute; inset: 0; border-radius: 7cqw 3cqw 3cqw 7cqw; transform: rotateY(180deg); background: color-mix(in srgb, var(--c) 26%, #fff); box-shadow: inset 0 -2.6cqw 0 color-mix(in srgb, var(--c) 42%, #fff); }
 
 /* Notebooks' top bar: exactly a level's. */
@@ -1093,8 +1145,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
 .shelf-more svg { position: relative; width: 16px; height: 16px; }
 .shelf-more.on { opacity: 1; scale: 1; pointer-events: auto; }
-.shelf-more.up { top: calc((var(--hh) + 16px) * 0.24 - 2px); rotate: 4deg; }
-.shelf-more.down { bottom: 2px; rotate: -4deg; }
+.shelf-more.up { top: calc((var(--hh) + 16px) * 0.24 - 2px); right: auto; left: 50%; translate: -50% 0; rotate: 4deg; }
+.shelf-more.down { bottom: 2px; right: auto; left: 50%; translate: -50% 0; rotate: -4deg; }
 .shelf-more.down svg { rotate: 180deg; }
 
 /* The shelf: every notebook's cover, two by two; it scrolls. */
@@ -1123,7 +1175,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   clip-path: polygon(0 12%, 4% 0, 30% 5%, 62% 0, 96% 4%, 100% 16%, 97% 50%, 100% 86%, 95% 100%, 60% 95%, 28% 100%, 4% 96%, 0 86%, 3% 50%); }
 .nb-more svg { position: relative; width: 6cqw; height: 6cqw; }
 .nb-more.on { opacity: 1; scale: 1; pointer-events: auto; }
-.nb-more.up { top: -2.6cqw; left: auto; right: 8cqw; translate: none; rotate: 4deg; }
+/* The tapes hang off the notebook's edges, mostly outside it, so they never cover a level (Mau, 13 dic 2026). */
+.nb-more.up { top: -7cqw; left: auto; right: 8cqw; translate: none; rotate: 4deg; }
 /* The notebook's name: a wide strip of colored tape like a boss's, the screen's dark tone with faint lines along it and
    ridged torn ends, on a hard shadow, between the bar and the notebook. Its levels won (n/nn) on a scrap of cream tape
    stuck over its bottom right corner (the scroll tapes' tape). A long name goes on two lines rather than shrink too far. */
@@ -1149,58 +1202,116 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 /* A little sticker of what a level brings in, beside it on the sheet (won levels and the next one). */
 .bk-stk { position: absolute; z-index: 1; translate: -50% -50%; padding: 4px; border-radius: 11px; background: url('../img/paper.png') 0 0 / 140px, #fff; rotate: var(--r, -8deg); pointer-events: none; }
 .bk-stk .intro-cell { width: 28px; height: 28px; font-size: 28px; }
-.nb-more.down { bottom: -2.6cqw; left: auto; right: 8cqw; translate: none; rotate: -4deg; }
+.nb-more.down { bottom: -7cqw; left: auto; right: 8cqw; translate: none; rotate: -4deg; }
 .nb-more.down svg { rotate: 180deg; }
+/* Lying wide (a phone on its side): as big as the space, everything that was measured in its width now measured in what
+   that width would be for its height (--u), and the sheet scrolls sideways; the arrow tapes big in the middle of the sides,
+   «before» over the spiral and «after» on the right edge, pointing that way (Mau, 13 dic 2026). */
+.nb.open.wide { --u: calc((100cqh - 24px) * 0.0064); width: calc(100cqw - 14px); height: calc(100cqh - 24px); aspect-ratio: auto; }
+.nb.open.wide::before { inset: calc(1.6 * var(--u)) calc(-1.8 * var(--u)) calc(-2.2 * var(--u)) calc(0.6 * var(--u)); border-radius: calc(3 * var(--u)) calc(7 * var(--u)) calc(7 * var(--u)) calc(3 * var(--u));
+  box-shadow: inset 0 calc(-2.6 * var(--u)) 0 var(--cd), 0 calc(2.4 * var(--u)) calc(6 * var(--u)) calc(-1.6 * var(--u)) #1d233350; }
+.nb.wide .nb-paper { border-radius: calc(2.4 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)) calc(2.4 * var(--u)); box-shadow: inset 0 calc(-1.4 * var(--u)) 0 #ebe4d6; }
+.nb.wide .nb-rings { left: calc(-3.4 * var(--u)); width: calc(10 * var(--u)); }
+.nb.wide .nb-rings i { height: calc(3.2 * var(--u)); border-radius: calc(1.6 * var(--u)); box-shadow: 0 calc(0.7 * var(--u)) 0 #1d233333; }
+.nb.wide .nb-rings i::after { right: calc(-1.2 * var(--u)); width: calc(3.8 * var(--u)); height: calc(3.8 * var(--u)); }
+.nb.wide .bk-sheet { overflow: auto hidden; }
+.nb.wide .bk-page { width: auto; height: 100%; }
+.nb.wide .nb-mochi { width: calc(26 * var(--u)); }
+.nb.wide .nb-more { width: calc(30 * var(--u)); height: calc(11 * var(--u)); top: 50%; bottom: auto; translate: 0 -50%; }
+.nb.wide .nb-more svg { width: calc(8 * var(--u)); height: calc(8 * var(--u)); rotate: 180deg; }
+.nb.wide .nb-more.up { left: calc(-12 * var(--u)); right: auto; rotate: 90deg; }
+.nb.wide .nb-more.down { right: calc(-12 * var(--u)); rotate: -90deg; }
 .nb-more::after { content: ''; position: absolute; inset: -12px -6px; }
+/* Tabs tucked behind the open notebook's page on its right edge (Mau, 13 dic 2026): the next notebook and the one before,
+   each a cardstock tab in that notebook's color with an arrow; grey if its turn has not come. */
+.nb-tab { --tc: #c9cdd5; position: absolute; z-index: 0; right: -9cqw; width: 15cqw; height: 15cqw; padding-left: 6cqw; display: grid; place-items: center; color: #fff;
+  border-radius: 0 3.4cqw 3.4cqw 0; background: url('../img/grain.png') 0 0 / 140px, var(--tc);
+  box-shadow: inset -1cqw -1.2cqw 0 color-mix(in srgb, var(--tc) 72%, #1d2333), 0 1cqw 0 #1d233326; transition: translate 140ms var(--ease-out); }
+.nb-tab svg { width: 6cqw; height: 6cqw; rotate: 90deg; filter: drop-shadow(0 0.5cqw 0 color-mix(in srgb, var(--tc) 60%, #1d2333)); }
+.nb-tab.prev svg { rotate: -90deg; }
+.nb-tab.next { top: 37%; }
+.nb-tab.prev { top: 54%; }
+.nb-tab:active { translate: 1.4cqw 0; }
+.nb-tab.no { animation: bkNo 360ms var(--ease-out); }
+.nb-tab::after { content: ''; position: absolute; inset: -6px -12px -6px 50%; }
+.nb.wide .nb-tab { right: calc(-9 * var(--u)); width: calc(15 * var(--u)); height: calc(15 * var(--u)); padding-left: calc(6 * var(--u)); border-radius: 0 calc(3.4 * var(--u)) calc(3.4 * var(--u)) 0;
+  box-shadow: inset calc(-1 * var(--u)) calc(-1.2 * var(--u)) 0 color-mix(in srgb, var(--tc) 72%, #1d2333), 0 var(--u) 0 #1d233326; }
+.nb.wide .nb-tab svg { width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
+.nb.wide .nb-tab.next { top: 8%; }
+.nb.wide .nb-tab.prev { top: 20%; }
 .bk-page { position: relative; width: 100%; }
 .bk-path { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Papers, one per notebook. */
 .paper-lined { background: url('../img/paper.png') 0 0 / 140px, linear-gradient(90deg, transparent 34px, #f3a7b4 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #c9dcf5 27px 29px); }
 .paper-grid { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #cfe9e5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#cfe9e5 0 1.5px, transparent 1.5px 22px); }
+/* Estrellas fugaces: shooting stars with their tails. */
+.paper-stars { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cpath d='M27 29 L4 40.3' stroke='%23f6dfa9' stroke-width='3' stroke-linecap='round' opacity='0.6'/%3E%3Cpath d='M25 32 L11.8 44.3' stroke='%23f6dfa9' stroke-width='1.8' stroke-linecap='round' opacity='0.45'/%3E%3Cpath fill='%23f3cf7f' opacity='1' d='M30 18 L32.32 22.8 L37.6 23.52 L33.76 27.2 L34.72 32.480000000000004 L30 30.0 L25.28 32.480000000000004 L26.240000000000002 27.2 L22.4 23.52 L27.68 22.8Z'/%3E%3Cpath fill='%23f3cf7f' opacity='1' d='M82 64 L83.74 67.6 L87.7 68.14 L84.82 70.9 L85.54 74.86 L82 73.0 L78.46 74.86 L79.18 70.9 L76.3 68.14 L80.26 67.6Z'/%3E%3Cpath d='M79 73 L64 79.9' stroke='%23f6dfa9' stroke-width='3' stroke-linecap='round' opacity='0.6'/%3E%3Cpath d='M77 76 L69.4 83.9' stroke='%23f6dfa9' stroke-width='1.8' stroke-linecap='round' opacity='0.45'/%3E%3Cpath fill='%23f6dfa9' opacity='1' d='M64 15 L64.87 16.8 L66.85 17.07 L65.41 18.45 L65.77 20.43 L64 19.5 L62.23 20.43 L62.59 18.45 L61.15 17.07 L63.13 16.8Z'/%3E%3Cpath fill='%23f6dfa9' opacity='1' d='M18 80.6 L18.986 82.64 L21.23 82.946 L19.598 84.51 L20.006 86.754 L18 85.7 L15.994 86.754 L16.402 84.51 L14.77 82.946 L17.014 82.64Z'/%3E%3Ccircle cx='96' cy='30' r='1.6' fill='%23f3cf7f' opacity='1'/%3E%3Ccircle cx='44' cy='96' r='1.6' fill='%23f3cf7f' opacity='1'/%3E%3C/svg%3E") 0 0 / 110px, #fffdf7; }
 .paper-dots { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #f2bfcd 1.8px, transparent 2.3px) 0 0 / 20px 20px; }
 .paper-desk { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(100deg, #f1e3cc 0 18px, #ecdbbf 18px 22px, #f1e3cc 22px 46px, #efdfc6 46px 48px); }
-.paper-paper { background: url('../img/paper.png') 0 0 / 140px, linear-gradient(90deg, transparent 34px, #f4b48f 34px 36px, transparent 36px), repeating-linear-gradient(transparent 0 27px, #f7dcc8 27px 29px),
-  linear-gradient(8deg, transparent 62%, #fde6cf99 62% 70%, transparent 70%) 0 0 / 100% 520px, linear-gradient(-12deg, transparent 22%, #fdeedd99 22% 32%, transparent 32%) 0 0 / 100% 430px, #fffaf3; }
+/* Papel por todas partes: scraps of paper on top of each other, one torn, two held with tape. */
+.paper-paper { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg opacity='1'%3E%3Cpath d='M14 18 L70 10 L74 56 L18 62Z' fill='%23fde3cf'/%3E%3Cpath d='M14 18 L70 10 L71 20 L15 28Z' fill='%23fbefe2'/%3E%3Cpath d='M96 70 L150 78 L146 118 L132 114 L122 122 L110 116 L92 112Z' fill='%23fde3cf'/%3E%3Cpath d='M30 104 L70 100 L72 146 L32 150Z' fill='%23fbefe2'/%3E%3Cpath d='M36 112 H62 M36 120 H64 M36 128 H56' stroke='%23fde3cf' stroke-width='2'/%3E%3Cpath d='M118 62 L136 66 L134 76 L116 72Z' fill='%23f6e3a6'/%3E%3Cpath d='M60 96 L78 94 L78 104 L60 106Z' fill='%23f6e3a6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 160px, #fffaf4; }
 .paper-glue { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle, #8fd3b6 2.6px, transparent 3.1px) 20px 6px / 14px 14px repeat-y, repeating-linear-gradient(transparent 0 27px, #d3ecdf 27px 28.5px),
   radial-gradient(circle at 20% 30%, #d6efe8 0 14px, transparent 15px) 0 0 / 100% 300px, radial-gradient(circle at 78% 70%, #d6efe8 0 18px, transparent 19px) 0 0 / 100% 340px, #fbfffd; }
 /* Cartas y recortes: airmail stripes along its top and bottom edges, on squared paper in airmail blue. */
 .paper-mail { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(90deg, #dce6f5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(#dce6f5 0 1.5px, transparent 1.5px 22px), repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) top / 100% 12px no-repeat, repeating-linear-gradient(135deg, #f2b3aa 0 14px, #fffdf8 14px 24px, #a9c2ec 24px 38px, #fffdf8 38px 48px) bottom / 100% 12px no-repeat, #fffdf8; }
 .paper-color { background: url('../img/paper.png') 0 0 / 140px, radial-gradient(circle at 18% 22%, #dfe3fb 0 40px, transparent 41px) 0 0 / 100% 380px, radial-gradient(circle at 84% 60%, #fde3ea 0 46px, transparent 47px) 0 0 / 100% 420px, radial-gradient(circle at 30% 85%, #e1f5e4 0 40px, transparent 41px) 0 0 / 100% 460px, radial-gradient(circle at 70% 12%, #fff1c9 0 26px, transparent 27px) 0 0 / 100% 300px, radial-gradient(circle at 10% 55%, #e3f0fd 0 30px, transparent 31px) 0 0 / 100% 350px, radial-gradient(circle at 55% 40%, #f3e3fb 0 22px, transparent 23px) 0 0 / 100% 270px, radial-gradient(circle at 92% 88%, #ffe6d2 0 34px, transparent 35px) 0 0 / 100% 410px, radial-gradient(circle at 42% 70%, #e0f4f7 0 18px, transparent 19px) 0 0 / 100% 230px, radial-gradient(circle at 62% 92%, #fde3ea 0 24px, transparent 25px) 0 0 / 100% 330px, radial-gradient(circle at 26% 8%, #e1f5e4 0 20px, transparent 21px) 0 0 / 100% 250px, #fffdf8; }
-.paper-move { background: url('../img/paper.png') 0 0 / 140px, repeating-radial-gradient(circle at 50% 40%, transparent 0 26px, #e2edc9 26px 28px), #fdfff6; }
-.paper-cut { background: url('../img/paper.png') 0 0 / 140px, repeating-linear-gradient(transparent 0 118px, #e6cf8e 118px 120px), #fffcf2; }
-/* A level: a square sticker with a white edge, a deeper bottom and its top right corner lifted, a little crooked.
-   Won: green with its medal. Next: bigger, the notebook's color, no ring (it did not show; Mau, 12 dic 2026). Shut: grey with a padlock. Gift: yellow,
-   a pink ribbon and bow. */
-.bk-node { --f: #c9cdd5; --e: #a9aebb; position: absolute; z-index: 2; translate: -50% -50%; rotate: var(--t, 0deg); display: block; transition: transform 120ms var(--ease-out); }
-.bk-node .tile { position: relative; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--f); overflow: hidden;
-  box-shadow: inset 0 0 0 4px var(--e); }
-.bk-node .tile::after { content: ''; position: absolute; right: 0; top: 0; width: 15px; height: 15px; border-radius: 0 0 0 8px; background: linear-gradient(225deg, #fff 50%, color-mix(in srgb, var(--f) 35%, #fff) 50%); box-shadow: -2px 2px 3px -1px #0000002a; }
+/* Todo se mueve: a magnet's field and arrows of things moving. */
+.paper-move { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg opacity='1' fill='none' stroke='%23cfe0a8' stroke-width='2'%3E%3Ccircle cx='30' cy='34' r='12'/%3E%3Ccircle cx='30' cy='34' r='20' stroke-dasharray='4 5'/%3E%3C/g%3E%3Cg transform='rotate(20 86 30)' opacity='1' fill='none' stroke='%23cfe0a8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M76 30 H94 M89 25 L94 30 L89 35'/%3E%3Cpath d='M70 26 h-3 M70 34 h-3' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(-150 84 88)' opacity='1' fill='none' stroke='%23cfe0a8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M74 88 H92 M87 83 L92 88 L87 93'/%3E%3Cpath d='M68 84 h-3 M68 92 h-3' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(-70 28 92)' opacity='1' fill='none' stroke='%23cfe0a8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 92 H36 M31 87 L36 92 L31 97'/%3E%3Cpath d='M12 88 h-3 M12 96 h-3' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px, #fdfff6; }
+/* Recortar y doblar: dashed «cut here» lines with little scissors and a folded corner. */
+.paper-cut { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M0 40 H120' stroke='%23e2c27a' stroke-width='1.8' stroke-dasharray='7 5' opacity='1'/%3E%3Cpath d='M80 0 V120' stroke='%23e2c27a' stroke-width='1.8' stroke-dasharray='7 5' opacity='1'/%3E%3Cg transform='rotate(0 24 40)' opacity='1'%3E%3Ccircle cx='17' cy='36' r='3.4' fill='none' stroke='%23d0a956' stroke-width='2'/%3E%3Ccircle cx='17' cy='44' r='3.4' fill='none' stroke='%23d0a956' stroke-width='2'/%3E%3Cpath d='M20 37.4 L32 42 M20 42.6 L32 38' stroke='%23d0a956' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(90 80 92)' opacity='1'%3E%3Ccircle cx='73' cy='88' r='3.4' fill='none' stroke='%23d0a956' stroke-width='2'/%3E%3Ccircle cx='73' cy='96' r='3.4' fill='none' stroke='%23d0a956' stroke-width='2'/%3E%3Cpath d='M76 89.4 L88 94 M76 94.6 L88 90' stroke='%23d0a956' stroke-width='2' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M120 120 L104 120 L120 104Z' fill='%23e2c27a' opacity='0.5'/%3E%3C/svg%3E") 0 0 / 120px, #fffcf2; }
+/* La guardería: a baby blanket, little clouds and stars. */
+.paper-nursery { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='%23fde0dc' opacity='1'%3E%3Ccircle cx='8' cy='22' r='5'/%3E%3Ccircle cx='14' cy='19' r='6'/%3E%3Ccircle cx='21' cy='22' r='5'/%3E%3Crect x='8' y='22' width='13' height='5' rx='2.5'/%3E%3C/g%3E%3Cg fill='%23fde0dc' opacity='1'%3E%3Ccircle cx='52' cy='66' r='6.0'/%3E%3Ccircle cx='59.2' cy='62.4' r='7.199999999999999'/%3E%3Ccircle cx='67.6' cy='66' r='6.0'/%3E%3Crect x='52' y='66' width='15.6' height='6.0' rx='3.0'/%3E%3C/g%3E%3Cpath fill='%23f8d48e' opacity='1' d='M66 12 L67.8 16.2 L72 18 L67.8 19.8 L66 24 L64.2 19.8 L60 18 L64.2 16.2Z'/%3E%3Cpath fill='%23f8d48e' opacity='1' d='M22 57.5 L23.35 60.65 L26.5 62 L23.35 63.35 L22 66.5 L20.65 63.35 L17.5 62 L20.65 60.65Z'/%3E%3Ccircle cx='44' cy='40' r='2' fill='%23f8d48e' opacity='1'/%3E%3Ccircle cx='82' cy='48' r='1.6' fill='%23f8d48e' opacity='1'/%3E%3C/svg%3E") 0 0 / 90px, #fffaf8; }
+/* Entre grapas: loose staples. */
+.paper-clip { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath transform='rotate(-20 16 18)' d='M8 21 V15 H24 V21' fill='none' stroke='%23b8c6da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/%3E%3Cpath transform='rotate(25 56 30)' d='M48 33 V27 H64 V33' fill='none' stroke='%23b8c6da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/%3E%3Cpath transform='rotate(10 28 58)' d='M20 61 V55 H36 V61' fill='none' stroke='%23b8c6da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/%3E%3Cpath transform='rotate(-35 66 68)' d='M58 71 V65 H74 V71' fill='none' stroke='%23b8c6da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' opacity='1'/%3E%3C/svg%3E") 0 0 / 80px, #fbfcfe; }
+/* Arrugas y carbón: kraft paper, its creases marked (a dark side and a lit side) and smudges of carbon. */
+.paper-crumple { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke-linejoin='round' opacity='1'%3E%3Cpath d='M0 30 L40 46 L70 26 L110 52 L140 38' stroke='%23d9bf97' stroke-width='2'/%3E%3Cpath d='M0 33 L40 49 L70 29 L110 55 L140 41' stroke='%23f3e4cb' stroke-width='2'/%3E%3Cpath d='M40 46 L52 100 L30 140' stroke='%23d9bf97' stroke-width='2'/%3E%3Cpath d='M110 52 L96 98 L120 140' stroke='%23d9bf97' stroke-width='2'/%3E%3Cpath d='M0 100 L52 100 L96 98 L140 110' stroke='%23d9bf97' stroke-width='2'/%3E%3Cpath d='M0 103 L52 103 L96 101 L140 113' stroke='%23f3e4cb' stroke-width='2'/%3E%3C/g%3E%3Cellipse cx='80' cy='72' rx='13' ry='7' fill='%23bfb5cc' opacity='1' transform='rotate(-20 80 72)'/%3E%3Cellipse cx='20' cy='122' rx='9' ry='5' fill='%23bfb5cc' opacity='1'/%3E%3C/svg%3E") 0 0 / 140px, #ead9bd; }
+/* Cinta y prisas: strips of masking tape stuck about. */
+.paper-tape { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130' viewBox='0 0 130 130'%3E%3Cg transform='rotate(-18 34 30)' opacity='1'%3E%3Cpath d='M11.0 24 L57.0 24 L55.0 27 L57.0 30 L55.0 33 L57.0 36 L11.0 36 L13.0 33 L11.0 30 L13.0 27Z' fill='%23f6e3a6'/%3E%3Cpath d='M17.0 24 V36 M34 24 V36 M51.0 24 V36' stroke='%23ecd08a' stroke-width='1'/%3E%3C/g%3E%3Cg transform='rotate(24 92 92)' opacity='1'%3E%3Cpath d='M66.0 86 L118.0 86 L116.0 89 L118.0 92 L116.0 95 L118.0 98 L66.0 98 L68.0 95 L66.0 92 L68.0 89Z' fill='%23f6e3a6'/%3E%3Cpath d='M72.0 86 V98 M92 86 V98 M112.0 86 V98' stroke='%23ecd08a' stroke-width='1'/%3E%3C/g%3E%3Cg transform='rotate(8 100 22)' opacity='1'%3E%3Cpath d='M86.0 16 L114.0 16 L112.0 19 L114.0 22 L112.0 25 L114.0 28 L86.0 28 L88.0 25 L86.0 22 L88.0 19Z' fill='%23f6e3a6'/%3E%3Cpath d='M92.0 16 V28 M100 16 V28 M108.0 16 V28' stroke='%23ecd08a' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 130px, #fffdf6; }
+/* Contra el reloj: little clock faces. */
+.paper-clock { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg opacity='1' fill='none' stroke='%23f4c3bd' stroke-linecap='round'%3E%3Ccircle cx='20' cy='24' r='10' stroke-width='2'/%3E%3Cpath d='M20 24 V18.0 M20 24 l4.5 2.0' stroke-width='2'/%3E%3Cpath d='M18 11 h4' stroke-width='2.4'/%3E%3C/g%3E%3Cg opacity='1' fill='none' stroke='%23f4c3bd' stroke-linecap='round'%3E%3Ccircle cx='64' cy='62' r='12' stroke-width='2'/%3E%3Cpath d='M64 62 V54.8 M64 62 l-5.4 2.4000000000000004' stroke-width='2'/%3E%3Cpath d='M62 47 h4' stroke-width='2.4'/%3E%3C/g%3E%3Ccircle cx='68' cy='18' r='2' fill='%23f4c3bd' opacity='1'/%3E%3Ccircle cx='18' cy='70' r='2' fill='%23f4c3bd' opacity='1'/%3E%3C/svg%3E") 0 0 / 90px, #fffaf9; }
+/* Entre luces e hilos: running stitches and cross stitches. */
+.paper-sew { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='60' viewBox='0 0 80 60'%3E%3Cg opacity='1' stroke='%23e6c3e0' stroke-width='2.2' stroke-linecap='round' fill='none'%3E%3Cpath d='M2 14 h8 M16 14 h8 M30 14 h8 M44 14 h8 M58 14 h8 M72 14 h6' /%3E%3Cpath d='M14 38 l8 8 M22 38 l-8 8 M54 38 l8 8 M62 38 l-8 8'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 60px, #fffaff; }
+/* Borrón y cuenta nueva: rubbed out smudges and eraser crumbs. */
+.paper-scrub { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg opacity='1'%3E%3Cpath d='M14 30 Q34 14 54 26 Q60 40 40 46 Q20 50 14 30Z' fill='%23e6f3d8'/%3E%3Cpath d='M20 30 l24 -8 M22 37 l26 -8 M28 43 l20 -6' stroke='%23cfe6b6' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M66 80 Q88 66 104 82 Q106 98 86 100 Q66 100 66 80Z' fill='%23e6f3d8'/%3E%3Cpath d='M72 84 l26 -8 M74 92 l26 -8' stroke='%23cfe6b6' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='62' cy='40' r='2.4' fill='%23cfe6b6'/%3E%3Ccircle cx='68' cy='46' r='1.6' fill='%23cfe6b6'/%3E%3Ccircle cx='54' cy='92' r='2' fill='%23cfe6b6'/%3E%3Ccircle cx='106' cy='104' r='1.6' fill='%23cfe6b6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px, #fcfff8; }
+/* Papel de precisión: engineering paper, a fine blue grid with a stronger line every five squares, and faint compass arcs and set squares. */
+.paper-precise { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23cfe5f3' stroke-width='1.8' stroke-linecap='round' opacity='1'%3E%3Cpath d='M22 98 A40 40 0 0 1 98 70'/%3E%3Cpath d='M22 98 l-4 -4 M22 98 l4 4'/%3E%3Ccircle cx='22' cy='98' r='2.2' fill='%23cfe5f3'/%3E%3Cpath d='M84 14 L118 48 H84Z'/%3E%3Cpath d='M90 28 L104 42 H90Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 176px, repeating-linear-gradient(90deg, #d3e9f6 0 1.6px, transparent 1.6px 110px), repeating-linear-gradient(#d3e9f6 0 1.6px, transparent 1.6px 110px), repeating-linear-gradient(90deg, #eaf4fb 0 1px, transparent 1px 22px), repeating-linear-gradient(#eaf4fb 0 1px, transparent 1px 22px), #fbfdff; }
+/* La obra maestra: a gallery of little gold frames, brush strokes, laurels and stars. */
+.paper-master { background: url('../img/paper.png') 0 0 / 140px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130' viewBox='0 0 130 130'%3E%3Cg opacity='1'%3E%3Crect x='14' y='16' width='34' height='26' rx='2' fill='none' stroke='%23eccb7c' stroke-width='3.4'/%3E%3Cpath d='M20 37 L28 28 L34 33 L38 29 L43 37Z' fill='%23f1bfc9'/%3E%3Cpath d='M70 92 Q84 78 100 86 Q112 92 120 84' fill='none' stroke='%23f1bfc9' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M98 18 L100.6 23.4 L106.5 24.2 L102.2 28.3 L103.3 34.2 L98 31.4 L92.7 34.2 L93.8 28.3 L89.5 24.2 L95.4 23.4Z' fill='%23eccb7c'/%3E%3Cpath d='M22 96 Q16 84 22 72 M22 96 Q30 86 26 74' fill='none' stroke='%23eccb7c' stroke-width='2.2' stroke-linecap='round'/%3E%3Cellipse cx='17' cy='82' rx='2.4' ry='4' fill='%23eccb7c' transform='rotate(-20 17 82)'/%3E%3Cellipse cx='29' cy='82' rx='2.4' ry='4' fill='%23eccb7c' transform='rotate(20 29 82)'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 130px, #fffaf8; }
+/* A level: a square of cardstock cut by hand (Mau, 13 dic 2026, option A: the vinyl stickers looked stuck on from
+   outside the notebook), with the paper's grain, its thickness along the bottom and a hard shadow in the notebook's
+   deep tone, a little crooked; three ways of cutting it (c0 to c2). Won: green with its medal. Next: bigger, the
+   notebook's color. Shut: grey with a padlock. */
+.bk-node { --f: #c9cdd5; --e: #a9aebb; position: absolute; z-index: 2; translate: -50% -50%; rotate: var(--t, 0deg); display: block; transition: transform 120ms var(--ease-out);
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--deep) 55%, transparent)); }
+.bk-node .tile { position: relative; display: grid; place-items: center; width: 54px; height: 54px; background: url('../img/grain.png') var(--gx, 0) var(--gy, 0) / 140px, var(--f);
+  box-shadow: inset 0 -4px 0 var(--e); clip-path: polygon(2% 4%, 52% 0, 98% 3%, 100% 50%, 97% 97%, 48% 100%, 1% 96%, 3% 48%); }
+.bk-node.c1 .tile { --gx: 41px; --gy: 17px; clip-path: polygon(0 1%, 96% 0, 100% 46%, 98% 100%, 55% 97%, 3% 100%, 0 55%); }
+.bk-node.c2 .tile { --gx: 83px; --gy: 59px; clip-path: polygon(4% 0, 100% 3%, 97% 52%, 100% 98%, 2% 100%, 0 44%); }
 .bk-node b { position: relative; z-index: 1; font: 400 25px/1 'Lilita One', 'Baloo 2', sans-serif; color: #fff; padding-bottom: 2px; text-shadow: 0 2px 0 var(--e); }
 .bk-node:active { transform: scale(0.9); }
 .bk-node.won { --f: var(--green); --e: var(--green-d); }
 .bk-node.next { --f: var(--rib); --e: var(--deep); z-index: 3; }
-.bk-node.next .tile { width: 66px; height: 66px; border-radius: 19px; }
+.bk-node.next .tile { width: 66px; height: 66px; }
 .bk-node.next b { font-size: 31px; }
 .bk-node.shut b { color: #f4f5f8; text-shadow: 0 2px 0 var(--e); }
 .bk-node .lock { position: absolute; right: -9px; bottom: -9px; z-index: 2; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #fff; color: #8a909c; box-shadow: 0 2px 0 #0000001a; }
 .bk-node .md, .bk-boss .md { position: absolute; z-index: 2; left: 50%; bottom: -22px; translate: -50% 0; rotate: -6deg; }
-/* The boss: his face on his own color, a gold crown over it, his name on red below. */
+/* The boss: his own sticker straight on the page (no tile behind it, Mau 13 dic 2026), a gold crown sat askew on his
+   head, his name on a tape below. */
 .bk-boss { position: absolute; z-index: 2; translate: -50% -50%; display: grid; justify-items: center; gap: 8px; transition: transform 120ms var(--ease-out); }
 .bk-boss:active { transform: scale(0.94); }
-.bk-boss .tile { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; background: var(--bc);
-  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--bc) 68%, #1d2333); }
-.bk-boss .crown { position: absolute; top: -28px; rotate: 8deg; z-index: 1; }
+.bk-boss .tile { display: grid; place-items: center; width: 88px; height: 88px; }
+.bk-boss .crown { position: absolute; top: -18px; left: 50%; translate: -4px 0; rotate: 16deg; z-index: 1; }
 /* His name on a strip of tape of his level's bar color (torn ends, a hard shadow). */
 .bk-boss b { position: relative; padding: 4px 14px 6px; color: #fff; font: 400 15px/1.1 'Lilita One', 'Baloo 2', sans-serif; rotate: -4deg;
   text-shadow: 0 1.5px 0 color-mix(in srgb, var(--bc) 55%, #1d2333); filter: drop-shadow(0 3px 0 #1d233347); }
 .bk-boss b::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--bc) 82%, #1d2333);
   clip-path: polygon(0 12%, 4% 0, 50% 6%, 96% 0, 100% 16%, 97% 52%, 100% 88%, 95% 100%, 50% 94%, 5% 100%, 0 86%, 3% 50%); }
-.bk-boss.shut .tile { background: #c9cdd5; box-shadow: inset 0 0 0 5px #a9aebb; }
-.bk-boss.shut .tile .art { filter: grayscale(1) opacity(0.5); }
+.bk-boss.shut .tile { filter: grayscale(1) contrast(0.55) brightness(1.18); }
 .bk-boss.shut .crown { filter: grayscale(1) opacity(0.5); }
 .bk-boss.shut b::before { background: #b8bdc6; }
 .bk-boss.shut b { text-shadow: none; }
-.bk-boss .md { bottom: 14px; }
+.bk-boss .md { left: auto; right: -12px; bottom: 44px; translate: none; rotate: 10deg; }
 /* The card of a won level: the medal it was won with, big; the three medals, what the next one asks for, and the
    sticker of what the level brings in. */
 .card.replay .rp-name { margin: 0 0 8px; font: 400 26px/1.1 'Lilita One', 'Baloo 2', sans-serif; color: var(--deep); }
@@ -1225,10 +1336,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .day.done > i { rotate: -5deg; }
 .day.now > i { outline: 2.5px dashed #fff; outline-offset: 5px; }
 .day.now b { font-weight: 800; font-size: 18px; color: var(--panel); }
+.day.past b { font-weight: 800; font-size: 16px; color: #8c8794; }
 .day.now > i:has(.mini-shape) { outline: 0; rotate: -5deg; }
 .today { position: relative; display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 340px; margin: 26px 0 0; padding: 20px 18px 22px; border-radius: 22px; background: url('../img/paper.png') 0 0 / 140px, #fff;
   box-shadow: 0 5px 0 color-mix(in srgb, var(--panel) 70%, transparent); rotate: -1deg; }
-.today::before { content: ''; position: absolute; left: 0; top: 0; width: 66px; height: 66px; border-radius: 22px 0 24px 0;
+.today::before { content: ''; position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 22px 0 16px 0;
   background: linear-gradient(135deg, var(--bg) 50%, #dde2ea 50%); box-shadow: 3px 5px 7px -2px #00000038; }
 /* Won today: no button, a green check and the words (a grey button that did nothing looked broken). */
 .today .back-tomorrow { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-weight: 800; font-size: 19px; line-height: 1.2; color: var(--fg); }
@@ -1263,15 +1375,47 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .btn.tile { min-height: 80px; padding-top: 10px; }
   .btn.tile.wide { min-height: 60px; padding-top: 4px; }
 
-  #game { display: grid; grid-template-columns: var(--bw) var(--bw); grid-template-rows: auto auto auto 1fr; grid-template-areas: "board top" "board hud" "board sheet" "board helps";
-    justify-content: center; align-content: center; column-gap: 28px; }
-  #game .topbar { grid-area: top; align-self: center; }
-  #game .hud { grid-area: hud; margin-top: 10px; }
-  .name-tag { --fs: clamp(19px, 4.2vw, 27px); --side: 100px; }
+  /* The top bar's buttons go to a column of their own on the left of the board, stacked (home and notebook up, start
+     over down), their usual size; the title goes big over the right column (Mau, 13 dic 2026: all in one row it was
+     crowded). The right column takes the whole height: the title at the top, the helps at the bottom, the sticker and
+     the tray in between, the air shared out. The screen's sides give up a little air so the board keeps its size. */
+  #game { display: grid; grid-template-columns: auto var(--bw) var(--bw);
+    grid-template-rows: auto minmax(6px, 1fr) auto minmax(6px, 1fr) auto minmax(6px, 1fr) auto;
+    grid-template-areas: "lead board name" "lead board ." "lead board hud" "end board ." "end board sheet" "end board ." "end board helps";
+    justify-content: center; align-content: stretch; column-gap: 20px;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 12px); padding-right: calc(env(safe-area-inset-right, 0px) + 12px); }
+  #game .topbar { display: contents; }
+  #game .topbar .lead { grid-area: lead; display: flex; flex-direction: column; gap: 14px; align-self: start; margin: 8px -8px 0 0; }
+  #game .topbar .spacer { grid-area: end; align-self: end; margin: 0 -8px calc(8px + env(safe-area-inset-bottom)) 0; }
+  #game .topbar .name-tag { grid-area: name; justify-self: center; margin-top: 8px; font-size: clamp(22px, calc((var(--bw) - 60px) / (var(--n, 6) * 0.55)), 32px); }
+  #game .dev-tag { grid-area: name; position: relative; justify-self: center; align-self: start; left: auto; top: -8px; translate: 0; }
+  #game .hud { grid-area: hud; margin-top: 0; }
+  /* An open notebook and the daily challenge the same way (Mau, 13 dic 2026: the notebook could not be seen and the
+     daily challenge did not fit): the buttons in the game's column on the left, the name (and the week) in the middle
+     of the height, and the notebook as tall as the screen, or today's sticker, on the right. */
+  #book, #daily { display: grid; grid-template-columns: auto var(--bw) var(--bw); grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "rail . side" "rail name side" "rail week side" "rail . side"; justify-content: center; align-items: center; column-gap: 24px; }
+  #book > .topbar, #daily > .topbar { display: contents; }
+  #book > .topbar > span:not(.lead), #daily > .topbar > span { display: none; }
+  #book > .topbar .lead, #daily-back { grid-area: rail; align-self: start; margin-top: 14px; }
+  #book > .topbar .lead { display: flex; flex-direction: column; gap: 14px; }
+  #game .topbar .ib, #book .topbar .ib, #daily .topbar .ib { width: 44px; height: 44px; }
+  #book .bk-name, #daily .bk-name { grid-area: name; }
+  #daily { column-gap: 40px; }
+  #daily .week { grid-area: week; justify-self: center; gap: 5px; }
+  #daily .day > i { width: 36px; height: 36px; }
+  /* The open notebook lies wide under its name, as wide as both columns, its path from left to right (Mau, 13 dic 2026:
+     standing up it looked poor). */
+  #book { grid-template-columns: auto calc(var(--bw) * 2 + 24px); grid-template-rows: auto 1fr; grid-template-areas: "rail name" "rail side"; align-items: stretch; }
+  #book .bk-name { align-self: start; justify-self: center; width: auto; min-width: min(var(--bw), 260px); margin: 2px 0 0; padding: 6px 40px 8px; font-size: 21px; }
+  #book .bk-name small { bottom: -12px; padding: 3px 11px 4px; font-size: 13px; }
+  #book .nb-stage { grid-area: side; width: 100%; height: 100%; margin: 0; }
+  #book .nb.open { margin-top: 0; }
+  #daily .today { grid-area: side; justify-self: center; margin: 0; }
   #game .topbar .key { width: 44px; height: 44px; }
   #game .board-wrap { grid-area: board; align-self: center; margin: var(--tabroom) 0; }
-  #game .sheet { grid-area: sheet; align-self: start; margin: 14px 0 0; }
-  #game .helps { grid-area: helps; align-self: end; margin: 10px 0 calc(8px + env(safe-area-inset-bottom)); }
+  #game .sheet { grid-area: sheet; align-self: center; margin: 0; }
+  #game .helps { grid-area: helps; align-self: end; margin: 0 0 calc(6px + env(safe-area-inset-bottom)); }
   @media (max-height: 400px) { #game .helps { --coin: 54px; --cgap: 16px; } }
   /* Cards: the drawing (or the medals) on the left, the words and the buttons on the right. */
   .overlay { padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 12px calc(env(safe-area-inset-left, 0px) + 12px); }

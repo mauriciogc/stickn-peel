@@ -1,13 +1,13 @@
 // Screens: home, daily challenge, shapes, game (endless, level, tutorial), end cards. Rules live in engine.js.
-import { N, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues, peelable, peelOne, repaper, paintable, brush, tideAim, goalsDone, PAL, accAim, magnetAim, pestAim } from './engine.js';
+import { N, MAESTRO, waxSlide, isHole, filledCount, dims, fits, fullLines, lineCells, fitsAnywhere, isOver, starsFor, medalLeft, levelGame, endlessGame, move, addMore, snapshot, undo, HELP_KINDS, helpsAt, turnPiece, turns, cuts, pieceOf, erasable, erase, rescues, peelable, peelOne, repaper, paintable, brush, tideAim, goalsDone, PAL, accAim, magnetAim, pestAim } from './engine.js';
 import { hashSeed, newSeed } from './rng.js';
 import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
 import { sfx, audio, sticker, floatPts, restart, flyMini, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
-import { sheetHtml, shelfHtml, coverHtml, ringsHtml } from './books.js';
+import { sheetHtml, shelfHtml, coverHtml, ringsHtml, NB } from './books.js';
 import { haptic } from './haptics.js';
-import { crownSvg, mascotSvg, cutoutUrl, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, orderSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
+import { seamSvg, quadSvg, waxSvg, padSvg, crownSvg, mascotSvg, cutoutUrl, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = iconSvg(el.dataset.icon, +(el.dataset.size || 48));
@@ -35,9 +35,8 @@ const SCREENS = { home: '#3fb5a5', daily: '#e86f9a', boss: '#9a8bb0', books: '#8
 // The shelf's own background: the warm brown of a wooden bookcase's back (Mau, 12 dic 2026: not green).
 const SHELF_BG = '#c8ab8a';
 // Each boss paints the screen its own way (its paper is the dark tone of it): Grumo gum lilac, Urraca night blue, Cucú wood.
-const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a', pegamento: '#d9b04e', fan: '#7fa8d2', tinta: '#6c6a9c', sombra: '#7a7299', nube: '#8fa6cf' };
+const BOSS_SCREENS = { grumo: '#9a8bb0', urraca: '#6f78a8', cucu: '#c08a5a', borron: '#d98aa0', matasellos: '#c9788a', pegamento: '#d9b04e', fan: '#7fa8d2', tinta: '#6c6a9c', capitas: '#6f97cc', brochazo: '#f2a0c4', remache: '#a6bfd4', arrugon: '#e5c9a1', rollo: '#e9cf7f', contrarreloj: '#f0a5a0', pliegue: '#d9a84e', cristal: '#8fc9e0', compas: '#7ab8c9', maestro: '#b08cd9', sombra: '#7a7299', nube: '#8fa6cf' };
 // Every level has its own color, in turn.
-const LEVEL_COLORS = ['#5b8def', '#42b883', '#e86f9a', '#f08a5d', '#9b7fe0', '#3fb5a5', '#d99a2b', '#4fb0c6'];
 let MO = SCREENS.home; // Mochi's color on this screen
 // Home sits on a quiet near-white; inside, every screen takes Mochi's color.
 const HOME_BG = '#eef0f3';
@@ -103,6 +102,16 @@ function pipoEl(cell) {
   if (cell.clip && cell.clip[0] + cell.clip[1] < 0) html += `<i class="clip${cell.clip[1] ? ' v' : ''}">${clipSvg()}</i>`;
   if (cell.black) { p.classList.add('black'); p.style.setProperty('--c', '#3a4150'); }
   if (cell.asleep) { p.classList.add('asleep'); html += '<i class="zz"></i>'; }
+  // Lamparita: its bulb in its hands; off, the pipo is darker.
+  if (cell.lamp) {
+    html += `<i class="bulb${cell.lit ? ' on' : ''}"></i>`;
+    if (cell.lit) p.classList.add('lit'); else p.style.setProperty('--c', `color-mix(in srgb, ${COLORS[cell.c] || cell.c} 62%, #4a4f60)`);
+  }
+  // Pipo Director: a bow tie under its face and a baton in its hand.
+  if (cell.director) html += '<i class="bowtie"></i><i class="baton"></i>';
+  // Pipo Limpiador: sponge pores and suds. Papel transparente: faint, behind a pane with two streaks of shine.
+  if (cell.sponge) { p.classList.add('sponge'); html += '<i class="pores"></i><i class="suds"></i>'; }
+  if (cell.glass) { p.classList.add('glass'); html += '<i class="pane"></i>'; }
   // Star: a gold star in place of its face. Tape: a square of clear tape with torn edges.
   if (cell.star) { p.classList.add('starry'); if (cell.c === 'y') p.style.cssText += ';--lt:#f5b335;--dk:#e0962a'; html += '<i class="st sh"></i><i class="st"></i>'; }
   if (cell.big) p.classList.add('grand');
@@ -382,7 +391,7 @@ $('#to-book').onclick = () => {
 $('#restart').onclick = () => {
   if (busy || drag) return;
   tap();
-  modal({ title: '¿Empezar de nuevo?', close: true, icon: mascotSvg('worried', 96, MO, wear()), body: '<p>Perderás el avance de este intento.</p>',
+  modal({ title: '¿Empezar de nuevo?', close: true, cls: 'stacked', icon: mascotSvg('worried', 96, MO, wear()), body: '<p>Perderás el avance de este intento.</p>',
     buttons: [{ text: 'Seguir jugando', cls: 'grey', fn: () => {} }, { text: 'Reintentar', cls: 'red', fn: fromScratch, swap: 'same' }] });
 };
 // Back home from the daily challenge: its things go, then home builds itself again.
@@ -420,9 +429,10 @@ function fit() {
   const fixed = (N - 1) * GAP + 18, TAB = 0.64, out = c => Math.max(10, Math.round(TAB * c - 9));
   let byW, byH;
   if (sideways.matches) {
-    // Board on the left, the title, the sticker and the tray just as wide on the right.
+    // The buttons in a column on the left (44, tucked 8 into the air beside the board), the board, and the title, the
+    // sticker and the tray just as wide on the right.
     const w = innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    byW = ((w - 28) / 2 - (N - 1) * GAP - 16) / (N + 2 * TAB);
+    byW = ((w - 20 - 56) / 2 - (N - 1) * GAP - 16) / (N + 2 * TAB);
     byH = (innerHeight - safe - fixed + 18) / (N + 2 * TAB);
   } else {
     // The height leaves room for the top bar (56), the sticker (60 and its air), the tray (about 3.3 cells), the helps bar
@@ -491,7 +501,7 @@ const paperOf = (x, y) => {
   if (perf) { out.perf = perf.k === 'row' ? [0, -perf.side] : [-perf.side, 0]; const along = perf.k === 'row' ? x : y; out.ends = along === 0 ? -1 : along === N - 1 ? 1 : 0; }
   return out;
 };
-function paperUI(hop = [], enter = null) { stage.setPicture(G.def?.picture || null); stage.setPaper(G.grid.flatMap((row, y) => row.map((_, x) => paperOf(x, y))), hop, enter); }
+function paperUI(hop = [], enter = null) { stage.setSeams(G.seams || [], [], enter); stage.setLamps(G.grid.flatMap((r, y) => r.flatMap((c, x) => c?.lamp && c.lit ? [[x, y]] : [])), enter); stage.setPicture(G.def?.picture || null); stage.setPaper(G.grid.flatMap((row, y) => row.map((_, x) => paperOf(x, y))), hop, enter); }
 const voidList = () => G.grid.flat().map(c => isHole(c) && !c.torn && !c.shut && !c.mailbox && c.folded == null);
 function drawBoard(enter, morph = false) {
   // A new level's board may change shape first (see setVoids); its pipos wait for their squares.
@@ -590,18 +600,21 @@ function moveDrag(e) {
   if (G.mode === 'tutorial' && !G.free) { const near = Math.abs(gx - G.at[0]) <= 1 && Math.abs(gy - G.at[1]) <= 1; gx = near ? G.at[0] : -9; gy = near ? G.at[1] : -9; }
   if (gx === drag.gx && gy === drag.gy) return;
   drag.gx = gx; drag.gy = gy;
-  drag.ok = fits(G.grid, drag.p.shape, gx, gy);
+  drag.ok = fits(G.grid, drag.p.shape, gx, gy, G.seams);
   if (!drag.ok) return stage.clearPreview();
   sfx.snap(); haptic.snap();
   // Its squares tint, and the lines it would fill turn gold.
   const g = G.grid.map(r => r.slice());
   for (const [x, y] of drag.p.shape) g[gy + y][gx + x] = { c: drag.p.c };
+  // Papel encerado: the preview shows where each square will end up.
+  const slid = waxSlide(g, G.paper, drag.p.shape.map(([x, y]) => [gx + x, gy + y]), G.seams);
+  const dest = drag.p.shape.map(([x, y]) => { const m = slid.find(s => s[0] === gx + x && s[1] === gy + y); return m ? [m[2], m[3]] : [gx + x, gy + y]; });
   const { rows, cols } = fullLines(g);
   // Papel perforado: filling its line, all that would go with it turns gold too.
   const tearing = (G.perf || []).filter(p => (p.k === 'row' ? rows : cols).includes(p.i));
   const zone = tearing.flatMap(p => G.grid.flatMap((r, y) => r.map((c, x) => [x, y, c])).filter(([x, y, c]) => (!isHole(c) || c?.torn) && ((p.k === 'row' ? y : x) - p.i) * p.side >= 0).map(([x, y]) => [x, y]));
   const box = zone.length ? [Math.min(...zone.map(q => q[0])), Math.min(...zone.map(q => q[1])), Math.max(...zone.map(q => q[0])), Math.max(...zone.map(q => q[1]))] : null;
-  stage.preview(drag.p.shape.map(([x, y]) => [gx + x, gy + y]), COLORS[drag.p.c] || drag.p.c,
+  stage.preview(dest, COLORS[drag.p.c] || drag.p.c,
     [...rows.flatMap(r => lineCells('row', r, g)), ...cols.flatMap(c => lineCells('col', c, g)), ...zone], box);
 }
 function endDrag(e) {
@@ -649,11 +662,14 @@ async function place(i, p, gx, gy) {
   // The new ones stick (even if the line takes them right away).
   // (One put on a glue spot lands stuck: the glue leaves the paper and spreads under it.)
   const stuck = new Set(res.stuck.map(([x, y]) => y * N + x));
+  // (Papel encerado: a square that slid is drawn where it ended up and glides there from where it landed.)
   p.shape.forEach(([x, y], k) => {
-    const cell = p.cells?.[k] || { c: p.c }, on = stuck.has((gy + y) * N + gx + x);
-    stage.put(gx + x, gy + y, on ? { ...cell, glue: true } : cell, { move: 'slam' });
-    if (on) stage.splat(gx + x, gy + y);
+    const s = res.slid?.find(m => m[0] === gx + x && m[1] === gy + y), [X, Y] = s ? [s[2], s[3]] : [gx + x, gy + y];
+    const cell = p.cells?.[k] || { c: p.c }, on = stuck.has(Y * N + X);
+    stage.put(X, Y, on ? { ...cell, glue: true } : cell, { move: s ? null : 'slam' });
+    if (on) stage.splat(X, Y);
   });
+  if (res.slid?.length) { stage.slide(res.slid, 420); sfx.snap(); await wait(360); }
   if (stuck.size) paperUI();
   nudgeAround(p.shape.map(([x, y]) => [gx + x, gy + y]));
   const [w, h] = dims(p.shape);
@@ -667,8 +683,10 @@ async function place(i, p, gx, gy) {
   // A painter spreads its color around before the lines go.
   if (res.painted.length) { await wait(200); await Promise.all(res.painted.map(({ x, y, c, cells }) => stage.paint(x, y, cells, c))); }
   // Papel perforado: the squares beyond the line go with their pipos, and the board is smaller.
+  // Costura: the stitches the lines (or a Cangrejo) cut pop off.
+  if (res.unstitched?.length) { stage.setSeams(G.seams || [], res.unstitched); sfx.snap(); }
   const tear = res.tornOff.length ? tearUI(res.tornOff) : null;
-  if (res.lines) await celebrate(res, cx, cy);
+  if (res.lines || res.quads?.length) await celebrate(res, cx, cy);
   await tear;
   if (res.post.length) await postUI(res.post);
   // Papel plegado: the folds count down; one at 0 unfolds and shows what it kept.
@@ -698,6 +716,7 @@ async function place(i, p, gx, gy) {
     if (res.lines) setTimeout(addScore, 700); else addScore();
     if (res.boardClear) { G.theme = ((G.theme || 0) + 1) % THEMES.length; await wait(350); applyTheme(G.theme, true); }
   }
+  lampUI(res.lit || []);
   comboUI(res.lines > 0);
   // Then what the board does on its own: the boss spits, the roll drops a tape pipo, rush counts down (and at 0 gets
   // taped), moms put babies down, masking tape sticks itself on. Then new pieces, or the end.
@@ -705,7 +724,8 @@ async function place(i, p, gx, gy) {
   for (const st of steps) {
     if (st.step === 'mirror') await mirrorUI(st.cells);
     if (st.step === 'win') { busy = false; lab.after?.(); return winLevel(); }
-    if (st.step === 'boss') { if (!st.cells.length && !st.cells.faded?.length && !(st.act === 'sombra' && st.cells.aiming)) { if (G.boss) bossUI(); } else if (st.act === 'urraca') await bossSteal(st.cells); else if (st.act === 'cucu') await bossPush(st.cells); else if (st.act === 'borron') await bossRub(st.cells); else if (st.act === 'matasellos') await bossStamp(st.cells); else if (st.act === 'pegamento') await bossGlue(st.cells); else if (st.act === 'tinta') await bossInk(st.cells); else if (st.act === 'fan') await bossBlow(st.cells); else if (st.act === 'sombra') await bossShade(st.cells); else if (st.act === 'nube') await bossCloud(st.cells); else await bossSpit(st.cells); }
+    if (st.step === 'boss' && st.cells.act != null) await maestroActUI(st.cells);
+    else if (st.step === 'boss') { if (!st.cells.length && !st.cells.faded?.length && !(st.act === 'sombra' && st.cells.aiming)) { if (G.boss) bossUI(); } else if (st.act === 'urraca') await bossSteal(st.cells); else if (st.act === 'cucu') await bossPush(st.cells); else if (st.act === 'borron') await bossRub(st.cells); else if (st.act === 'matasellos') await bossStamp(st.cells); else if (st.act === 'pegamento') await bossGlue(st.cells); else if (st.act === 'tinta') await bossInk(st.cells); else if (st.act === 'capitas') await bossGuard(st.cells); else if (st.act === 'brochazo') await bossDaub(st.cells); else if (st.act === 'remache') await bossStaple(st.cells); else if (st.act === 'rollo' || st.act === 'contrarreloj') await bossRollo(st.cells); else if (st.act === 'arrugon' || st.act === 'cristal' || st.act === 'compas') await bossRumple(st.cells); else if (st.act === 'pliegue') await bossPleat(st.cells); else if (st.act === 'fan') await bossBlow(st.cells); else if (st.act === 'sombra') await bossShade(st.cells); else if (st.act === 'nube') await bossCloud(st.cells); else await bossSpit(st.cells); }
     if (st.step === 'roll' && st.cell) await rollFall(st.cell);
     if (st.step === 'rush') {
       for (const [x, y] of st.ticked) if (G.grid[y][x]?.rush) drawCell(x, y, G.grid[y][x].rush <= 2 ? { move: 'jump' } : undefined);
@@ -838,6 +858,8 @@ async function celebrate(res, cx, cy) {
   const key = (x, y) => y * N + x, cellAt = new Map(going.map(([x, y, c]) => [key(x, y), c]));
   const extra = new Set([...res.gumExtra, ...res.arrowExtra].map(([x, y]) => key(x, y)));
   const at = new Map(going.filter(([x, y]) => !extra.has(key(x, y))).map(([x, y]) => [key(x, y), Math.hypot(x - cx, y - cy) * 45]));
+  // Pipo Director: what it reaches goes when its gold note gets there.
+  for (const [x, y, X, Y] of res.directors || []) at.set(key(X, Y), (at.get(key(x, y)) ?? 0) + stage.BATON + (Math.abs(X - x) + Math.abs(Y - y)) * stage.BATON_STEP);
   const pulls = [];
   for (let grew = extra.size > 0; grew;) {
     grew = false;
@@ -864,6 +886,10 @@ async function celebrate(res, cx, cy) {
   const delay = (x, y) => popAt.get(key(x, y)) ?? Math.hypot(x - cx, y - cy) * 45;
   // Arrows shoot their streak as they go.
   for (const [x, y, c] of going) if (c.arrow) stage.sweep(x, y, c.arrow, delay(x, y) + 60, c.c);
+  // A Director points its baton at what it reaches.
+  const conductors = new Map();
+  for (const [x, y, X, Y] of res.directors || []) conductors.set(key(x, y), [...(conductors.get(key(x, y)) || []), [X, Y]]);
+  for (const [k, list] of conductors) stage.conduct(k % N, Math.floor(k / N), list, delay(k % N, Math.floor(k / N)));
   // Gum: pulled ones go into it; a layered one only loses its top sticker, so it stays where it is.
   const pulled = new Set();
   for (const [x, y, gx, gy, t] of pulls) if (res.removed.some(([X, Y]) => X === x && Y === y)) { stage.stretch(x, y, gx, gy, t, nb); pulled.add(key(x, y)); }
@@ -901,7 +927,11 @@ async function celebrate(res, cx, cy) {
     const crab = res.removed.find(([x, y, c]) => c.snip && Math.abs(x - X) + Math.abs(y - Y) === 1);
     stage.pinch(X, Y, crab ? delay(crab[0], crab[1]) + 40 : last);
   }
-  const paperNow = [...res.repaired, ...res.opened, ...res.cleaned, ...res.inked, ...res.revealed];
+  // Pipo Limpiador: its sponge scrubs the dirty squares round it.
+  for (const [x, y, cell] of res.removed) if (cell.sponge) stage.scrub(x, y, cell.c, (res.scrubbed || []).filter(([X, Y]) => Math.abs(X - x) <= 1 && Math.abs(Y - y) <= 1), delay(x, y));
+  // Papel transparente: a clear pipo beside a line hops, solid.
+  for (const [x, y] of res.solid) stage.solidify(x, y, G.grid[y][x], last + 120);
+  const paperNow = [...res.repaired, ...res.opened, ...res.cleaned, ...res.inked, ...res.revealed, ...res.scrubbed, ...(res.scraped || []), ...(res.quads || []).flatMap(([x, y]) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]])];
   if (paperNow.length) setTimeout(() => paperUI(paperNow), last + 240);
   // The ones left behind look surprised.
   stage.wowAll(700);
@@ -935,6 +965,10 @@ function cheer(res, br = board.getBoundingClientRect(), mx = br.left + br.width 
   if (res.repaired.length) msgs.push(['¡Reparado!', 'mint', false]);
   if (res.opened.length) msgs.push(['¡Descosida!', 'gold', false]);
   if (res.cleaned.length) msgs.push([res.cleaned.length > 1 ? `¡Limpio! ×${res.cleaned.length}` : '¡Limpio!', 'cool', false]);
+  if (res.solid?.length) msgs.push(['¡Sólido!', 'mint', false]);
+  if (res.directors?.length) msgs.push(['¡Batuta!', 'gold', false]);
+  if (res.quads?.length) msgs.push([res.quads.length > 1 ? `¡${res.quads.length} cuadros!` : '¡Cuadro!', 'cool', false]);
+  if (res.scraped?.length) msgs.push(['¡Raspado!', 'gold', false]);
   msgs.forEach(([t, tone, big, size], k) => setTimeout(() => sticker(mx, br.top + br.height * (0.38 + k * 0.14), t, { tone, big, size }), k * 170));
   // A combo grows in steps, at x2, x4, x6, x8 and x10 (the top): from x4 the board is pressed, from x6 its colors burst
   // out of it, from x8 it is slapped and at x10 all at once, harder, with the record's fanfare (Mau, 12 dic 2026).
@@ -1018,9 +1052,9 @@ function hudSetup(stay) {
     if (!calm()) M.firstChild.animate([{ transform: 'translateY(70px)' }, { transform: 'none' }], { duration: 520, delay: 160, easing: EASE_OUT, fill: 'backwards' });
   } else if (G.boss) {
     // What the turn count is for: Grumo spits blobs, Urraca steals a pipo, Cucú brings tape in from below.
-    const [icon, what] = { urraca: ['<i class="gi sq" style="--c:#aab3c0"></i>', 'Turnos para que robe'], cucu: ['<i class="gi tape"></i>', 'Turnos para que meta cinta'], borron: ['<i class="gi sq" style="--c:#f29bb0"></i>', 'Turnos para que borre'], matasellos: ['<i class="gi clean seal"></i>', 'Turnos para que estampe'], pegamento: [`<i class="gi clean glue">${glueSvg()}</i>`, 'Turnos para que embarre pegamento'], fan: [`<i class="gi art">${windSvg()}</i>`, 'Turnos para que sople'], tinta: ['<i class="gi sq" style="--c:#4a4870"></i>', 'Turnos para que manche'] }[G.boss.kind] || ['<i class="gi blob"></i>', 'Turnos para que escupa'];
+    const what = { urraca: 'Turnos para que robe', cucu: 'Turnos para que meta cinta', borron: 'Turnos para que borre', matasellos: 'Turnos para que estampe', pegamento: 'Turnos para que embarre pegamento', fan: 'Turnos para que sople', tinta: 'Turnos para que manche', capitas: 'Turnos para que proteja', brochazo: 'Turnos para que pinte', remache: 'Turnos para que engrape', rollo: 'Turnos para que pegue cinta', contrarreloj: 'Turnos para que apure', pliegue: 'Turnos para que enrolle', cristal: 'Turnos para que empañe', compas: 'Turnos para que encere', maestro: 'Turnos para que ataque', arrugon: 'Turnos para que arrugue' }[G.boss.kind] || 'Turnos para que escupa';
     // Its adhesive grip: three strips of paper stuck side by side (one per mood) that come unstuck from the right.
-    L.innerHTML = `<div class="stat boss"><span class="adh" aria-label="Resistencia adhesiva">${'<i class="strip"><i class="lift"></i><i class="paper"></i></i>'.repeat(3)}<b id="adh-n"></b></span><span class="spit" aria-label="${what}">${icon}<b id="turn"></b></span></div>`;
+    L.innerHTML = `<div class="stat boss"><span class="adh" aria-label="Resistencia adhesiva">${'<i class="strip"><i class="lift"></i><i class="paper"></i></i>'.repeat(3)}<b id="adh-n"></b></span><span class="spit" aria-label="${what}"><small>En</small><b id="turn"></b><small id="turn-w"></small></span></div>`;
     // (Hidden until it comes in, when the level starts: bossEnter.)
     M.innerHTML = `<div class="bface" role="img" aria-label="${G.def.name}"${!G.moves?.length && !calm() ? ' style="opacity:0"' : ''}></div>`;
   } else { goalsSetup(); M.innerHTML = '<span class="mdw"><span class="md" role="img"></span><i class="ml hide"></i></span>'; }
@@ -1028,8 +1062,9 @@ function hudSetup(stay) {
   // it never reads as a color goal), the same on every screen.
   if (isLevel()) R.insertAdjacentHTML('beforeend', '<div class="stat pieces" id="pieces" role="group" aria-label="Piezas que quedan">'
     + `<span class="gv"><span class="gi pcs"><i></i><i></i><i></i></span><b></b></span>`
-    // Under the pieces, the same three bars as Endless for the moves the combo has left.
-    + '<i class="fuel" id="fuel"><i></i><i></i><i></i></i></div>');
+    // On their corner the combo's tag and under them the same three bars as Endless for the moves it has left: both
+    // only while a combo is on, so the bars never sit there unexplained.
+    + '<i class="combo off" id="combo"></i><i class="fuel" id="fuel"><i></i><i></i><i></i></i></div>');
 }
 
 // ---------- Score, combo, record ----------
@@ -1097,13 +1132,13 @@ function recordFx() {
       { duration: 620, easing: 'cubic-bezier(0.55, 0, 0.45, 1)', fill: 'forwards' }).onfinish = () => { sfx.pick(); haptic.snap(); done(); };
   }, 1500);
 }
-// The combo lives inside the points: a tag on its corner and three dots for the moves it has left.
-// A level shows only the bars, under its pieces.
+// The combo lives inside the points (a level: its pieces): a tag on its corner and three bars for the moves it has left.
 function comboUI(cleared) {
   const fuel = $('#fuel'); if (!fuel) return;
   const left = G.combo ? 3 - G.sinceClear : 0;
-  // (In a level they light up from the first line: a combo goal counts from there.)
-  [...fuel.children].forEach((d, k) => d.classList.toggle('on', G.combo >= (isLevel() ? 1 : 2) && k < left));
+  // (A level with a combo goal lights them from the first line: the goal counts from there.)
+  const from = isLevel() && G.goals?.some(g => g.kind === 'combo') ? 1 : 2;
+  [...fuel.children].forEach((d, k) => d.classList.toggle('on', G.combo >= from && k < left));
   const tag = $('#combo'); if (!tag) return;
   tag.classList.toggle('off', G.combo < 2);
   tag.textContent = `x${G.combo}`;
@@ -1122,7 +1157,7 @@ function save() {
   // A notebook level too, the same way (not in test mode). The helps it gave go with it: they are only yours once it is won.
   if (isLevel() && G.src === 'book' && !G.dev) {
     const b = bag(), k = kept(b), gained = Object.fromEntries(HELP_KINDS.map(h => [h, (b[h] || 0) - k[h]]));
-    store(LEVEL_SAVE, { book: G.book, level: G.level, grid: G.grid, paper: G.paper, tray: G.tray, score: G.score, combo: G.combo, sinceClear: G.sinceClear, movesLeft: G.movesLeft, goals: G.goals, boss: G.boss, roll: G.roll, strips: G.strips, seed: G.seed, rng: G.rng, engine: G.engine, moves: G.moves, stickers: G.stickers, gifts: G.gifts, gave: G.gave, bigOwed: G.bigOwed, tide: G.tide, queue: G.queue, folds: G.folds, perf: G.perf, cloud: G.cloud, played: G.played, last: G.last, gained });
+    store(LEVEL_SAVE, { book: G.book, level: G.level, grid: G.grid, paper: G.paper, tray: G.tray, score: G.score, combo: G.combo, sinceClear: G.sinceClear, movesLeft: G.movesLeft, goals: G.goals, boss: G.boss, roll: G.roll, strips: G.strips, seed: G.seed, rng: G.rng, engine: G.engine, moves: G.moves, stickers: G.stickers, gifts: G.gifts, gave: G.gave, bigOwed: G.bigOwed, tide: G.tide, queue: G.queue, folds: G.folds, perf: G.perf, seams: G.seams, cloud: G.cloud, played: G.played, last: G.last, gained });
   }
 }
 // A notebook level left halfway comes back as it was (unless the level changed since: then it starts again).
@@ -1132,6 +1167,7 @@ function resumeLevel(s) {
   const { gained, ...game } = s;
   if (G) forfeit();
   G = { ...game, mode: 'level', src: 'book', def, dev: false, log: [], bestAtStart: best, recorded: true };
+  if (G.seams) G.grid.seams = G.seams;
   G.helpsAt = { ...bag() };
   for (const h of HELP_KINDS) bag()[h] = (bag()[h] || 0) + (gained?.[h] || 0);
   begin(); freshTray();
@@ -1139,8 +1175,9 @@ function resumeLevel(s) {
 function applyTheme(k, anim) {
   const t = THEMES[k] || THEMES[0];
   Object.assign(COLORS, t.pal);
-  // Mochi's color sets the screen: each level has its own, the boss is grey-lilac, endless changes with every empty board.
-  MO = G.mode === 'tutorial' ? SCREENS.home : G.boss ? BOSS_SCREENS[G.boss.kind] || SCREENS.boss : G.src === 'book' ? LEVEL_COLORS[(levelNumber(G.book, G.level) - 1) % LEVEL_COLORS.length] : isLevel() ? SCREENS.daily : t.mo;
+  // Mochi's color sets the screen: a level wears its notebook's color (going in from the open notebook keeps it), a boss
+  // its own, endless changes with every empty board.
+  MO = G.mode === 'tutorial' ? SCREENS.home : G.boss ? BOSS_SCREENS[G.boss.kind] || SCREENS.boss : G.src === 'book' ? book().color : isLevel() ? SCREENS.daily : t.mo;
   paint(MO);
   if (!anim) return;
   stage.boardFx('newpaper');
@@ -1303,12 +1340,15 @@ function goalIcon(g) {
   // Colección: each color as many little squares as it asks (no numbers: they got mixed up with the goal's count).
   else if (g.kind === 'set') { i.classList.add('set'); i.innerHTML = Object.keys(g.set || { r: 2, b: 2 }).map(c => `<i style="--c:${COLORS[c]}"></i>`).join(''); }
   else if (g.kind === 'star') i.innerHTML = iconSvg('star', 26);
-  // Lines, combo and pure: a little 3×3 board with big squares, bold enough to read small (the skill's review: the old
-  // 5×3 dots were too fine). Lines: a full row and a full column; combo: three bars going up; pure: one row, one color.
-  else if (g.kind === 'lines' || g.kind === 'combo' || g.kind === 'pure') {
+  // Combo: the combo it asks, written as the combo's own cheer tag («x4»), so it reads by itself (it was a little board,
+  // too close to pure lines'). Its number is in the tag: the entry shows no count, only the tick once reached.
+  else if (g.kind === 'combo') { i.classList.add('xtag'); i.dataset.step = comboStep(g.need || 4); i.textContent = `x${g.need || 4}`; }
+  // Lines and pure: a little 3×3 board with big squares, bold enough to read small (the skill's review: the old 5×3
+  // dots were too fine). Lines: a full row and a full column; pure: one row, one color.
+  else if (g.kind === 'lines' || g.kind === 'pure') {
     i.classList.add('lines'); let k = 0;
-    const on = { lines: (x, y) => x === 1 || y === 1, combo: (x, y) => y >= 2 - x, pure: (x, y) => y === 1 }[g.kind];
-    const col = (x, y) => g.kind === 'pure' ? COLORS.b : g.kind === 'combo' ? COLORS[PAL_ORDER[x + 2]] : COLORS[PAL_ORDER[k++ % 5]];
+    const on = { lines: (x, y) => x === 1 || y === 1, pure: (x, y) => y === 1 }[g.kind];
+    const col = () => g.kind === 'pure' ? COLORS.b : COLORS[PAL_ORDER[k++ % 5]];
     i.innerHTML = [...Array(9).keys()].map(n => { const x = n % 3, y = Math.floor(n / 3); return on(x, y) ? `<i style="background:${col(x, y)}"></i>` : '<i></i>'; }).join('');
   }
   // No faces (Mau, 10 dic 2026): taped, layers and the grandote as what marks them; the grandote, 2 by 2.
@@ -1325,27 +1365,11 @@ function goalIcon(g) {
   else if (g.kind === 'trace') { i.classList.add('art'); i.innerHTML = traceSvg(); }
   else if (g.kind === 'plate') { i.classList.add('art'); i.innerHTML = plateGoalSvg(G?.def?.picture); }
   else if (g.kind === 'mirror') { i.classList.add('art'); i.innerHTML = mirrorSvg(); }
-  // Pedidos: the order of now (the card shows the note).
-  else if (g.kind === 'orders') { if (!g.list) { i.classList.add('art'); i.innerHTML = orderSvg(); } else return orderIcon(g.list[Math.min(g.have, g.list.length - 1)]); }
   else i.classList.add('crate');
   return i;
 }
 // A tab on the board: at the end of its row or column, pointing along it.
 const PAL_ORDER = ['r', 'o', 'y', 'g', 'b'];
-// Pedidos: each order as a little 3×3 board, like the lines goals: a row or a column of its color, two or three rows,
-// a cross, a gold row (any one color), a chain (pink gum and an arrow) or a full board with how many pipos.
-const FEM = { r: 'roja', o: 'naranja', y: 'amarilla', g: 'verde', b: 'azul' };
-const ORDER_TEXT = { row: o => `Una fila ${FEM[o.c]}`, col: o => `Una columna ${FEM[o.c]}`, double: () => 'Dos líneas de un jalón', triple: () => 'Tres líneas de un jalón',
-  cross: () => 'Una fila y una columna de un jalón', pure: () => 'Una línea de un solo color', chain: () => 'Dos habilidades seguidas', mass: o => `${o.n} pipos de un jalón` };
-function orderIcon(o) {
-  const i = document.createElement('span'); i.className = 'gi lines order'; i.title = ORDER_TEXT[o.o](o);
-  const on = { row: (x, y) => y === 1, col: x => x === 1, double: (x, y) => y !== 1, triple: () => true, cross: (x, y) => x === 1 || y === 1,
-    pure: (x, y) => y === 1, chain: (x, y) => y === 1, mass: () => true }[o.o];
-  const col = (x, y) => o.c ? COLORS[o.c] : o.o === 'pure' ? '#f6c445' : o.o === 'chain' ? (x === 0 ? '#f59cc4' : COLORS.b) : COLORS[PAL_ORDER[(x + y * 3) % 5]];
-  i.innerHTML = [...Array(9).keys()].map(n => { const x = n % 3, y = Math.floor(n / 3); return on(x, y) ? `<i style="background:${col(x, y)}"></i>` : '<i></i>'; }).join('')
-    + (o.o === 'mass' ? `<em>${o.n}</em>` : o.o === 'chain' ? '<em class="link"></em>' : '');
-  return i;
-}
 const tabLine = g => g.col != null ? g.col : g.row;
 // A tab's color: deepened just enough for the white number to read on it (small bold text: 3.8:1); yellow and orange
 // would turn olive and brown that way, so they keep their own color and take a dark number.
@@ -1359,8 +1383,6 @@ function goalsSetup() {
     if (g.kind === 'boss' || g.kind === 'tab') return;
     const row = document.createElement('span'); row.className = 'gv gl'; row.dataset.i = i;
     row.append(goalIcon(g)); row.insertAdjacentHTML('beforeend', '<b></b>');
-    // Pedidos: the next order, small and faded, beside the one of now.
-    if (g.kind === 'orders') { row.classList.add('orders'); const n = g.list[g.have + 1]; if (n) { const e = orderIcon(n); e.classList.add('next'); row.firstChild.after(e); } }
     box.append(row);
   });
   const tabs = G.goals.filter(g => g.kind === 'tab');
@@ -1389,21 +1411,11 @@ function goalsUI() {
     if (was && was !== b.textContent) restart(tabs, 'gulp');
   }
   G.goals.forEach((g, i) => {
-    // Pedidos: a new order comes in (the done one is checked off by the number) with the next one beside it.
-    const row = g.kind === 'orders' && $(`#hud [data-i="${i}"]`);
-    if (row && row.dataset.at !== String(g.have)) {
-      const fresh = row.dataset.at != null; row.dataset.at = g.have;
-      row.querySelectorAll('.gi').forEach(e => e.remove());
-      if (g.have < g.need) {
-        const now = orderIcon(g.list[g.have]); row.prepend(now); if (fresh) restart(now, 'gulp');
-        const n = g.list[g.have + 1]; if (n) { const e = orderIcon(n); e.classList.add('next'); now.after(e); }
-      } else row.prepend(orderIcon(g.list[g.need - 1]));
-    }
     // Limpieza profunda shows how many squares are still too many.
     const left = g.kind === 'tidy' && g.have < g.need ? Math.max(1, g.over) : g.need - g.have;
     for (const el of document.querySelectorAll(`#hud [data-i="${i}"], #board .tab[data-i="${i}"]`)) {
       const b = el.querySelector('b'), was = b.textContent;
-      b.textContent = left > 0 ? left : '';
+      b.textContent = left > 0 && g.kind !== 'combo' ? left : '';
       el.classList.toggle('ok', left <= 0);
       if (was && was !== b.textContent) restart(el, 'gulp');
     }
@@ -1448,11 +1460,16 @@ function goalFlies(res) {
   });
   return end;
 }
+// «Te quedan N piezas»: a red sticker over the board, like a combo's (also the Lab's Animaciones tab).
+function lowFx(n) { const br = board.getBoundingClientRect(); sticker(br.left + br.width / 2, br.top + br.height * 0.42, `Te quedan ${n} piezas`, { tone: 'hot', hold: 1540 }); haptic.snap(); }
 // The bag of pieces sits next to the pieces. With 5 or fewer it turns red and jumps with every piece.
 function bagUI(quiet) {
   const el = $('#pieces'), low = G.movesLeft <= 5;
   if (!el) return;
+  const was = +el.querySelector('b').textContent;
   el.querySelector('b').textContent = G.movesLeft;
+  // Down to 5 with a piece: a red sticker over the board says so, like a combo's (Mau, 13 dic 2026).
+  if (!quiet && was === 6 && G.movesLeft === 5 && !calm()) lowFx(5);
   el.classList.toggle('low', low);
   if (!quiet) restart(el.querySelector('.gv'), low ? 'tick' : 'gulp');
   medalUI();
@@ -1463,7 +1480,7 @@ function bagUI(quiet) {
 function bossUI(anim) {
   const g = G.goals.find(g => g.kind === 'boss'), life = g.need - g.have;
   bossAdhesion(life, g.need);
-  const t = $('#turn'); if (t.textContent !== String(G.boss.left)) { t.textContent = G.boss.left; restart(t.closest('.spit'), 'gulp'); }
+  const t = $('#turn'); if (t.textContent !== String(G.boss.left)) { t.textContent = G.boss.left; $('#turn-w').textContent = G.boss.left === 1 ? 'turno' : 'turnos'; restart(t.closest('.spit'), 'gulp'); }
   // Its next turn is the next piece: the count turns into a red pill, a warning.
   t.closest('.spit').classList.toggle('warn', G.boss.left === 1);
   const face = $('#hud .bface'), mood = life <= 0 ? 'beat' : life > g.need * 2 / 3 ? 'calm' : life > g.need / 3 ? 'angry' : 'mad';
@@ -1658,6 +1675,103 @@ async function bossInk(cells) {
   await wait(cells.length * 140 + 400);
   bossUI();
 }
+// Jefe Capitas: the turn before, the layer or the tape he will stick on shows over each pipo (waitUI, as Infinito's);
+// then he slaps it on.
+// Don Brochazo: his square slaps together into his grandote; or his brush swoops down and dabs his pipo, which puts on
+// his beret and paints its neighbors.
+async function bossDaub(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) {
+    for (const [x, y, k, painted] of cells) {
+      if (k === 'beret') await stage.daub(x, y, G.grid[y][x].c);
+      drawCell(x, y, { move: 'slap' });
+      if (k === 'beret') { sfx.slam(); haptic.place(); await wait(180); await stage.paint(x, y, painted, G.grid[y][x].c, 0, false); }
+    }
+    // His grandote lands with a cloud of dust and a «¡Puf!» (Mau, 13 dic 2026).
+    const big = cells.filter(c => c[2] === 'big');
+    if (big.length) {
+      const rs = big.map(([x, y]) => slot(x, y).getBoundingClientRect()), l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+      const w = Math.max(...rs.map(r => r.right)) - l, h = Math.max(...rs.map(r => r.bottom)) - t;
+      puff({ getBoundingClientRect: () => ({ left: l, top: t, width: w, height: h }) }, true, { color: '#dcd3dc', big: 1.7 });
+      stage.boardFx('thump', 0.8);
+    }
+    if (!cells.some(c => c[2] === 'beret')) { sfx.slam(); haptic.place(); }
+  }
+  await wait(500);
+  bossUI();
+}
+// Remache: each pair he joins gets its staple with a snap; Arrugón crumples his pipo and prints his square (Don Cristal
+// turns his pipos clear and stains his squares the same way).
+async function bossStaple(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) { cells.forEach(([x, y, , [dx, dy]], k) => setTimeout(() => { drawCell(x, y, { move: 'slap' }); drawCell(x + dx, y + dy, { move: 'slap' }); sfx.slam(); haptic.place(); }, k * 180)); }
+  await wait(cells.length * 180 + 400);
+  bossUI();
+}
+// Don Rollo: his tide's first square slaps down and his Prisas get their count (Contrarreloj's too).
+async function bossRollo(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) { cells.forEach(([x, y], k) => setTimeout(() => drawCell(x, y, { move: 'slap' }), k * 160)); sfx.rip(); haptic.place(); }
+  await wait(cells.length * 160 + 400);
+  bossUI();
+}
+// Don Pliegue: the corner he rolls up takes its pipos with it and the sheet rolls over it; the edge he perforates gets its
+// dots and its scissors.
+async function bossPleat(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming && cells.length) {
+    // The roll first: it comes in over its corner (stage.rollOver), then the perforation gets its dots.
+    const roll = cells.filter(c => c[2] === 'roll'), id = roll.length ? G.grid[roll[0][1]][roll[0][0]].folded : null, p = roll.length ? paperOf(roll[0][0], roll[0][1]) : null;
+    if (p) { sfx.rip(); haptic.place(); await stage.rollOver(p.box, p.side, id); haptic.place(); }
+    for (const [x, y] of roll) drawCell(x, y);
+    paperUI(cells.filter(c => c[2] !== 'roll').map(([x, y]) => [x, y]));
+    if (cells.some(c => c[2] === 'perf')) sfx.rip();
+  }
+  await wait(cells.length * 40 + 500);
+  bossUI();
+}
+// Maestro Pipo goes on to his next act: its name on a big sticker, what the last one left goes, and in the last act his
+// figure shows on the paper.
+async function maestroActUI(cells) {
+  bossUI('acts');
+  const br = board.getBoundingClientRect(), roman = ['I', 'II', 'III', 'IV', 'V'][cells.act];
+  sticker(br.left + br.width / 2, br.top + br.height * 0.4, `Acto ${roman}: ${MAESTRO[cells.act].name}`, { tone: 'gold', big: true, hold: 1400 });
+  sfx.record(); haptic.combo(2);
+  for (const [x, y] of cells.cleared) drawCell(x, y, { move: 'hop' });
+  paperUI([...cells.cleared, ...cells.traced]);
+  await wait(1500);
+  bossUI();
+}
+async function bossRumple(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) {
+    // (Mau, 13 dic 2026: it looked odd.) His aim goes as he lays what he aimed.
+    waitUI(false);
+    for (const [x, y, k] of cells) { if (k === 'glass') stage.glaze(x, y, G.grid[y][x]); else if (k === 'rumple') drawCell(x, y, { move: 'slap' }); else paperUI([[x, y]]); await wait(160); }
+    sfx.rip(); haptic.place();
+    // Don Compás: what was on his new wax slides on it.
+    if (cells.slid?.length) {
+      await wait(200);
+      for (const [x, y, X, Y] of cells.slid) { drawCell(x, y); drawCell(X, Y); }
+      stage.slide(cells.slid, 420); sfx.snap(); haptic.place();
+      await wait(360);
+    }
+  }
+  await wait(400);
+  bossUI();
+}
+async function bossGuard(cells) {
+  bossUI('acts');
+  await wait(300);
+  if (!cells.aiming) { cells.forEach(([x, y], k) => setTimeout(() => drawCell(x, y, { move: 'slap' }), k * 140)); sfx.rip(); haptic.place(); }
+  await wait(cells.length * 140 + 400);
+  bossUI();
+}
 // Jefe Ventilador: the turn before, his lines show the way the wind will go (waitUI); then the gust rushes down them and
 // the pipos slide one square.
 async function bossBlow(moves) {
@@ -1694,7 +1808,7 @@ async function rushTaped(taped, chained = []) {
 // Pipo Imán: its pull, then the pipos slide one square to it («¡Clac!»).
 async function magnetPull(moves) {
   for (const [x, y, X, Y] of moves) { drawCell(x, y); drawCell(X, Y); }
-  stage.slide(moves); stage.pullFx(moves); sfx.snap(); haptic.place();
+  stage.slide(moves); stage.pullFx(moves); stage.padFx(moves); sfx.snap(); haptic.place();
   const [, , X, Y] = moves[0], r = slotRect(X, Y); sticker(r.left + r.width / 2, r.top, '¡Clac!', { tone: 'cool' });
   await wait(560);
 }
@@ -1725,6 +1839,17 @@ async function unfoldUI(cells) {
   cells.forEach(([x, y], k) => setTimeout(() => { if (G.grid[y][x]) drawCell(x, y, { move: 'in' }); }, 760 + k * 50));
   setTimeout(() => { const [x, y] = cells[0], r = slotRect(x, y); sticker(r.left + r.width / 2, r.top, '¡Plop!', { tone: 'gold' }); sfx.record(); haptic.combo(2); }, 640);
   await wait(cells.length * 50 + 1100);
+}
+// Lamparita: every lamp shows its count again; the ones the move turned on hop and say so, and their light comes on.
+function lampUI(on) {
+  const lamps = [];
+  G.grid.forEach((r, y) => r.forEach((c, x) => {
+    if (!c?.lamp) return;
+    if (c.lit) lamps.push([x, y]);
+    drawCell(x, y, on.some(([a, b]) => a === x && b === y) ? { move: 'jump' } : undefined);
+  }));
+  stage.setLamps(lamps);
+  if (on.length) { const [x, y] = on[0], r = slotRect(x, y); sticker(r.left + r.width / 2, r.top, '¡Luz!', { tone: 'gold' }); sfx.snap(); }
 }
 // Jefe Nube: his old cloud fades on its own; the turn before, the dotted outline of the next one (waitUI); then the
 // cloud rolls in over those squares.
@@ -1866,7 +1991,6 @@ function missing() {
   if (g.kind === 'set') return lack('colección', 'colecciones', 1);
   if (g.kind === 'plate') return lack('pedacito de la lámina', 'pedacitos de la lámina');
   if (g.kind === 'mirror') return lack('copia del Espejo', 'copias del Espejo', 1);
-  if (g.kind === 'orders') return lack('pedido', 'pedidos') + p(`Pedido actual: ${ORDER_TEXT[g.list[g.have].o](g.list[g.have]).toLowerCase()}`);
   if (g.kind === 'tidy') return p(g.max === 1 ? 'Tenías que dejar una sola casilla ocupada.' : `Tenías que dejar ${g.max} casillas ocupadas o menos.`);
   if (g.kind === 'color' || g.kind === 'tab') { const at = g.kind === 'tab' ? ' en la etiqueta' : ''; return lack(`pipo ${NAMES[g.c][0]}${at}`, `pipos ${NAMES[g.c][1]}${at}`); }
   const [a, b, fem] = THINGS[g.kind] || THINGS.lines;
@@ -1988,7 +2112,7 @@ const GIFTS = P.gift.chance, GIFT_FROM = BOOKS.flatMap(bk => bookLevels(bk)).fin
 // next one.
 // A help that runs out goes in a puff; the «?» goes with it, quietly, after the last one.
 // Too many kinds for the row (there are nine): as many coins as fit go loose, and the last one is an envelope with the
-// rest («+N»); tapping it opens them in an arc over the row. Deshacer always shows; the others shown are the ones won or
+// rest («N más»: «+N» read as more pieces, like Multipipo's); tapping it opens them in an arc over the row. Deshacer always shows; the others shown are the ones won or
 // used most recently (recent), in their usual order. Each kind keeps its own tilt wherever it sits.
 const TILT = { undo: -4, rainbow: 3, more: -2, rotate: 4, scissors: -3, eraser: 2, peeler: -4, repaper: 3, brush: -2, pack: 5 };
 let recent = [];
@@ -2020,7 +2144,7 @@ function helpsUI() {
     loose = all.filter(k => keep.has(k)); rest = all.filter(k => !keep.has(k));
   }
   $('#hslots').innerHTML = loose.map(k => coinEl(k)).join('')
-    + (rest.length ? `<button class="hslot pack" data-k="pack" data-rest="${rest.join(',')}" aria-label="Más ayudas" aria-expanded="false" style="--t:${TILT.pack}deg"><span class="help pack">${iconSvg('pack', 32)}</span><b>+${rest.length}</b></button>` : '');
+    + (rest.length ? `<button class="hslot pack" data-k="pack" data-rest="${rest.join(',')}" aria-label="Más ayudas" aria-expanded="false" style="--t:${TILT.pack}deg"><span class="help pack">${iconSvg('pack', 32)}</span><b>${rest.length} más</b></button>` : '');
   const ask = $('#hask'), none = !held().length, shown = G?.helpsOn && !calm();
   if (none && !ask.classList.contains('gone')) { if (shown) puff(ask, !puffed.length); ask.classList.add('gone'); }
   else if (!none && ask.classList.contains('gone')) { ask.classList.remove('gone'); if (shown) animOnce(ask, 'enter', 1400); }
@@ -2073,6 +2197,8 @@ function fanClose(now) {
 addEventListener('pointerdown', e => { if ($('.hfan') && !e.target.closest('.hfan, .hslot.pack')) fanClose(); }, true);
 addEventListener('resize', () => { if (G?.helpsOn) helpsUI(); });
 sideways.addEventListener('change', () => { if (G?.helpsOn) setTimeout(helpsUI, 50); });
+// An open notebook turns too: its sheet is laid out again, wide or tall (nothing else changes).
+sideways.addEventListener('change', () => { if (bookAt != null && !$('#book').classList.contains('hide') && !booking) setTimeout(() => { fillBook(bookAt); scrollToNext(); }, 60); });
 // A help that comes back after it had run out comes back with a puff, as when it was won.
 function refund(k) {
   const fresh = !(bag()[k] > 0);
@@ -2169,6 +2295,7 @@ async function useErase(x, y) {
   if (what === 'unglue') { stage.unglue(x, y, G.grid[y][x]); if (G.boss) bossUI('hurt'); }
   else if (what === 'wipe') { stage.wipe(x, y, G.grid[y][x]); if (G.boss) bossUI('hurt'); }
   else if (what === 'iron') stage.iron(x, y, G.grid[y][x]);
+  else if (what === 'solid') { stage.solidify(x, y, G.grid[y][x]); if (G.boss) bossUI('hurt'); }
   else { stage.pop(x, y, 0, 9); if (G.paper?.[y][x]?.plate) { paperUI([[x, y]]); goalsUI(); } }
   sfx.rip(); haptic.snap();
   waitUI(false); crowdUI();
@@ -2205,6 +2332,7 @@ async function usePeel(x, y) {
   if (kind === 'unglue') { stage.unglue(x, y, now); if (G.boss) bossUI('hurt'); }
   else if (kind === 'wipe') { stage.wipe(x, y, now); if (G.boss) bossUI('hurt'); }
   else if (kind === 'iron') stage.iron(x, y, now);
+  else if (kind === 'solid') { stage.solidify(x, y, now); if (G.boss) bossUI('hurt'); }
   else if (kind === 'tear') stage.tear(x, y, 0);
   else if (kind === 'unstick') stage.tear(x, y, 0, now);
   else if (kind === 'layer') stage.peel(x, y, now, 0, 9);
@@ -2517,7 +2645,8 @@ function stopHint() { if (!hint) return; hint.layer.remove(); stage.target([]); 
 // Card that explains a mechanic the first time it shows up. [title, text, sample cells]
 // What a level uses, its own new mechanic first: the «?» button shows these cards again.
 function mechanics(def) {
-  const k = new Set(def.intro ? [def.intro] : []);
+  // (A help's card is not here: the title's «?» explains mechanics only, the helps' own «?» explains helps. Mau, 13 dic 2026.)
+  const k = new Set(def.intro && !HELP_KINDS.includes(def.intro) ? [def.intro] : []);
   // (A boss's card is its intro: the boss goal itself is Grumo's card, not Urraca's or Cucú's.)
   for (const g of def.goals || []) if (g.kind !== 'boss' && CATALOG[g.kind]?.text) k.add(g.kind);
   for (const s in def.stickers || {}) if (CATALOG[s]?.text) k.add(s);
@@ -2535,6 +2664,15 @@ function mechanics(def) {
   if (rows.includes('$')) k.add('rushPrize');
   if (/[<>^v]/.test(rows)) k.add('accordion');
   if (rows.includes('@')) k.add('magnet');
+  if (rows.includes('*')) k.add('lamp');
+  if (rows.includes('%') || def.stickers?.sponge) k.add('sponge');
+  if (rows.includes('~')) k.add('glass');
+  if ((def.sheet || []).join('').includes('q')) k.add('quad');
+  if (/[ROYGB]/.test((def.sheet || []).join(''))) k.add('pad');
+  if (rows.includes('!')) k.add('director');
+  if ((def.sheet || []).join('').includes('t')) k.add('trace');
+  if (def.wax) k.add('wax');
+  if (def.seams) k.add('seam');
   if (rows.includes('M')) k.add('mom');
   if (rows.includes('Z')) k.add('sleepy');
   if (rows.includes('K')) k.add('black');
@@ -2586,6 +2724,12 @@ function cardArt(art, key, cells = CATALOG[key].art) {
   // Lines: the goal's own little board. A help: its tile.
   if (cells === 'lines' || cells === 'pure' || cells === 'combo') { art.append(goalIcon({ kind: cells })); return; }
   if (cells === 'help') { art.innerHTML = helpEl(key); return; }
+  // Costura: two squares sewn together.
+  // (At the size of the pipos in the other cards: Mau, 13 dic 2026, it looked too big next to them.)
+  if (cells === 'seam') { art.innerHTML = `<i class="seam-art">${seamSvg()}</i>`; return; }
+  // Papel cuadriculado: a region of four with two pipos in; Papel encerado: a strip of wax with its arrows.
+  // (At the pipos' size too, and sized so they show in the side by side card of a phone lying down: Mau, 13 dic 2026.)
+  if (cells === 'quad' || cells === 'wax') { art.innerHTML = `<i class="seam-art">${cells === 'quad' ? quadSvg() : waxSvg()}</i>`; return; }
   if (!cells) { art.innerHTML = shapeMini(SHAPES[G.def.shape] || G.def.board, 12, 'color'); return; }
   // A square of paper (torn, closed, a mark): the square itself, no pipo on it.
   cells.forEach((c, k) => {
@@ -2596,7 +2740,7 @@ function cardArt(art, key, cells = CATALOG[key].art) {
 }
 // A square of paper as the board draws it (stage.js): torn, closed, a stain, a seal, carbon paper or a print.
 const paperSvg = c => ({ torn: () => tornSvg(), shut: stampSvg, stain: () => stainSvg(), glue: glueSvg, mailbox: mailboxSvg, trace: traceSvg, plate: () => plateSvg(c.shown, G?.def?.picture), fold: () => foldSvg(c.n), perf: perfSvg,
-  carbon: carbonSvg, print: () => printSvg(COLORS[c.c]) }[c.slot] || (() => ''))();
+  carbon: carbonSvg, print: () => printSvg(COLORS[c.c]), pad: () => padSvg(COLORS[c.c]) }[c.slot] || (() => ''))();
 // A boss presents itself as its own poster: no title on the bar, both its top corners peeled; the poster, of the bar's
 // color with a ridged edge, goes up to the card's top, its face big and a strip of diurex with its name stuck under it.
 // Then, one under the other, what it does and how to beat it.
@@ -2730,7 +2874,9 @@ const labApi = {
   cellAt: (cx, cy) => { const i = slots.findIndex(el => { const r = el.getBoundingClientRect(); return cx >= r.left && cx < r.right && cy >= r.top && cy < r.bottom; }); return i < 0 ? null : [i % N, Math.floor(i / N)]; },
   quick: on => { quick = on; stage.setQuick(on); },
   hint: (cells, c) => stage.target(cells, COLORS[c] || '#fff'),
-  modal, closeModal, tap, CATALOG, P, pipoEl, paperSvg, goalIcon, helpEl, levelNumber: () => levelNumber(G.book, G.level),
+  modal, closeModal, tap, CATALOG, P, bossCard: key => bossCard(key, { text: 'Entendido', cls: 'go', fn: () => {} }),
+  // The Lab's Fichas tab: a mechanic's «?» card, and its drawing alone into a box.
+  TYPES, card: key => introCard(key), cardArt: (box, key) => { if (CATALOG[key].art || G) cardArt(box, key); }, pipoEl, paperSvg, goalIcon, helpEl, levelNumber: () => levelNumber(G.book, G.level),
   // Test mode: to a level by its number; where this one sits among the levels and the mechanics; the mechanics list; out.
   go: n => devGo(n),
   nav() {
@@ -2752,7 +2898,7 @@ const labApi = {
   // The Animaciones tab: a move's cheering alone, nothing in the game changes. o: { lines, combo, pure, boardClear,
   // holo } (what a move's res would say), and the line clear's sound and buzz with it.
   cheer(o) {
-    const none = ['holos', 'gumExtra', 'arrowLines', 'unstuck', 'unglued', 'wiped', 'ironed', 'woke', 'freed', 'cut', 'repaired', 'opened', 'cleaned'];
+    const none = ['directors', 'quads', 'scraped', 'solid', 'scrubbed', 'holos', 'gumExtra', 'arrowLines', 'unstuck', 'unglued', 'wiped', 'ironed', 'woke', 'freed', 'cut', 'repaired', 'opened', 'cleaned'];
     const res = { lines: 1, combo: 1, pure: 0, boardClear: false, holo: 0, ...Object.fromEntries(none.map(k => [k, []])), ...o };
     sfx.clear(res.lines, res.combo); res.combo > 1 ? haptic.combo(res.combo) : haptic.clear(res.lines);
     cheer(res);
@@ -2762,6 +2908,7 @@ const labApi = {
   },
   // Record, a level's win word, endless's next colors, Mochi's combo jump: alone too.
   record: () => recordFx(),
+  low: () => lowFx(5),
   victory: () => { sfx.record(); haptic.record(); victory(board, G.src === 'daily' ? '¡Reto ganado!' : G.boss ? '¡Jefe vencido!' : '¡Nivel superado!'); },
   nextColors: () => { G.theme = ((G.theme || 0) + 1) % THEMES.length; applyTheme(G.theme, true); },
   mochiCheer: () => mochiCheer(),
@@ -2812,7 +2959,9 @@ const bookDone = b => shownDone(b) >= bookLevels(BOOKS[b]).length;
 const nowBook = () => devOn ? DEV_LEVELS[devAt()].b : nextLevel()?.b ?? BOOKS.length - 1;
 function bookInfo(b) {
   const total = bookLevels(BOOKS[b]).length, done = shownDone(b);
-  return { state: done >= total ? 'won' : b === 0 || bookDone(b - 1) ? 'now' : 'shut', done, total };
+  // (Shut: its levels, «21–30», under its name; Mau, 13 dic 2026: neither «Cerrado» nor «Gana [the one before]».)
+  const from = levelNumber(b, 0);
+  return { state: done >= total ? 'won' : b === 0 || bookDone(b - 1) ? 'now' : 'shut', done, total, span: `${from}–${from + total - 1}` };
 }
 // How many levels of each notebook its sheet last showed won: one more since then is the moment (its medal slaps on,
 // Mochi hops to the next one). The UI's memory only: nothing of the game.
@@ -2863,7 +3012,7 @@ const titleRun = (on, delay = 0, t = $('#book-title')) => {
 // Mochi drops beside the next one. moment: a level won since the sheet last showed (its own moment comes after).
 function sheetIn(t, moment) {
   const page = $('#bk-sheet .bk-page'), nodes = [...page.querySelectorAll('[data-k]')], step = 55, run = [];
-  run.push(anim(page.querySelector('.bk-path'), { clipPath: ['inset(100% 0 0 0)', 'inset(0 0 0 0)'] }, nodes.length * step + 260, t, 'cubic-bezier(0.4, 0, 0.2, 1)'));
+  run.push(anim(page.querySelector('.bk-path'), { clipPath: [page.classList.contains('wide') ? 'inset(0 100% 0 0)' : 'inset(100% 0 0 0)', 'inset(0 0 0 0)'] }, nodes.length * step + 260, t, 'cubic-bezier(0.4, 0, 0.2, 1)'));
   nodes.forEach((el, k) => {
     run.push(anim(el, [{ transform: 'translateY(10px) scale(0.4)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 400, t + 60 + k * step, SPRING));
     const md = el.querySelector('.md');
@@ -2897,12 +3046,19 @@ function leafOver(b, r) {
   const star = nb.querySelector('.star'); if (star) leaf.append(star);
   leaf.insertAdjacentHTML('beforeend', '<span class="back"></span>');
   Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: '50% 50%' });
+  // Lying wide (a phone on its side): a wide cover, everything on it at the size of a cover as tall as it (its own width
+  // is that cover's, the face stretched over the rest), so the boss and the name are not blown up.
+  if (r.width > r.height) {
+    el.classList.add('wide');
+    el.style.setProperty('--pw', r.height * NB + 'px'); el.style.setProperty('--xw', r.width - r.height * NB + 'px');
+  }
   $('#app').append(el);
   return el;
 }
 // The transform that puts a notebook laid over rect r where element src is (its center, its width, its tilt).
 function placeAt(src, r) {
-  const s = src.getBoundingClientRect(), k = src.offsetWidth / r.width, rot = parseFloat(getComputedStyle(src.closest('.booklet') || src).rotate) || 0;
+  // (A wide one is matched by its height: its boss and name land on the small cover's.)
+  const s = src.getBoundingClientRect(), k = r.width > r.height ? src.offsetHeight / r.height : src.offsetWidth / r.width, rot = parseFloat(getComputedStyle(src.closest('.booklet') || src).rotate) || 0;
   return `translate(${s.left + s.width / 2 - r.left - r.width / 2}px, ${s.top + s.height / 2 - r.top - r.height / 2}px) scale(${k}) rotate(${rot}deg)`;
 }
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 L12 8 L19 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2916,31 +3072,46 @@ function fillBook(b) {
   scraps($('#book'), bk.id);
   // Its name and count on the bar's name-tag, as a level's title in the game.
   const title = $('#book-title'); title.querySelector('.t').textContent = bk.name; title.querySelector('small').textContent = `${info.done}/${info.total}`;
-  nb.style.setProperty('--c', bk.color);
-  nb.innerHTML = ringsHtml() + `<div class="nb-paper"><div class="bk-sheet" id="bk-sheet">${sheetHtml(bk, levels, { from, list, bossColor: BOSS_SCREENS[kind] || SCREENS.boss })}</div></div>`
-    + `<button class="nb-more up" aria-label="Ver más arriba">${ARROW}</button><button class="nb-more down" aria-label="Ver más abajo">${ARROW}</button>`;
+  // A phone on its side: a wide notebook, its path from left to right (wide).
+  const wide = sideways.matches;
+  nb.style.setProperty('--c', bk.color); nb.classList.toggle('wide', wide);
+  // Tabs tucked behind the page on its right edge: the next notebook and the one before, each in its color.
+  const tabs = [[b + 1, 'next', 'Cuaderno siguiente'], [b - 1, 'prev', 'Cuaderno anterior']].filter(([o]) => BOOKS[o])
+    .map(([o, dir, say]) => { const shut = bookInfo(o).state === 'shut';
+      return `<button class="nb-tab ${dir}${shut ? ' shut' : ''}" data-b="${o}"${shut ? '' : ` style="--tc:${BOOKS[o].color}"`} aria-label="${say}">${ARROW}</button>`; }).join('');
+  nb.innerHTML = ringsHtml() + tabs + `<div class="nb-paper"><div class="bk-sheet" id="bk-sheet">${sheetHtml(bk, levels, { from, list, bossColor: BOSS_SCREENS[kind] || SCREENS.boss, wide })}</div></div>`
+    + `<button class="nb-more up" aria-label="${wide ? 'Ver los anteriores' : 'Ver más arriba'}">${ARROW}</button><button class="nb-more down" aria-label="${wide ? 'Ver los siguientes' : 'Ver más abajo'}">${ARROW}</button>`;
   const sheet = $('#bk-sheet'), up = nb.querySelector('.up'), down = nb.querySelector('.down'), page = sheet.querySelector('.bk-page');
   // The notebook's costumed Mochi taped onto the page beside level 2 (its left is free), scrolling with it.
   const second = page.querySelectorAll('.bk-node')[1];
   if (second) {
     const url = cutoutUrl('cheer', bk.color, bk.costume);
-    page.insertAdjacentHTML('beforeend', `<div class="nb-mochi" style="left:24%;top:${second.style.top}"><span class="cut"><img class="art" alt="" src="${url}"></span><i class="tape"></i><i class="tape b"></i></div>`);
+    page.insertAdjacentHTML('beforeend', `<div class="nb-mochi" style="${wide ? `left:${second.style.left};top:24%` : `left:24%;top:${second.style.top}`}"><span class="cut"><img class="art" alt="" src="${url}"></span><i class="tape"></i><i class="tape b"></i></div>`);
     page.querySelector('.nb-mochi .cut').style.setProperty('--m', `url("${url}")`);
   }
   // Beside each level, a little sticker of what it brings in (on the side away from Mochi and the path).
   for (const el of page.querySelectorAll('.bk-node')) {
     const k = +el.dataset.k, cells = CATALOG[levels[k].intro]?.art;
     if (!Array.isArray(cells)) continue;
-    const x = parseFloat(el.style.left), side = x < 40 ? 1 : x > 60 ? -1 : el.classList.contains('next') || k % 2 ? 1 : -1;
+    const x = parseFloat(wide ? el.style.top : el.style.left), side = x < 40 ? 1 : x > 60 ? -1 : el.classList.contains('next') || k % 2 ? 1 : -1;
     const st = document.createElement('div'); st.className = 'bk-stk'; st.dataset.s = k;
-    st.style.cssText = `left:calc(${x}% + ${side * 58}px);top:calc(${el.style.top} + 14px);--r:${side * 9}deg`;
+    st.style.cssText = wide ? `left:calc(${el.style.left} + 14px);top:calc(${x}% + ${side * 52}px);--r:${side * 9}deg`
+      : `left:calc(${x}% + ${side * 58}px);top:calc(${el.style.top} + 14px);--r:${side * 9}deg`;
     cardArt(st, levels[k].intro, [cells[0]]);
     page.append(st);
   }
   // A strip of tape with an arrow at the edge where there are more levels.
-  sheet.onscroll = () => { up.classList.toggle('on', sheet.scrollTop > 8); down.classList.toggle('on', sheet.scrollTop + sheet.clientHeight < sheet.scrollHeight - 8); };
-  up.onclick = () => { tap(); sheet.scrollBy({ top: -sheet.clientHeight * 0.6, behavior: 'smooth' }); };
-  down.onclick = () => { tap(); sheet.scrollBy({ top: sheet.clientHeight * 0.6, behavior: 'smooth' }); };
+  // (Lying wide: up is the levels before, on the left, and down the ones after, on the right.)
+  const at = () => wide ? sheet.scrollLeft : sheet.scrollTop, room = () => wide ? sheet.scrollWidth - sheet.clientWidth : sheet.scrollHeight - sheet.clientHeight;
+  sheet.onscroll = () => { up.classList.toggle('on', at() > 8); down.classList.toggle('on', at() < room() - 8); };
+  const by = d => sheet.scrollBy(wide ? { left: d * sheet.clientWidth * 0.6, behavior: 'smooth' } : { top: d * sheet.clientHeight * 0.6, behavior: 'smooth' });
+  up.onclick = () => { tap(); by(-1); };
+  down.onclick = () => { tap(); by(1); };
+  for (const el of nb.querySelectorAll('.nb-tab')) el.onclick = () => {
+    if (booking) return;
+    if (el.classList.contains('shut')) { sfx.no(); haptic.no(); animOnce(el, 'no', 380); return; }
+    tap(); swapBook(+el.dataset.b);
+  };
   for (const el of sheet.querySelectorAll('[data-k]')) el.onclick = () => {
     if (booking) return;
     const k = +el.dataset.k;
@@ -2971,7 +3142,8 @@ function backToBook() {
 // Brings the next level into view (and the tapes up to date).
 function scrollToNext() {
   const sheet = $('#bk-sheet'), next = sheet.querySelector('.bk-node.next, .bk-boss.next');
-  sheet.scrollTop = next ? next.offsetTop - sheet.clientHeight * 0.55 : 0;
+  if (sheet.querySelector('.bk-page.wide')) sheet.scrollLeft = next ? next.offsetLeft - sheet.clientWidth * 0.45 : 0;
+  else sheet.scrollTop = next ? next.offsetTop - sheet.clientHeight * 0.55 : 0;
   sheet.onscroll();
 }
 // A won level: its own sticker big with its medal stuck on the corner, the medal's name, what the level brings in,
@@ -3069,6 +3241,46 @@ async function closeBook(to) {
   fl.remove(); booking = false;
 }
 
+// Another notebook from the tabs on the open one's edge: its cover closes over the sheet, the closed notebook is swept
+// off to one side as the other one slides in from the other, lands with a thump and a puff of dust, and its cover opens.
+async function swapBook(to) {
+  if (booking) return;
+  booking = true;
+  const b = bookAt, dir = to > b ? 1 : -1, paper = $('#nb-open');
+  if (calm()) { fillBook(to); paint(BOOKS[to].color); scrollToNext(); booking = false; return; }
+  const r = paper.getBoundingClientRect(), fl = leafOver(b, r), leaf = fl.querySelector('.leaf');
+  leaf.style.transform = 'rotateY(-180deg)'; leaf.style.opacity = '0';
+  sheetOut(); titleRun(false);
+  for (const el of paper.querySelectorAll('.nb-tab')) anim(el, { opacity: [1, 0] }, 160, 0, 'ease', 'forwards');
+  sfx.page();
+  await anim(leaf, [{ transform: 'rotateY(-180deg)', opacity: 0 }, { transform: 'rotateY(-180deg)', opacity: 1, offset: 0.12 }, { transform: 'rotateY(-80deg)', opacity: 1, offset: 0.55 }, { transform: 'none', opacity: 1 }], 500, 40, 'cubic-bezier(0.5, 0, 0.3, 1)').finished;
+  leaf.style.transform = ''; leaf.style.opacity = '';
+  haptic.snap();
+  // Under them the other notebook's sheet gets ready, unseen, while the color of the screen changes.
+  paper.style.visibility = 'hidden';
+  const moment = fillBook(to); scrollToNext(); paint(BOOKS[to].color);
+  sfx.pick();
+  anim(fl, [{ transform: 'none' }, { transform: `translate(${dir * 4}%, -10px) rotate(${dir * 3}deg)`, offset: 0.2 }, { transform: `translate(${-dir * 120}vw, 4vh) rotate(${-dir * 18}deg)` }], 480, 0, EASE_IN, 'forwards').finished.then(() => fl.remove());
+  const fl2 = leafOver(to, r), leaf2 = fl2.querySelector('.leaf');
+  const land = anim(fl2, [{ transform: `translate(${dir * 120}vw, -6vh) rotate(${dir * 20}deg)` }, { transform: `translate(${-dir * 3}%, 6px) rotate(${-dir * 2.5}deg) scaleY(0.97)`, offset: 0.72 }, { transform: 'none' }], 560, 200, 'cubic-bezier(0.25, 0.8, 0.3, 1)', 'backwards');
+  setTimeout(() => {
+    sfx.slam(); haptic.snap();
+    for (const x of [0.12, 0.88]) bits({ left: r.left + r.width * x - 24, top: r.bottom - 30, width: 48, height: 30 }, '#ffffff', 7, { size: 14, ms: [420, 650] });
+  }, 200 + 560 * 0.72);
+  await land.finished;
+  fl2.style.transform = 'none'; land.cancel(); paper.style.visibility = '';
+  // It opens as one opened from the shelf does.
+  // (The old title's tape was pulled off and held off: let go of that first, or it comes back once the new one is on.)
+  for (const el of [$('#book-title'), $('#book-title small')]) el.getAnimations().forEach(a => a.cancel());
+  const n = bookLevels(BOOKS[to]).length, run = sheetIn(160, moment); titleRun(true, 200);
+  for (const el of paper.querySelectorAll('.nb-tab')) run.push(anim(el, [{ transform: 'translateX(-60%)' }, { transform: 'none' }], 320, 520, SPRING));
+  if (moment != null) wonMoment($('#bk-sheet .bk-page'), n, moment, 160 + n * 55 + 300);
+  sfx.page(); haptic.pick();
+  await anim(leaf2, [{ transform: 'none' }, { transform: 'rotateY(-100deg)', offset: 0.5 }, { transform: 'rotateY(-180deg)', opacity: 1, offset: 0.85 }, { transform: 'rotateY(-180deg)', opacity: 0 }], 680, 0, 'cubic-bezier(0.5, 0, 0.3, 1)').finished;
+  fl2.remove(); booking = false;
+  settle(run);
+}
+
 // The shelf: every notebook's cover, two by two. build: its bar pops and the covers come up one by one. at: the
 // notebook coming back to it (kept in view).
 // slide: from a level, the game goes down over the shelf (as it goes back to its notebook) and every cover comes up.
@@ -3083,7 +3295,10 @@ function showShelf(build = true, at = null, slide = false) {
   if (slide) show('books', true); else only('books');
   const shelf = $('#shelf'), keep = $(`#shelf [data-b="${at ?? nowBook()}"]`);
   // Its row at the top of the sheet's scrolling part.
-  if (keep) shelf.scrollTop += keep.getBoundingClientRect().top - shelf.getBoundingClientRect().top - parseFloat(getComputedStyle(shelf).paddingTop) + 4;
+  // (A notebook of the first row: no scroll at all; a few pixels hid that row under the head and lit the «more up» tape.)
+  const first = shelf.querySelector('.nb-slot');
+  if (keep && keep.getBoundingClientRect().top - first.getBoundingClientRect().top > 20) shelf.scrollTop += keep.getBoundingClientRect().top - shelf.getBoundingClientRect().top - parseFloat(getComputedStyle(shelf).paddingTop) + 4;
+  else shelf.scrollTop = 0;
   tearHead();
   // A strip of tape with an arrow at the edge where there are more notebooks.
   const up = $('#shelf-body .up'), down = $('#shelf-body .down');
@@ -3159,8 +3374,14 @@ async function leaveShelf() {
   booking = false;
 }
 // The level just won: its medal lands with a thump, then the next one pops.
+// The pencil then draws the road from it to the next level, and the next one jumps as it gets there.
 function wonMoment(page, n, k, t) {
-  const md = page.querySelector(`[data-k="${k}"] .md`), next = page.querySelector(`[data-k="${k + 1}"] .tile`);
+  const md = page.querySelector(`[data-k="${k}"] .md`), next = page.querySelector(`[data-k="${k + 1}"] .tile`), fresh = page.querySelector('.bk-path .fresh');
+  if (fresh) {
+    fresh.style.strokeDasharray = '1 1';
+    anim(fresh, { strokeDashoffset: [1, 0] }, 420, t + 300, 'cubic-bezier(0.5, 0, 0.3, 1)', 'backwards');
+    setTimeout(() => sfx.page(), t + 320);
+  }
   if (md) anim(md, [{ transform: 'scale(3) rotate(-40deg)', opacity: 0 }, { transform: 'scale(0.9) rotate(4deg)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], 460, t);
   setTimeout(() => { sfx.slam(); haptic.snap(); if (md) bits(md.getBoundingClientRect(), '#f6c445', 10); }, t + 280);
   if (next) anim(next, [{ transform: 'none' }, { transform: 'scale(1.25)', offset: 0.5 }, { transform: 'none' }], 380, t + 700, SPRING, 'none');
@@ -3174,15 +3395,19 @@ function showDaily(fromHome = false) {
   $('#week').innerHTML = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, k) => {
     const day = new Date(monday); day.setDate(monday.getDate() + k);
     const key = dayKey(day), done = dailyDone.includes(key), isToday = key === today;
-    const inner = done ? shapeMini(SHAPES[dailyLevel(day).shape], 2.4, '#ef8fb0') : isToday ? `<b>${day.getDate()}</b>` : '';
-    return `<div class="day ${done ? 'done' : ''} ${isToday ? 'now' : ''}"><i>${inner}</i>${d}</div>`;
+    // A day gone by and not won keeps its number, in grey (Mau, 13 dic 2026); the days to come are blank.
+    const past = !done && !isToday && day < now;
+    const inner = done ? shapeMini(SHAPES[dailyLevel(day).shape], 2.4, '#ef8fb0') : isToday || past ? `<b>${day.getDate()}</b>` : '';
+    return `<div class="day ${done ? 'done' : ''} ${isToday ? 'now' : ''} ${past ? 'past' : ''}"><i>${inner}</i>${d}</div>`;
   }).join('');
   const lvl = dailyLevel(now);
   $('#today').innerHTML = `<div class="ttl">Hoy: ${lvl.name.toLowerCase()}</div>${shapeMini(SHAPES[lvl.shape], 17, won ? 'color' : '#e2e6ee')}`
     + (won ? '<p class="back-tomorrow"><i class="badge-ok"></i><span>¡Reto ganado!<br>Vuelve mañana</span></p>' : '<button class="btn go" id="daily-go">Jugar</button>');
   $('#daily-go')?.addEventListener('click', () => { tap(); startDaily(); });
   const month = dailyDone.filter(k => k.startsWith(today.slice(0, 7))).length;
-  $('#month').textContent = `${month} en ${MONTHS[now.getMonth()].toLowerCase()}`;
+  // The month's count only once there is one (Mau, 13 dic 2026: «0 en diciembre» sounded like a scolding).
+  $('#month').textContent = month ? `${month} en ${MONTHS[now.getMonth()].toLowerCase()}` : '';
+  $('#month').classList.toggle('hide', !month);
   if (fromHome) only('daily'); else show('daily');
   scraps($('#daily'), null);
   if (calm()) return;

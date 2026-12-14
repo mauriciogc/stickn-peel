@@ -43,8 +43,6 @@ export const CATALOG = {
     text: 'Pon un pipo sobre la mancha y despégalo con una línea. La mancha se va con él. También cuentan las huellas de papel carbón que limpies.', art: [{ slot: 'stain' }, { c: 'b', stained: true }] },
   tidy: { name: 'Limpieza profunda', type: 'goals', modes: ['levels'], can: [],
     text: 'Deja el tablero con el número de casillas ocupadas que marca la meta, o menos. Al terminar cada jugada se cuentan los pipos, la cinta, las cajas y los grumos. Las marcas del papel no cuentan.', art: 'goal' },
-  orders: { name: 'Pedidos que llegan', type: 'goals', modes: ['levels'], can: [],
-    text: 'Cumple el pedido grande de arriba para que llegue el siguiente. El que viene se ve chiquito. Cada jugada solo cuenta para el pedido actual.', art: 'goal' },
   trace: { name: 'Calcar', type: 'goals', modes: ['levels'], can: [],
     text: 'Cubre todas las casillas marcadas al mismo tiempo. Si tus pipos se salen de la figura, no pasa nada.', art: [{ slot: 'trace' }, { c: 'g' }, { slot: 'trace' }] },
   plate: { name: 'Descubrir la lámina', type: 'goals', modes: ['levels'], can: [],
@@ -120,6 +118,16 @@ export const CATALOG = {
     text: 'Cada dos piezas que pongas, coloca un bebé a su alrededor, hasta completar su cuenta. Las líneas no despegan a los bebés. Despega a mamá y se van todos con ella.', art: [{ c: 'r', mom: 2 }, { c: 'r', baby: [0, 0] }] },
   mirror: { name: 'Pipo Espejo', type: 'pipos', modes: ['levels'], can: ['board'],
     text: 'Empieza plateado y sin color. Copia el color y la habilidad del primer pipo especial que le quede al lado y se los queda. No se puede despegar hasta que copia. Cada copia suma a la meta.', art: [{ c: 'b', holo: true }, { mirror: true }, { c: 'b', holo: true, mirrored: true }] },
+  // Mau, 13 dic 2026 (Cuaderno 17): a favourable pipo; lasts: pieces it stays on.
+  lamp: { name: 'Lamparita', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'board'],
+    params: { lasts: 3 },
+    text: 'Enciende la Lamparita completando una línea cercana. Mientras brilla, los pipos de alrededor aportan el doble a tus metas de color.', art: [{ c: 'y', lamp: true }, { c: 'y', lamp: true, lit: 3 }] },
+  // Mau, 13 dic 2026 (Cuaderno 20).
+  director: { name: 'Pipo Director', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board'],
+    text: 'Cuando una línea despega al Director, apunta con su batuta a los dos pipos especiales más cercanos de su fila o columna y también los despega, cada uno con su poder.', art: [{ c: 'g', arrow: 'h' }, { c: 'r', director: true }, { c: 'b', layers: ['y'] }] },
+  // Mau, 13 dic 2026 (Cuaderno 18).
+  sponge: { name: 'Pipo Limpiador', type: 'pipos', modes: ['levels'], can: ['color', 'paint', 'pure', 'board', 'piece'],
+    text: 'Despega al Limpiador para borrar las manchas y huellas del papel que lo rodea, aunque no tengan un pipo encima.', art: [{ slot: 'stain' }, { c: 'b', sponge: true }, { slot: 'print', c: 'r' }] },
   holo: { name: 'Holo', type: 'pipos', modes: ['levels', 'endless'], can: ['color', 'paint', 'pure', 'piece'],
     params: { chance: 0.05, points: 50, goal: 2 }, // goal: what it adds to each color goal whose color is in its line
     text: 'Despégalo con una línea y suma 2 a cada meta que pida su color en esa línea.', art: [{ c: 'b', holo: true }, { c: 'r', holo: true }] },
@@ -151,33 +159,87 @@ export const CATALOG = {
   undo: { name: 'Deshacer', type: 'helps', modes: ['levels'], can: [],
     text: 'Revierte tu último movimiento: la última pieza que pusiste o la última ayuda que usaste.', art: 'help' },
   // from: the level number its gifts start bringing it in (Deshacer with the gifts, 8; then one new help at a time).
-  rainbow: { name: 'Arcoíris', type: 'helps', modes: ['levels'], can: ['pure'], from: 10,
+  rainbow: { name: 'Arcoíris', type: 'helps', modes: ['levels'], can: ['pure'], from: 37,
     text: 'Arrastra este pipo a cualquier casilla. Al completar una línea con él, cuenta como el color que más se repite en esa línea.', art: 'help' },
-  more: { name: 'Multipipo', type: 'helps', modes: ['levels'], can: [], from: 16,
+  more: { name: 'Multipipo', type: 'helps', modes: ['levels'], can: [], from: 57,
     params: { pieces: 2 },
     text: 'Ganas dos piezas extra.', art: 'help' },
-  rotate: { name: 'Girar', type: 'helps', modes: ['levels'], can: [], from: 31,
+  rotate: { name: 'Girar', type: 'helps', modes: ['levels'], can: [], from: 87,
     text: 'Toca «Girar» y luego una pieza. Cada toque la gira un cuarto de vuelta. La ayuda se gasta cuando pones la pieza girada.', art: 'help' },
-  scissors: { name: 'Tijeras', type: 'helps', modes: ['levels'], can: [], from: 38,
+  scissors: { name: 'Tijeras', type: 'helps', modes: ['levels'], can: [], from: 107,
     text: 'Toca «Tijeras» y luego el punto de la pieza donde quieres hacer el corte. El corte es recto. Las dos mitades cuentan como una sola pieza. La ayuda se gasta cuando pones la primera mitad.', art: 'help' },
-  eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 42,
-    text: 'Toca «Borrador» y elige un pipo normal para dejar su casilla vacía. No gastas pieza ni sumas puntos. No borra pipos especiales ni protegidos. Si el pipo tiene pegamento, solo lo limpia. Si está arrugado, le plancha un pliegue.', art: 'help' },
-  peeler: { name: 'Despegador', type: 'helps', modes: ['levels'], can: [], from: 54,
-    text: 'Toca «Despegador» y elige algo protegido. Le quita una protección, como si lo tocara una línea. Sirve con pegamento, diurex, doble capa, cajas, cinta, pipos de diurex y broches. Si eliges un pipo arrugado, le plancha todos los pliegues. Lo que quede libre sigue en su casilla.', art: 'help' },
-  repaper: { name: 'Repapel', type: 'helps', modes: ['levels'], can: [], from: 64,
+  eraser: { name: 'Borrador', type: 'helps', modes: ['levels'], can: [], from: 177,
+    text: 'Toca «Borrador» y elige un pipo normal para dejar su casilla vacía. No gastas pieza ni sumas puntos. No borra pipos especiales ni protegidos. Si el pipo tiene pegamento, solo lo limpia. Si está arrugado, le plancha un pliegue. Si es transparente, lo vuelve sólido.', art: 'help' },
+  peeler: { name: 'Despegador', type: 'helps', modes: ['levels'], can: [], from: 137,
+    text: 'Toca «Despegador» y elige algo protegido. Le quita una protección, como si lo tocara una línea. Sirve con pegamento, diurex, doble capa, cajas, cinta, pipos de diurex y broches. Si eliges un pipo arrugado, le plancha todos los pliegues. Un pipo transparente se vuelve sólido. Lo que quede libre sigue en su casilla.', art: 'help' },
+  repaper: { name: 'Repapel', type: 'helps', modes: ['levels'], can: [], from: 187,
     text: 'Cambia todas las piezas que te quedan por otras. No gastas ninguna pieza.', art: 'help' },
-  brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 72,
+  brush: { name: 'Pincel', type: 'helps', modes: ['levels'], can: [], from: 127,
     text: 'Toca «Pincel», elige un pipo del tablero y cambia su color. Si es estrella, Prisa, flecha u otro pipo especial, sigue siéndolo. Un Grandote se pinta entero; Mamá pipo se pinta junto con sus bebés.', art: 'help' },
 
   fold: { name: 'Papel enrollado', type: 'paper', modes: ['levels'], can: [], // (it was Papel plegado: Mau, 11 dic 2026)
     params: { lines: 3 }, // lines: a roll's count when the level does not say (def.fold)
     text: 'No puedes poner nada en la parte enrollada. Cada línea que completas le baja 1 a su cuenta. Al llegar a cero, quedan al descubierto más casillas y lo que había debajo.', art: [{ slot: 'fold', n: 3 }] },
+  // Mau, 13 dic 2026 (Cuaderno 17): the only rule that lives between squares.
+  seam: { name: 'Costura', type: 'paper', modes: ['levels'], can: [],
+    text: 'La costura une dos partes del papel: ninguna pieza puede cruzarla. Cada línea que la atraviesa le quita una puntada; sin puntadas, ya puedes poner encima.', art: 'seam' },
+  // Mau, 13 dic 2026 (Cuaderno 18).
+  glass: { name: 'Papel transparente', type: 'paper', modes: ['levels'], can: ['color', 'board'],
+    text: 'Los pipos transparentes ocupan su casilla, pero no completan líneas. Haz una línea junto a ellos para volverlos sólidos.', art: [{ c: 'g', glass: true }, { c: 'g' }] },
+  // Mau, 13 dic 2026 (Cuaderno 20).
+  pad: { name: 'Papel magnético', type: 'paper', modes: ['levels'], can: [],
+    text: 'Las casillas magnéticas atraen a los pipos de su color. Aprovecha sus movimientos para completar líneas y cubrir figuras.', art: [{ slot: 'pad', c: 'b' }, { c: 'b' }] },
+  // Mau, 13 dic 2026 (Cuaderno 19).
+  quad: { name: 'Papel cuadriculado', type: 'paper', modes: ['levels'], can: [],
+    text: 'Llena las cuatro casillas del papel cuadriculado para despegar sus pipos sin tener que completar una línea.', art: 'quad' },
+  wax: { name: 'Papel encerado', type: 'paper', modes: ['levels'], can: [],
+    text: 'Los pipos que pongas sobre papel encerado resbalan en la dirección marcada hasta encontrar un obstáculo.', art: 'wax' },
   perf: { name: 'Papel perforado', type: 'paper', modes: ['levels'], can: [],
     text: 'Completa la línea perforada para desprender todo lo que queda del otro lado. Los pipos que se van cuentan para tus metas, pero esas casillas ya no están.', art: [{ slot: 'perf' }, { c: 'b' }, { c: 'r' }] },
 
   // ---------- Jefes de papelería ----------
   boss: { name: 'Jefe', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],
     text: 'Cada pocos turnos escupe grumos al tablero.', beat: 'Cada pipo que despegas le baja la resistencia.', art: [{ blob: true }, { blob: true }] },
+  // Mau, 13 dic 2026: the first boss of the 200-level path (dev/roadmap-200.md), the exam of Diurex and Doble capa.
+  brochazo: { name: 'Don Brochazo', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Junta cuatro pipos de un color en un Grandote suyo. Si no hay, vuelve Pintor a un pipo para prepararlo. Te avisa un turno antes.', beat: 'Cada Grandote suyo que despegas le baja 4 de resistencia, y cada Pintor suyo, 1.', art: [{ c: 'r', painter: true }, { c: 'r' }] },
+  // Mau, 13 dic 2026: the exam of Prisa en cadena and Prisa con premio (level 140).
+  contrarreloj: { name: 'Contrarreloj', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    // steps: by stretch of life, the counts of his chain Prisas and of his prize one (0: none); max: his at once
+    params: { max: 4, steps: [[[4, 5], 0], [[3, 5], 5], [[3, 4, 5], 4]] },
+    text: 'Vuelve Prisas en cadena a tus pipos y, cuando se enoja, también una Prisa con premio. Te avisa un turno antes.', beat: 'Cada Prisa suya que despegas antes de que llegue a cero le baja 1 de resistencia. La de premio te sigue dando dos piezas.', art: [{ c: 'o', rush: 4, rushChain: true }, { c: 'o', rush: 5, rushChain: true }, { c: 'r', rush: 5, rushPrize: true }] },
+  // Mau, 13 dic 2026: the exam of Papel enrollado and Papel perforado (level 160). The name is a placeholder.
+  pliegue: { name: 'Don Pliegue', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    // size: the corner he rolls up; lines: its count; perfs: perforations in the whole fight; least: rows and columns
+    // the board keeps; unroll and tear: what a roll won back and a perforation torn off take off him
+    params: { size: 2, lines: 2, perfs: 3, least: 6, unroll: 2, tear: 3 },
+    text: 'Enrolla una esquina del tablero y marca orillas perforadas. Te avisa un turno antes.', beat: 'Cada esquina suya que desenrollas le baja 2 de resistencia, y cada orilla perforada que desprendes, 3. Pero el tablero se achica.', art: [{ slot: 'fold', n: 2 }, { slot: 'perf' }, { c: 'y' }] },
+  // Mau, 13 dic 2026: the last boss, the exam of the whole game in five acts (level 200).
+  maestro: { name: 'Maestro Pipo', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { attacks: 2 }, // an act ends after so many attacks of his (or once its share of his life is gone)
+    text: 'El examen final, en cinco actos: cada uno con el ataque de un jefe que ya venciste. Al cambiar de acto se limpia lo del anterior. Te avisa un turno antes.', beat: 'Cada acto se gana como se venció a su jefe. En el último aparece su figura: cúbrela entera a la vez para el golpe final.', art: [{ c: 'b', layers: ['y'] }, { c: 'g', crease: 'hv' }, { slot: 'trace' }] },
+  // Mau, 13 dic 2026: the exam of Papel cuadriculado and Papel encerado (level 190).
+  compas: { name: 'Don Compás', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { max: 3, scrape: 2 }, // max: his strips of wax at once; scrape: what one scraped off takes off him
+    text: 'Traza tiras de cera donde armas: lo que pongas encima resbala. Te avisa un turno antes.', beat: 'Cada tira suya que cruzas con una línea se raspa entera y le baja 2 de resistencia. El papel cuadriculado te ayuda a despegar sin líneas.', art: 'wax' },
+  // Mau, 13 dic 2026: the exam of Pipo Limpiador and Papel transparente (level 180).
+  cristal: { name: 'Don Cristal', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { max: 4, sponge: 4 }, // max: his clear pipos, and his stains, at once; sponge: every so many trays one piece brings a Pipo Limpiador
+    text: 'Vuelve transparentes a tus pipos y empaña el papel con manchas. Te avisa un turno antes.', beat: 'Cada pipo transparente suyo que vuelves sólido le baja 1 de resistencia, y cada mancha suya que limpias, 1. Los Limpiadores borran sus manchas.', art: [{ c: 'b', glass: true }, { slot: 'stain' }] },
+  // Mau, 13 dic 2026: the exam of Marea de cinta and Prisa (level 110).
+  rollo: { name: 'Don Rollo', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns', 'arrives'],
+    params: { tides: 2, len: 4, rushes: 3, count: [5, 7] }, // tides and rushes: his at once; len: a tide's longest; count: his Prisas' count
+    text: 'Pega cintas que crecen por el tablero y vuelve Prisa a tus pipos. Te avisa un turno antes.', beat: 'Cada casilla de su cinta que quitas le baja 1 de resistencia, y cada Prisa suya que despegas antes de que llegue a cero, 1.', art: [{ c: 'g', rush: 3 }, { strip: 'h', a: true }, { strip: 'h', b: true }] },
+  // Mau, 13 dic 2026: the exam of Broche and Pipo Cangrejo (level 70).
+  remache: { name: 'Remache', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { max: 4, snip: 4 }, // max: his broches at once; snip: every so many trays one piece brings a Pipo Cangrejo
+    text: '¡De aquí no se separa nadie! Une dos pipos vecinos con un broche. Te avisa un turno antes.', beat: 'Cada broche suyo que quitas le baja 1 de resistencia: despega los dos pipos juntos o córtalo con un Pipo Cangrejo.', art: [{ c: 'r', clip: [1, 0] }, { c: 'b', clip: [-1, 0] }] },
+  // Mau, 13 dic 2026: the exam of Papel carbón and Pipo Arrugado (level 90).
+  arrugon: { name: 'Arrugón', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    params: { max: 4 }, // max: his Pipos Arrugados, and his prints, at once
+    text: '¡A ver si puedes alisarme esto! Arruga pipos y deja huellas de carbón en casillas libres. Te avisa un turno antes.', beat: 'Cada Pipo Arrugado suyo que alisas le baja 1 de resistencia, y cada huella suya que limpias con un pipo de su color, 1.', art: [{ c: 'b', crease: 'hv' }, { slot: 'print', c: 'r' }] },
+  capitas: { name: 'Jefe Capitas', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+    text: 'Le pega una capa o diurex a un pipo de tus filas más llenas. Te avisa un turno antes.', beat: 'Cada capa o tira de diurex que quitas le baja la resistencia.', art: [{ c: 'b', layers: ['y'] }, { old: 2, shade: 'r' }] },
   urraca: { name: 'Jefe Urraca', type: 'bosses', modes: ['levels'], can: ['counter'],
     text: 'Cada 3 a 5 turnos roba un pipo de tu fila más llena.', beat: 'Cada pipo que despegas le baja la resistencia. Completa tus filas antes de que te robe uno.', art: [{ c: 'y' }, { c: 'b' }] },
   cucu: { name: 'Jefe Cucú', type: 'bosses', modes: ['levels'], can: ['counter', 'spawns'],
