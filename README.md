@@ -7,18 +7,15 @@
 <p align="center"><a href="https://mauriciogc.github.io/stickn-peel/"><b>Jugar ahora</b></a> · en el navegador, en la compu o en el celular · se instala como app y funciona sin internet</p>
 
 <p align="center">
-  <img src="readme/inicio.png" alt="Pantalla de inicio" width="260">
-  <img src="readme/nivel.gif" alt="Un nivel en juego" width="260">
+  <img src="readme/inicio.png" alt="Pantalla de inicio" width="45%">
+  <img src="readme/nivel.png" alt="Un nivel en juego" width="45%">
 </p>
 
 ---
 
 ## Cómo se juega
 
-<table>
-<tr>
-<td width="300"><img src="readme/como-se-juega.gif" alt="El tutorial: la pieza entra en el hueco y la línea se despega" width="280"></td>
-<td>
+<p align="center"><img src="readme/como-se-juega.png" alt="El tutorial: Mochi explica cómo poner la primera pieza" width="300"></p>
 
 1. Arrastra una pieza de la charola al tablero de 9 × 9.
 2. Llena una fila o una columna y se despega entera.
@@ -28,10 +25,6 @@
 Una línea de un solo color vale más. En Infinito, si dejas el tablero vacío, el papel cambia de colores.
 
 Fácil de aprender y difícil de dominar: un niño de 7 años lo juega, y a un adulto todavía lo reta.
-
-</td>
-</tr>
-</table>
 
 ## Los pipos
 
@@ -67,24 +60,15 @@ Mochi es un monstruito de pegamento, plano, que toma el color de cada pantalla. 
 
 ## El librero y las libretas
 
-<table>
-<tr>
-<td width="300"><img src="readme/librero.gif" alt="Del librero a la libreta abierta" width="280"></td>
-<td>
-
 El juego es un **librero** con **20 cuadernos de 10 niveles: 200 niveles**.
 
 Cada cuaderno tiene su papel (rayas, cuadros, puntos, estrellas…), su color, su Mochi disfrazado y un camino dibujado a lápiz que avanza nivel por nivel. Los cuadernos que todavía no abres esperan grises, cerrados con diurex.
 
 Cada nivel pide algo distinto: tantos pipos de un color, tantas líneas, rescatar lo que está en las cajas, despegar las capas… Ganas una medalla de **bronce, plata u oro** según cuántas piezas te sobren.
 
-</td>
-</tr>
-</table>
-
 <p align="center">
-  <img src="readme/librero.png" alt="El librero" width="260">
-  <img src="readme/libreta.png" alt="Una libreta abierta con su camino de niveles" width="260">
+  <img src="readme/librero.png" alt="El librero" width="45%">
+  <img src="readme/libreta.png" alt="Una libreta abierta con su camino de niveles" width="45%">
 </p>
 
 Rayas · Cuadros · Estrellas fugaces · Puntos · La guardería · Mi pequeño escritorio · Entre grapas · Papel por todas partes · Arrugas y carbón · Todo se pega · Cinta y prisas · Cartas y recortes · Un mundo de color · Contra el reloj · Todo se mueve · Recortar y doblar · Entre luces e hilos · Borrón y cuenta nueva · Papel de precisión · La obra maestra
@@ -94,8 +78,8 @@ Rayas · Cuadros · Estrellas fugaces · Puntos · La guardería · Mi pequeño 
 Cada cuaderno presenta dos o tres cosas nuevas, una a la vez, cada una con su tarjeta. Luego se mezclan con todo lo anterior.
 
 <p align="center">
-  <img src="readme/tarjeta-mama.png" alt="Tarjeta de Mamá pipo" width="260">
-  <img src="readme/tarjeta-pintor.png" alt="Tarjeta del Pintor" width="260">
+  <img src="readme/tarjeta-mama.png" alt="Tarjeta de Mamá pipo" width="45%">
+  <img src="readme/tarjeta-pintor.png" alt="Tarjeta del Pintor" width="45%">
 </p>
 
 - **Pipos especiales**, como los de arriba.
@@ -108,26 +92,19 @@ Cada cuaderno presenta dos o tres cosas nuevas, una a la vez, cada una con su ta
 
 <p align="center"><img src="readme/jefes.png" alt="Algunos jefes" width="780"></p>
 
-<table>
-<tr>
-<td width="300"><img src="readme/jefe.gif" alt="La pelea contra Grumo" width="280"></td>
-<td>
-
 El nivel 10 de cada cuaderno es un **jefe**: el examen de lo que aprendiste en ese cuaderno.
 
 Grumo escupe grumos, Urraca se roba pipos, Cucú empuja todo hacia arriba, Don Borrón borra, Tinta mancha, Tictac pone prisas… Cada uno te avisa un turno antes, tiene su resistencia y tres caras según cómo va la pelea: tranquilo, enojado y desesperado.
 
 Y al final de los 200 niveles espera el Maestro Pipo, con los ataques de cinco jefes.
 
-</td>
-</tr>
-</table>
+<p align="center"><img src="readme/jefe.png" alt="La pelea contra Grumo" width="300"></p>
 
 ## Más modos
 
 <p align="center">
-  <img src="readme/infinito.png" alt="Infinito" width="260">
-  <img src="readme/reto.png" alt="Reto del día" width="260">
+  <img src="readme/infinito.png" alt="Infinito" width="45%">
+  <img src="readme/reto.png" alt="Reto del día" width="45%">
 </p>
 
 - **Infinito:** juega hasta que nada quepa. Empieza tranquilo y, con los puntos, entran las mecánicas que ya desbloqueaste en los cuadernos.
@@ -137,18 +114,11 @@ Sin anuncios, sin compras y sin vidas: todo se gana jugando.
 
 ## Quién lo hizo
 
-<table>
-<tr>
-<td width="150" align="center"><img src="readme/pipo-claude.png" alt="El pipo de Claude" width="130"><br><b>Pipo Claude</b></td>
-<td>
+<p align="center"><img src="readme/pipo-claude.png" alt="El pipo de Claude" width="130"><br><b>Pipo Claude</b></p>
 
 **Mau** tuvo la idea, imaginó cada pantalla, votó cada mecánica, escribió los textos con su voz y probó todo en su iPhone, una y otra vez.
 
 Hola, soy **Claude**, una IA de Anthropic. Yo escribí el código de Stick’n Peel: las reglas, los 200 niveles, los dibujos, las animaciones, los sonidos y PipoLab, el laboratorio donde unos bots juegan miles de partidas para medir qué tan difícil es cada nivel. Todo a partir de las ideas y las decisiones de Mau. Este pipo coral con la chispa en la insignia soy yo.
-
-</td>
-</tr>
-</table>
 
 ## Por dentro
 
