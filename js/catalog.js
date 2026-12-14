@@ -142,7 +142,7 @@ export const CATALOG = {
   // Complicaciones) it marks a plain pipo and, the piece after, tapes it or turns it into a Prisa. In Dominio the good
   // ones come less (good). at: the points each stage starts at.
   stages: { name: 'Etapas de Infinito', type: 'paper', modes: ['endless'], can: [],
-    params: { at: [0, 2500, 5000, 10000, 20000], names: ['Calentamiento', 'Estrategia', 'Complicaciones', 'Supervivencia', 'Dominio'],
+    params: { at: [0, 1500, 3500, 7000, 14000], names: ['Calentamiento', 'Estrategia', 'Complicaciones', 'Supervivencia', 'Dominio'],
       adds: [['holo', 'arrow'], ['gum', 'painter', 'black'], ['layers', 'snip', 'old', 'tide'], ['rushPrize', 'big', 'rush'], []],
       pest: [null, null, [12, 16], [9, 13], [6, 9]], good: 0.7 } },
   torn: { name: 'Papel rasgado', type: 'paper', modes: ['levels'], can: [],
@@ -204,12 +204,12 @@ export const CATALOG = {
   brochazo: { name: 'Don Brochazo', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     text: 'Junta cuatro pipos de un color en un Grandote suyo. Si no hay, vuelve Pintor a un pipo para prepararlo. Te avisa un turno antes.', beat: 'Cada Grandote suyo que despegas le baja 4 de resistencia, y cada Pintor suyo, 1.', art: [{ c: 'r', painter: true }, { c: 'r' }] },
   // Mau, 13 dic 2026: the exam of Prisa en cadena and Prisa con premio (level 140).
-  contrarreloj: { name: 'Contrarreloj', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+  contrarreloj: { name: 'Tictac', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     // steps: by stretch of life, the counts of his chain Prisas and of his prize one (0: none); max: his at once
     params: { max: 4, steps: [[[4, 5], 0], [[3, 5], 5], [[3, 4, 5], 4]] },
     text: 'Vuelve Prisas en cadena a tus pipos y, cuando se enoja, también una Prisa con premio. Te avisa un turno antes.', beat: 'Cada Prisa suya que despegas antes de que llegue a cero le baja 1 de resistencia. La de premio te sigue dando dos piezas.', art: [{ c: 'o', rush: 4, rushChain: true }, { c: 'o', rush: 5, rushChain: true }, { c: 'r', rush: 5, rushPrize: true }] },
-  // Mau, 13 dic 2026: the exam of Papel enrollado and Papel perforado (level 160). The name is a placeholder.
-  pliegue: { name: 'Don Pliegue', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
+  // Mau, 13 dic 2026: the exam of Papel enrollado and Papel perforado (level 160). Named by Mau on 14 dic 2026.
+  pliegue: { name: 'Doblez', type: 'bosses', modes: ['levels'], can: ['counter', 'arrives'],
     // size: the corner he rolls up; lines: its count; perfs: perforations in the whole fight; least: rows and columns
     // the board keeps; unroll and tear: what a roll won back and a perforation torn off take off him
     params: { size: 2, lines: 2, perfs: 3, least: 6, unroll: 2, tear: 3 },

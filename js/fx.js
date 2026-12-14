@@ -1,58 +1,140 @@
-// Synthesized sound (no files) and loose visual effects: sticker messages and floating points.
+// Sound: recipes in the Sound Machine format (js/sounds.js) played with Web Audio, no audio files; and loose visual
+// effects: sticker messages and floating points.
+import { SOUNDS } from './sounds.js';
 
-let ac = null, master = null;
-// Off for now: sound gets polished at the end.
-const soundOn = false;
+let ac = null, bus = null;
+// Off unless the player turns it on in Ajustes (pipo-sound).
+let soundOn = localStorage.getItem('pipo-sound') === '1';
+export const soundIsOn = () => soundOn;
+// save false: only for this page (the dev bench turns it on without touching the player's choice).
+export function setSound(v, save = true) { soundOn = !!v; if (save) localStorage.setItem('pipo-sound', soundOn ? '1' : '0'); if (v) audio(); }
+// iPhone: follow the silent switch and let the player's own music keep playing.
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { }
 export function audio() {
-  if (!ac) { try { ac = new AudioContext(); master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination); } catch { } }
+  if (!ac) {
+    try {
+      ac = new AudioContext();
+      // The same glue as the Sound Machine's export: a gentle compressor before the speakers.
+      bus = ac.createDynamicsCompressor(); bus.threshold.value = -14; bus.ratio.value = 3.5; bus.attack.value = 0.004; bus.release.value = 0.12;
+      bus.connect(ac.destination);
+    } catch { }
+  }
   if (ac?.state === 'suspended') ac.resume();
   return ac;
 }
-addEventListener('pointerdown', audio, { once: true, capture: true });
+addEventListener('pointerdown', audio, { capture: true });
 
-function tone(freq, dur = 0.12, type = 'sine', vol = 0.18, when = 0, slide = 0) {
-  if (!ac || !soundOn) return;
-  const t = ac.currentTime + when;
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+// A layer's defaults: what a short-form recipe leaves out.
+const LAYER = { enabled: true, type: 'tone', oscillatorType: 'sine', noiseType: 'white', delayMs: 0, durationMs: 120, frequency: 440,
+  pitchCurve: 'exponential', harmonicity: 2, modulationIndex: 2, fmDecayMs: 120, unisonVoices: 1, detuneCents: 0, gain: 0.5, pan: 0 };
+const ENV = { attack: 0.005, decay: 0.1, sustain: 0, release: 0.05 };
+// Noise of each color, made once (2 s; each sound starts at a random spot of it).
+const noiseBufs = {};
+function noiseBuf(color) {
+  if (noiseBufs[color]) return noiseBufs[color];
+  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (color === 'pink') { b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.296516; b2 = 0.57 * b2 + w * 1.052691; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2; }
+    else if (color === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    else d[i] = w;
+  }
+  return noiseBufs[color] = buf;
 }
-function noise(dur = 0.1, vol = 0.2, when = 0, freq = 1200, type = 'lowpass') {
-  if (!ac || !soundOn) return;
-  const t = ac.currentTime + when;
-  const buf = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * dur)), ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(master); s.start(t);
+// The reverb tail of each length, made once.
+const tails = {};
+function tail(sec) {
+  const k = sec.toFixed(2);
+  if (tails[k]) return tails[k];
+  const len = Math.max(1, Math.floor(ac.sampleRate * sec)), buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch); let smooth = 0;
+    for (let i = 0; i < len; i++) { const p = i / len; smooth = smooth * 0.48 + (Math.random() * 2 - 1) * 0.52; d[i] = smooth * Math.pow(1 - p, 2.4) * Math.exp(-2.2 * p) * 0.65; }
+  }
+  return tails[k] = buf;
 }
-// Little bell: fundamental plus a bright harmonic, like the 'well done!' of learning apps.
-function bell(freq, when = 0, vol = 0.12, dur = 0.35) { tone(freq, dur, 'sine', vol, when); tone(freq * 2, dur * 0.6, 'triangle', vol * 0.35, when); tone(freq * 3.01, dur * 0.3, 'sine', vol * 0.12, when); }
+// Plays a recipe (an exported Sound Machine JSON, or a bundle of them: the first one).
+// semis: moves it all up or down in semitones; vol: times its volume; when: seconds from now.
+export function play(recipe, { semis = 0, vol = 1, when = 0 } = {}) {
+  if (!ac || !soundOn || !recipe) return;
+  if (recipe.recipes) recipe = recipe.recipes[0];
+  const now = ac.currentTime + 0.01 + when, k = 2 ** (semis / 12);
+  const master = ac.createGain(); master.gain.value = 10 ** ((recipe.masterVolumeDb ?? -6) / 20) * vol; master.connect(bus);
+  let end = 0;
+  if (recipe.reverbMix > 0) {
+    const wet = ac.createGain(), conv = ac.createConvolver(), dec = recipe.reverbDecaySec ?? 0.65;
+    wet.gain.value = recipe.reverbMix; conv.buffer = tail(dec);
+    master.connect(wet).connect(conv).connect(bus); end = dec;
+  }
+  const all = (recipe.layers || []).map(l => ({ ...LAYER, ...l, envelope: { ...ENV, ...l.envelope } })).filter(l => l.enabled);
+  const solo = all.some(l => l.solo);
+  for (const l of all) {
+    if (solo && !l.solo) continue;
+    const t = now + l.delayMs / 1000, dur = Math.max(0.005, l.durationMs / 1000), { attack, decay, sustain, release } = l.envelope;
+    const stop = t + dur + release + 0.05; end = Math.max(end, stop - now);
+    const f0 = Math.max(20, l.frequency * k), f1 = Math.max(20, (l.frequencyEnd ?? l.frequency) * k);
+    const ramp = l.pitchCurve === 'linear' ? 'linearRampToValueAtTime' : 'exponentialRampToValueAtTime';
+    const voices = l.type === 'noise' ? 1 : Math.min(3, Math.max(1, Math.round(l.unisonVoices)));
+    for (let v = 0; v < voices; v++) {
+      const off = voices === 1 ? 0 : (v / (voices - 1)) * 2 - 1, g = l.type === 'noise' ? l.gain : l.gain / Math.sqrt(voices);
+      // Envelope: up in the attack, down to the sustain, out by the end of the release.
+      const env = ac.createGain(), peak = Math.max(0.001, g), te = t + dur + release, td = Math.min(t + attack + decay, te - 0.002);
+      env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(peak, t + Math.min(attack, td - t - 0.001));
+      env.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * sustain), td); env.gain.exponentialRampToValueAtTime(0.0001, te);
+      let last = env;
+      if (l.pan || off) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, l.pan + off * 0.22)); env.connect(p); last = p; }
+      last.connect(master);
+      let into = env;
+      if (l.filter) {
+        const f = ac.createBiquadFilter(); f.type = l.filter.type; f.Q.value = Math.max(0.1, l.filter.Q ?? 1);
+        f.frequency.setValueAtTime(Math.max(20, l.filter.frequency), t);
+        if (l.filter.frequencyEnd && Math.abs(l.filter.frequencyEnd - l.filter.frequency) > 1) f.frequency.exponentialRampToValueAtTime(Math.max(20, l.filter.frequencyEnd), t + dur);
+        f.connect(env); into = f;
+      }
+      if (l.type === 'noise') {
+        const s = ac.createBufferSource(), b = noiseBuf(l.noiseType); s.buffer = b; s.loop = true;
+        s.connect(into); s.start(t, Math.random() * b.duration); s.stop(stop);
+        continue;
+      }
+      const o = ac.createOscillator(); o.type = l.oscillatorType; o.frequency.setValueAtTime(f0, t);
+      if (off && l.detuneCents) o.detune.value = off * l.detuneCents;
+      if (Math.abs(f1 - f0) > 0.5) o.frequency[ramp](f1, t + dur);
+      if (l.type === 'fm') {
+        // FM: a sine wobbles the pitch, hard at first and settling (fmDecayMs), for bells and plucks.
+        const h = Math.max(0.1, l.harmonicity), m = ac.createOscillator(), mg = ac.createGain(), dev = Math.max(1, f0 * Math.max(0.1, l.modulationIndex));
+        m.frequency.setValueAtTime(f0 * h, t); if (Math.abs(f1 - f0) > 0.5) m.frequency[ramp](f1 * h, t + dur);
+        mg.gain.setValueAtTime(dev, t); mg.gain.exponentialRampToValueAtTime(Math.max(0.5, dev * 0.04), t + Math.max(0.005, l.fmDecayMs / 1000));
+        m.connect(mg).connect(o.frequency); m.start(t); m.stop(stop);
+      }
+      o.connect(into); o.start(t); o.stop(stop);
+    }
+  }
+  setTimeout(() => master.disconnect(), (end + when + 0.3) * 1000);
+}
+// The pentatonic steps the line chimes climb with the combo.
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
-const note = i => 523.25 * Math.pow(2, SCALE[Math.max(0, Math.min(i, SCALE.length - 1))] / 12);
+const step = i => SCALE[Math.max(0, Math.min(i, SCALE.length - 1))];
+const S = SOUNDS;
 
 export const sfx = {
-  pick: () => { tone(880, 0.05, 'sine', 0.07, 0, 1.4); noise(0.03, 0.06, 0, 4000, 'highpass'); },
-  snap: () => tone(1400, 0.02, 'sine', 0.025),
-  place: () => { noise(0.06, 0.35, 0, 900); tone(150, 0.1, 'sine', 0.3, 0, 0.55); tone(700, 0.04, 'triangle', 0.05, 0.01); },
-  no: () => { tone(300, 0.09, 'triangle', 0.09, 0, 0.8); tone(240, 0.12, 'triangle', 0.09, 0.09, 0.8); },
+  pick: () => play(S.pick),
+  snap: () => play(S.snap),
+  place: () => play(S.place),
+  no: () => play(S.no),
   clear: (lines, combo) => {
     const b = Math.min(combo - 1, 9);
-    for (let i = 0; i < 2 + lines; i++) bell(note(b + i * 2), i * 0.06, 0.1);
+    for (let i = 0; i < 2 + lines; i++) play(S.chime, { semis: step(b + i * 2), when: i * 0.06 });
   },
-  pure: () => [0, 4, 7, 12].forEach((n, i) => bell(note(n) * 2, 0.25 + i * 0.05, 0.06, 0.25)),
-  record: () => [0, 2, 4, 7, 9, 12].forEach((n, i) => bell(note(n + 2), i * 0.07, 0.11)),
-  over: () => [7, 4, 2, 0].forEach((n, i) => tone(note(n) / 2, 0.32, 'triangle', 0.12, i * 0.16)),
-  tray: () => [0, 1, 2].forEach(i => tone(note(i * 2 + 4), 0.06, 'sine', 0.05, i * 0.07)),
-  button: () => tone(660, 0.05, 'sine', 0.06, 0, 1.2),
-  // A strip of tape yanked off: two quick hisses.
-  // A notebook slammed on the table, and its cover or sheet turning.
-  slam: () => { noise(0.14, 0.5, 0, 520); tone(95, 0.18, 'sine', 0.45, 0, 0.5); noise(0.05, 0.12, 0.01, 2400, 'highpass'); },
-  page: () => { noise(0.2, 0.09, 0, 1700, 'highpass'); noise(0.12, 0.07, 0.12, 3600, 'highpass'); },
-  rip: () => { noise(0.12, 0.16, 0, 2600, 'highpass'); noise(0.08, 0.1, 0.07, 4200, 'highpass'); },
-  count: i => tone(note(Math.min(i, 9)) * 2, 0.04, 'sine', 0.035),
+  pure: () => play(S.pure),
+  record: () => play(S.record),
+  over: () => play(S.over),
+  tray: () => play(S.tray),
+  button: () => play(S.button),
+  slam: () => play(S.slam),
+  page: () => play(S.page),
+  rip: () => play(S.rip),
+  count: i => play(S.count, { semis: step(Math.min(i, 9)) }),
 };
 
 // ---------- Effects layer ----------

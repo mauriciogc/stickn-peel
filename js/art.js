@@ -166,6 +166,8 @@ const P = {
   pack: '<path fill-rule="evenodd" transform="rotate(-8 24 15)" d="M14 4 H34 Q37 4 37 7 V26 H11 V7 Q11 4 14 4 Z M24 8 L26.2 12.6 L31 13.2 L27.4 16.4 L28.4 21.2 L24 18.8 L19.6 21.2 L20.6 16.4 L17 13.2 L21.8 12.6 Z"/><path d="M5 22 Q5 19 8 20 L24 29 L40 20 Q43 19 43 22 V39 Q43 43 39 43 H9 Q5 43 5 39 Z"/>',
   ask: '<path d="M15.5 17 Q15.5 8 24 8 Q32.5 8 32.5 16 Q32.5 21 27.5 23.5 Q24 25.5 24 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5"/>',
   skip: '<path d="M7 11 Q7 7 10.5 9 L24 20 Q27 24 24 28 L10.5 39 Q7 41 7 37 Z M24 11 Q24 7 27.5 9 L39 18.5 V11 Q39 8 41.5 8 Q44 8 44 11 V37 Q44 40 41.5 40 Q39 40 39 37 V29.5 L27.5 39 Q24 41 24 37 Z"/>',
+  sound: '<path d="M6 18 Q6 16 8 16 H14 L24 7 Q27 5 27 9 V39 Q27 43 24 41 L14 32 H8 Q6 32 6 30 Z"/><path d="M32.5 17.5 Q36 21 36 24 Q36 27 32.5 30.5 M37.5 12 Q43 17.5 43 24 Q43 30.5 37.5 36" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>',
+  vibrate: '<path fill-rule="evenodd" d="M17 5 H31 Q35 5 35 9 V39 Q35 43 31 43 H17 Q13 43 13 39 V9 Q13 5 17 5 Z M20 36 Q18.5 36 18.5 37.5 Q18.5 39 20 39 H28 Q29.5 39 29.5 37.5 Q29.5 36 28 36 Z"/><path d="M7 15 L4 19.5 L7 24 L4 28.5 L7 33 M41 15 L44 19.5 L41 24 L44 28.5 L41 33" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
   trash: '<path fill-rule="evenodd" d="M18 5 H30 Q32 5 32 7 V9 H40 Q42 9 42 11.5 Q42 14 40 14 H8 Q6 14 6 11.5 Q6 9 8 9 H16 V7 Q16 5 18 5 Z M10 17 H38 L36 41 Q35.7 44 33 44 H15 Q12.3 44 12 41 Z M18 21 Q16.5 21 16.6 22.5 L17.4 38.5 Q17.5 40 19 40 Q20.5 40 20.4 38.5 L19.6 22.5 Q19.5 21 18 21 Z M30 21 Q28.5 21 28.4 22.5 L27.6 38.5 Q27.5 40 29 40 Q30.5 40 30.6 38.5 L31.4 22.5 Q31.5 21 30 21 Z"/>',
 };
 // Calendar: the day is cut out of the page.
@@ -389,7 +391,7 @@ const BOSS_FACES = {
       <path d="M18 68 Q26 62 36 70 L36 82 L30 82 Q18 82 18 70Z" fill="#8ab4d8"/><path d="M58 70 Q68 62 82 70 L82 72 Q82 82 70 82 L58 82Z" fill="#9cc580"/>
       ${eyes}${brows}${stache}${mouth}</g>${drip}`;
   },
-  // Contrarreloj: a stopwatch, always in a hurry. One eye big and one small, tiny pupils fixed on his own hand, teeth
+  // Tictac: a stopwatch, always in a hurry. One eye big and one small, tiny pupils fixed on his own hand, teeth
   // gritted. The turn before he acts his button is pressed and he jumps, eyes wide; mad, the hand races and he sweats.
   contrarreloj: ({ mood, warn }) => {
     const skin = '#fff6f2', hand = mood === 'mad' ? [72, 50] : [64, 36];
@@ -406,7 +408,7 @@ const BOSS_FACES = {
       ${eyes}${mood === 'angry' || mood === 'mad' ? fLine('M28 42 L44 46', 4) + fLine('M72 46 L58 48', 4) : fLine('M28 40 Q36 36 44 40', 3.6)}${teeth}
       ${mood === 'mad' || warn ? fSweat(86, 30) + fSweat(12, 42) : ''}</g>`;
   },
-  // Don Pliegue: a sheet rolling itself up, a grumpy old professor. Little round glasses over small eyes, one bushy brow
+  // Doblez: a sheet rolling itself up, a grumpy old professor. Little round glasses over small eyes, one bushy brow
   // up and one down, a mouth pulled to one side. The turn before he acts the roll climbs; mad, his glasses crack and a
   // perforation runs along his top.
   pliegue: ({ mood, warn }) => {

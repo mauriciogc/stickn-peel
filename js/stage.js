@@ -1422,7 +1422,7 @@ function drawMarks() {
         .lineTo(cx + dx * 0.1 * r + dy * 0.7 * r, cy + dy * 0.1 * r + dx * 0.7 * r)
         .stroke({ width: 0.08 * U, color: '#ffffff', cap: 'round', join: 'round' });
     }
-    // Don Pliegue: the corner he will roll up, pale paper with a dashed kraft frame; the edge he will perforate, a row
+    // Doblez: the corner he will roll up, pale paper with a dashed kraft frame; the edge he will perforate, a row
     // of pale dots along its middle.
     else if (kind === 'rollup') {
       g.roundRect(X + 0.04 * U, Y + 0.04 * U, 0.92 * U, 0.92 * U, 0.14 * U).fill({ color: '#f6ecd2', alpha: 0.6 });
@@ -1593,7 +1593,7 @@ function rolled(box, side, k) {
   else g.rect(roll[0] + R * 0.3, roll[1] + R * 0.18, roll[2] - R * 0.6, R * 0.16).fill(ROLL_SHINE).rect(roll[0] + 0.06 * U, roll[1] + R * 0.62, roll[2] - 0.12 * U, R * 0.08).fill(FOLD_EDGE);
   return g;
 }
-// Don Pliegue rolls a corner up (box, side as the fold's; id: its fold): the pipos there look up scared and shiver, then
+// Doblez rolls a corner up (box, side as the fold's; id: its fold): the pipos there look up scared and shiver, then
 // the sheet comes unrolling in from the edge of the board over them, the roll flattening each one it reaches (a puff of
 // its color and of paper), and lands with a thump and a bounce. Resolves when it has landed.
 export function rollOver(box, side, id) {

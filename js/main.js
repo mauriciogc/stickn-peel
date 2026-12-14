@@ -3,10 +3,10 @@ import { N, MAESTRO, waxSlide, isHole, filledCount, dims, fits, fullLines, lineC
 import { hashSeed, newSeed } from './rng.js';
 import { CATALOG, TYPES, P } from './catalog.js';
 import { BOOKS, bookLevels, SHAPES, dailyLevel, dayKey } from './levels.js';
-import { sfx, audio, sticker, floatPts, restart, flyMini, victory, burstWith, bits, puff, squareField } from './fx.js';
+import { sfx, audio, setSound, soundIsOn, sticker, floatPts, restart, flyMini, victory, burstWith, bits, puff, squareField } from './fx.js';
 import * as stage from './stage.js';
 import { sheetHtml, shelfHtml, coverHtml, ringsHtml, NB } from './books.js';
-import { haptic } from './haptics.js';
+import { haptic, setHaptics, hapticsOn, canBuzz } from './haptics.js';
 import { seamSvg, quadSvg, waxSvg, padSvg, crownSvg, mascotSvg, cutoutUrl, iconSvg, logoSvg, handSvg, medalSvg, tabSvg, tint, bossSvg, clipSvg, crabSvg, bowSvg, bigSvg, tapedSvg, layersSvg, dieSvg, inkSvg, stampSvg, carbonSvg, printSvg, tornSvg, stainSvg, glueSvg, gooSvg, gooFrontSvg, creaseSvg, tidySvg, mailboxSvg, traceSvg, windSvg, mirrorSvg, plateSvg, plateGoalSvg, pictureFullSvg, PICTURE_ART, foldSvg, perfSvg } from './art.js';
 
 // White icons go wherever the markup asks for one.
@@ -1710,7 +1710,7 @@ async function bossStaple(cells) {
   await wait(cells.length * 180 + 400);
   bossUI();
 }
-// Don Rollo: his tide's first square slaps down and his Prisas get their count (Contrarreloj's too).
+// Don Rollo: his tide's first square slaps down and his Prisas get their count (Tictac's too).
 async function bossRollo(cells) {
   bossUI('acts');
   await wait(300);
@@ -1718,7 +1718,7 @@ async function bossRollo(cells) {
   await wait(cells.length * 160 + 400);
   bossUI();
 }
-// Don Pliegue: the corner he rolls up takes its pipos with it and the sheet rolls over it; the edge he perforates gets its
+// Doblez: the corner he rolls up takes its pipos with it and the sheet rolls over it; the edge he perforates gets its
 // dots and its scissors.
 async function bossPleat(cells) {
   bossUI('acts');
@@ -2754,12 +2754,18 @@ function bossCard(key, btn) {
       + `<div class="brow"><h4>Cómo vencerlo</h4><p>${m.beat}</p></div>`, buttons: [btn] });
 }
 
-// ---------- Settings: a modal with two rows; wiping asks right there, inside the same modal ----------
+// ---------- Settings: two switches (sound and haptics, off until turned on), then two rows; wiping asks right there ----------
 function showSettings() {
+  const toggle = (id, icon, name, on) => `<button class="set-row set-toggle" id="${id}" role="switch" aria-checked="${on}"><span class="ri">${iconSvg(icon, 28)}</span><b>${name}</b><i class="switch" aria-hidden="true"></i></button>`;
   modal({ title: 'Ajustes', close: true, cls: 'settings', body: `
+    <div class="set-group">${toggle('set-sound', 'sound', 'Sonido', soundIsOn())}${canBuzz ? toggle('set-haptics', 'vibrate', 'Vibración', hapticsOn()) : ''}</div>
     <button class="set-row" id="set-tutorial" style="--b:var(--blue);--bd:var(--blue-d)"><span class="ri">${iconSvg('help', 28)}</span><span><b>Cómo se juega</b><small>Repite el tutorial</small></span></button>
     <button class="set-row" id="set-reset" style="--b:var(--red);--bd:var(--red-d)"><span class="ri">${iconSvg('trash', 26)}</span><span><b>Empezar de cero</b><small>Borra tu avance en niveles, ayudas, récord y retos.</small></span></button>
     <div class="set-confirm" id="set-confirm"><p>Esta acción no se puede deshacer.</p><div class="btns"><button class="btn grey" id="set-cancel">Cancelar</button><button class="btn red" id="set-wipe">Borrar todo</button></div></div>` });
+  // A switch flips at once, and turning it on answers with what it turns on (a tick of sound, a tap of the phone).
+  const flip = (el, set, now) => { const v = !now(); set(v); el.setAttribute('aria-checked', v); return v; };
+  $('#set-sound').onclick = e => { if (flip(e.currentTarget, setSound, soundIsOn)) sfx.button(); haptic.button(); };
+  $('#set-haptics')?.addEventListener('click', e => { if (flip(e.currentTarget, setHaptics, hapticsOn)) haptic.place(); sfx.button(); });
   // Eight taps in a row on the title turn test mode on or off (as in the solitaire).
   let taps = 0, last = 0;
   $('#card .bar').onclick = () => {
@@ -2779,8 +2785,8 @@ function showSettings() {
   $('#set-reset').onclick = () => { tap(); $('#set-confirm').classList.add('on'); restart($('#set-confirm'), 'hop-in'); };
   $('#set-cancel').onclick = () => { tap(); $('#set-confirm').classList.remove('on'); };
   $('#set-wipe').onclick = () => {
-    // Everything the game keeps (levels, helps, records, cards seen, half-played games); only test mode and PipoLab's own saves stay.
-    for (const k of Object.keys(localStorage)) if (k.startsWith('pipo-') && k !== DEV && !k.startsWith('pipo-lab-')) localStorage.removeItem(k);
+    // Everything the game keeps (levels, helps, records, cards seen, half-played games); only test mode, PipoLab's own saves and the sound and haptics switches stay.
+    for (const k of Object.keys(localStorage)) if (k.startsWith('pipo-') && ![DEV, 'pipo-sound', 'pipo-haptics'].includes(k) && !k.startsWith('pipo-lab-')) localStorage.removeItem(k);
     location.reload();
   };
 }

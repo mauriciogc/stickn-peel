@@ -6,7 +6,7 @@ import { rngOf, seeded, streams } from './rng.js';
 import { P, CATALOG as C } from './catalog.js';
 
 // Goes up when a rule changes how a game plays out: a replay only matches on the version it was played on.
-export const ENGINE_VERSION = 18;
+export const ENGINE_VERSION = 19;
 
 export const N = 9;
 export const isHole = c => !!c?.hole;
@@ -500,7 +500,7 @@ export function play(state, piece, gx, gy) {
       if (cell.rumple) rumpled++;
       // Don Rollo's: a square of his tide, or his Prisa before 0.
       if (cell.tid != null || (cell.rushBoss && cell.rush > 0)) rolled++;
-      // Contrarreloj's: his Prisa before 0.
+      // Tictac's: his Prisa before 0.
       if (cell.rushBoss && cell.rush > 0) clocked++;
       if (cell.old) {
         if (--cell.old > 0) { torn.push([x, y, cell]); continue; }
@@ -1193,11 +1193,11 @@ export function tideAim(state, now = false) {
 //    his at most), or else the pipo he will make a painter of and its color. Then the square, still whole, becomes his
 //    grandote (brush), or the pipo takes the color, paints its eight neighbors as a painter does and keeps his beret.
 //    Each grandote of his that goes takes 4 off him, each beret 1 (by 'brush'; a beret in his grandote counts only there).
-//  contrarreloj (Contrarreloj, Mau 13 dic 2026: the exam of Prisa en cadena and Prisa con premio): the turn before
+//  contrarreloj (Tictac, Mau 13 dic 2026: the exam of Prisa en cadena and Prisa con premio): the turn before
 //    (b.aim, aimClock) he shows the pipos he will rush; then he makes them Prisas en cadena (side by side) and one con
 //    premio (it still gives +2 pieces), each with its own count, in steps (P.contrarreloj.steps). Four of his at most.
 //    Each of his Prisas taken off before 0 takes 1 off him (by 'clock'). One at 0 tapes as always.
-//  pliegue (Don Pliegue, Mau 13 dic 2026: the exam of Papel enrollado and Papel perforado): the turn before (b.aim,
+//  pliegue (Doblez, Mau 13 dic 2026: the exam of Papel enrollado and Papel perforado): the turn before (b.aim,
 //    aimPleat) he shows the corner he will roll up ('rollup') and the edge he will perforate ('perf', [k, i, side]);
 //    then he rolls the corner up (a fold of his, P.pliegue.lines lines to unroll, with what it covered) and perforates
 //    the edge line. One roll and one perforation of his at once, P.pliegue.perfs perforations in the whole fight, never
@@ -1667,9 +1667,9 @@ function aimBrush(state, rng) {
   list.sort((a, b) => b.k - a.k);
   return list.length ? [[list[0].x, list[0].y, 'beret', list[0].c]] : [];
 }
-// Contrarreloj's Prisas still counting.
+// Tictac's Prisas still counting.
 const clockCount = g => g.flat().filter(c => c?.rushBoss && c.rush != null).length;
-// What Contrarreloj will do next (Mau, 13 dic 2026), by his stretch of life (P.contrarreloj.steps): Prisas en cadena side
+// What Tictac will do next (Mau, 13 dic 2026), by his stretch of life (P.contrarreloj.steps): Prisas en cadena side
 // by side along a row, and a Prisa con premio, each with its own count, in steps so they do not all tape at once. On
 // free plain pipos in the emptiest lines (the hardest to take off in time); the prize one apart from the chain.
 // [[x, y, 'chain' | 'prize', count]]. Never past P.contrarreloj.max of his.
@@ -1692,7 +1692,7 @@ function aimClock(state, rng) {
   }
   return out;
 }
-// Don Pliegue (Mau, 13 dic 2026). A square he may roll up: empty, or a pipo that holds nothing to another square.
+// Doblez (Mau, 13 dic 2026). A square he may roll up: empty, or a pipo that holds nothing to another square.
 const rollable = c => c === null || (real(c) && !c.big && !c.acc && !c.fold && !c.clip && c.mom == null && !c.baby && !c.strip && !c.mail && c.magnet == null && !c.gift);
 const onPerf = (state, x, y) => (state.perf || []).some(p => (p.k === 'row' ? y : x) === p.i);
 // His roll still rolled up, and his perforation still there.
@@ -1711,7 +1711,7 @@ function perfOk(state, [k, i, side], avoid = []) {
   }
   return true;
 }
-// What Don Pliegue will do next (Mau, 13 dic 2026): calm, roll up a corner; angry, perforate an edge (or roll if he
+// What Doblez will do next (Mau, 13 dic 2026): calm, roll up a corner; angry, perforate an edge (or roll if he
 // cannot); mad, both. The corner: a size×size block of free squares against the edge of the board, the one with the most
 // empty squares (it takes the room the player has). The edge: the fullest one (he gives the player a fair chance at it).
 // [[x, y, 'rollup'] ... , [x, y, 'perf', [k, i, side]]].

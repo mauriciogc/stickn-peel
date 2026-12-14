@@ -76,9 +76,9 @@ const POWER = {
   grumo: st(out('M8 26 C6 18 12 10 20 10 C28 9 34 15 33 23 C33 30 26 33 19 32 C12 32 9 30 8 26Z', '#b9b1a6', '<circle cx="16" cy="20" r="2" fill="#9d958a"/><circle cx="25" cy="25" r="2.6" fill="#9d958a"/>')),
   // Don Brochazo: a drop of pink paint.
   brochazo: st(out('M20 5 Q31 19 31 26 A11 11 0 0 1 9 26 Q9 19 20 5Z', '#f2a0c4', '<ellipse cx="15" cy="24" rx="2.5" ry="4" fill="#fff" opacity=".6"/>')),
-  // Contrarreloj: a stopwatch.
+  // Tictac: a stopwatch.
   contrarreloj: st(out('M20 9 A13 13 0 1 1 19.9 9Z', '#e0736b', '<rect x="17" y="3" width="6" height="5" rx="2" fill="#c95d57"/><circle cx="20" cy="22" r="9" fill="#fff6f2"/><path d="M20 22 L25 17" stroke="#e0736b" stroke-width="2" stroke-linecap="round"/>')),
-  // Don Pliegue: a sheet rolling up.
+  // Doblez: a sheet rolling up.
   pliegue: st(out('M9 7 L27 7 L31 11 L31 26 L9 26Z', '#f6ecd2', '<path d="M27 7 L27 11 L31 11Z" fill="#e2cfa3"/><rect x="6" y="24" width="28" height="10" rx="5" fill="#d9a84e"/><circle cx="10" cy="29" r="4" fill="#e8c47c"/><circle cx="10" cy="29" r="1.6" fill="#b98a3a"/>')),
   // Maestro Pipo: a mortarboard.
   maestro: st(out('M4 16 L20 9 L36 16 L20 23Z', '#3a4150', '<rect x="13" y="19" width="14" height="8" fill="#2e3442"/><path d="M32 17 V27" stroke="#f6c445" stroke-width="2"/><circle cx="32" cy="28" r="2.2" fill="#f6c445"/>')),

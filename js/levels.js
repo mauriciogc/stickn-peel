@@ -413,8 +413,8 @@ export const BOOKS = [
       sheet: [E, E, E, '....g....', E, E, '..g......', '.......g.', E] }, // three spots down from the start, so it is clear what he does
   },
   {
-    // Cuaderno 11 (dev/roadmap-200.md, 13 dic 2026): Marea de cinta, Prisa and Tijeras; its boss, Don Rollo. The name is
-    // a placeholder (Mau may change it).
+    // Cuaderno 11 (dev/roadmap-200.md, 13 dic 2026): Marea de cinta, Prisa and Tijeras; its boss, Don Rollo (name confirmed
+    // by Mau on 14 dic 2026).
     id: 'tape', name: 'Cinta y prisas', color: '#d97a5b', paper: 'lined', costume: 'scissors',
     levels: [
       // 101 · Marea de cinta: a strip grows one square every 3 pieces; a piece on the square it marks stops it.
@@ -530,7 +530,7 @@ export const BOOKS = [
   },
   {
     // Cuaderno 14 (dev/roadmap-200.md, 13 dic 2026): Prisa en cadena, Prisa con premio and Despegador; its boss,
-    // Contrarreloj. The name is a placeholder (Mau may change it).
+    // Tictac (named by Mau, 14 dic 2026).
     id: 'clock', name: 'Contra el reloj', color: '#e0736b', paper: 'grid', costume: 'postman',
     levels: [
       // 131 · Prisa en cadena: three together; take the first one off before it starts the chain.
@@ -561,9 +561,9 @@ export const BOOKS = [
       { moves: 28, stickers: { gum: 0.15 }, goals: [{ kind: 'lines', need: 8 }, { kind: 'color', c: 'b', need: 12 }],
         board: mid([E, E, E, E, '..NNN....', '.....$..b', 'b..O..b..', '.b.$..NN.', 'y..b.r..b']) },
     ],
-    // Contrarreloj (Mau, 13 dic 2026): puts Prisas en cadena (side by side) and con premio on plain pipos, with counts
+    // Tictac (Mau, 13 dic 2026): puts Prisas en cadena (side by side) and con premio on plain pipos, with counts
     // in steps so they do not all tape at once. Each of his Prisas taken off before 0 takes 1 off him (by: 'clock').
-    boss: { intro: 'contrarreloj', kind: 'contrarreloj', costume: 'hero', name: 'Contrarreloj', color: '#f0a5a0', moves: 40, every: 4, spit: 1, phases: [[4, 1], [4, 1], [3, 1]],
+    boss: { intro: 'contrarreloj', kind: 'contrarreloj', costume: 'hero', name: 'Tictac', color: '#f0a5a0', moves: 40, every: 4, spit: 1, phases: [[4, 1], [4, 1], [3, 1]],
       goals: [{ kind: 'boss', need: 8, by: 'clock' }], board: ['__.....__', '_......._', E, E, E, '..y...b..', 'g..NN..o.', '_b.y..g._', '__.o.r.__'] },
   },
   {
@@ -606,7 +606,7 @@ export const BOOKS = [
   },
   {
     // Cuaderno 16, Recortar y doblar (dev/roadmap-200.md): Papel enrollado, Papel perforado and Descubrir la lámina; its
-    // boss, Don Pliegue. Mustard, Mochi with scissors on his head. (Colección and Jefe Nube wait for Cuaderno 17.)
+    // boss, Doblez. Mustard, Mochi with scissors on his head. (Colección and Jefe Nube wait for Cuaderno 17.)
     id: 'cut', name: 'Recortar y doblar', color: '#d99a2b', paper: 'plain', costume: 'scissors',
     levels: [
       // 151 · Papel enrollado: the right three columns are rolled up; three lines open them, with a gift inside.
@@ -641,10 +641,10 @@ export const BOOKS = [
       { picture: 'house', fold: 3, perf: { k: 'col', i: 7, side: 1 }, moves: 28, goals: [{ kind: 'plate' }, { kind: 'color', c: 'g', need: 14 }],
         board: [E, E, E, E, E, E, '.b.y..o.g', 'g.r.og.bg', '.yo.bg.rO'], sheet: ['ffff.....', 'ffff.....', E, E, E, '..l......', '.lll.....', '.lll.....', '.lll.....'] },
     ],
-    // Don Pliegue (Mau, 13 dic 2026): rolls up a corner of the board (two lines unroll it) and perforates an edge, one of
+    // Doblez (Mau, 13 dic 2026): rolls up a corner of the board (two lines unroll it) and perforates an edge, one of
     // each at once and three perforations in the whole fight. A roll won back takes 2 off him, a perforation torn off 3
     // (by: 'pliegue'). Resistance 10, 42 pieces: Normal 81%, Casual 22% (with 12, 69%).
-    boss: { intro: 'pliegue', kind: 'pliegue', costume: 'hero', name: 'Don Pliegue', color: '#d9a84e', moves: 42, every: 4, spit: 1, phases: [[4, 1], [4, 1], [3, 1]],
+    boss: { intro: 'pliegue', kind: 'pliegue', costume: 'hero', name: 'Doblez', color: '#d9a84e', moves: 42, every: 4, spit: 1, phases: [[4, 1], [4, 1], [3, 1]],
       goals: [{ kind: 'boss', need: 10, by: 'pliegue' }], board: [E, E, E, E, E, '..b...y..', 'y.o.b..g.', '.g.r..o.b', 'b..y.g..r'] },
   },
   {
@@ -820,7 +820,7 @@ export const BOOKS = [
         sheet: ['.tttt....', '.t..t....', '.tttt....', E, '.......G.', E, E, E, E] },
     ],
     // Maestro Pipo (Mau, 13 dic 2026): the exam of the whole game in five acts (MAESTRO in engine.js): Capitas's layers
-    // and tape, Pegamento's glue, Contrarreloj's Prisas, Tinta's ink and Don Cristal's clear pipos and stains;
+    // and tape, Pegamento's glue, Tictac's Prisas, Tinta's ink and Don Cristal's clear pipos and stains;
     // in the last act his figure appears on the paper, and covering it whole at once is the final blow.
     boss: { intro: 'maestro', kind: 'maestro', costume: 'hero', name: 'Maestro Pipo', color: '#b08cd9', moves: 44, every: 4, spit: 1, phases: [[4, 1], [4, 1], [3, 2]],
       goals: [{ kind: 'boss', need: 10, by: 'maestro' }], board: [E, E, E, E, E, '..b...y..', 'y.o.b..g.', '.g.r..o.b', 'b..y.g..r'] },

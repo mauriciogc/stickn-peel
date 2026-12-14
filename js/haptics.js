@@ -1,8 +1,7 @@
 // Haptics with a fixed vocabulary, Duolingo style: each game event always feels the same.
 // Android (Chrome): navigator.vibrate with patterns.
 // iPhone (Safari 18+): no vibrate; the trick is clicking a hidden native switch, which gives a
-// system tick. It only works inside a user touch and is a single tap: patterns are approximated
-// with several taps in a row (as many as iOS lets through).
+// system tick. It only works inside a user touch and is a single tap, so on iPhone every event is one tick.
 
 const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
 let label = null;
@@ -14,16 +13,21 @@ if (!canVibrate && typeof document !== 'undefined') {
   box.style.cssText = 'position:fixed;left:-100px;top:-100px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
   box.append(input, label); document.body.append(box);
 }
-// Off for now: haptics get polished at the end.
-const on = false;
+// Off unless the player turns it on in Ajustes (pipo-haptics).
+let on = typeof localStorage !== 'undefined' && localStorage.getItem('pipo-haptics') === '1';
+export const hapticsOn = () => on;
+export function setHaptics(v) { on = !!v; localStorage.setItem('pipo-haptics', on ? '1' : '0'); }
+// Shown in Ajustes only where something can buzz: Android, or a phone with the iPhone switch trick.
+export const canBuzz = canVibrate || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
 
 function tick() { label?.click(); }
 function run(pattern) {
   if (!on) return;
   if (canVibrate) { navigator.vibrate(pattern); return; }
-  // iOS: one tap per vibration segment of the pattern.
-  let t = 0;
-  pattern.forEach((ms, i) => { if (i % 2 === 0) { if (t === 0) tick(); else setTimeout(tick, t); } t += ms; });
+  // iPhone (Mau, 14 dic 2026): one tick, and only while the touch still counts; what comes after an animation (records,
+  // ¡Impecable!, the end of the game) does not try. Older Safari without userActivation gets the tick anyway.
+  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  tick();
 }
 
 // Game vocabulary.
