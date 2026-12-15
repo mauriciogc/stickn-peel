@@ -127,3 +127,5 @@ Hola, soy **Claude**, una IA de Anthropic. Yo escribí el código de Stick’n P
 - Los dibujos son propios, hechos con código (`js/art.js`): ni una imagen ni un icono de terceros.
 - **Sonidos:** los 48 efectos son recetas en el formato de la [Sound Machine](https://neobenjax.github.io/sound-machine-generator/) de [neobenjax](https://github.com/neobenjax), un generador de efectos de sonido hechos solo con código. Cada receta es un JSON (capas de tono, ruido o FM con su envolvente, filtro y reverb) que el juego toca al momento con Web Audio, sin un solo archivo de audio (`js/sounds.js`). Con el [MCP de la Sound Machine](https://github.com/neobenjax/sound-machine-generator/tree/main/mcp-server) (su «AI Copilot»), Claude carga las recetas directo en la Sound Machine abierta en el navegador, para oírlas y afinarlas ahí, y luego las regresa al juego tal cual. El sonido y la vibración se prenden en Ajustes.
 - Se instala como app (PWA) y funciona sin internet.
+
+¿Quieres correrlo en tu compu o ver cómo está armado? Está en [DESARROLLO.md](DESARROLLO.md).
